@@ -1,0 +1,51 @@
+# Tickets
+
+One markdown file per ticket, numbered in the suggested build order. Each ticket starts with a small header:
+
+```
+Status: todo | doing | done
+Depends on: (ticket numbers)
+```
+
+Update `Status` when work starts and when it's done, and reference the ticket number in the commit message (e.g. `#01 A+B flat shot`).
+"Original" sections describe how Mario Tennis (GBC) did it, as reference for feel. Everything we make (characters, courts, names, art, music) must be our own designs.
+
+## Index
+
+| # | Ticket | Status |
+|---|---|---|
+| 01 | [A+B flat shot and smash](01-ab-flat-shot-and-smash.md) | todo |
+| 02 | [Double-tap charging and cancel](02-double-tap-charge-and-cancel.md) | todo |
+| 03 | [Volleys at the net](03-volleys.md) | todo |
+| 04 | [Trajectory colours for every shot](04-trajectory-colors.md) | todo |
+| 05 | [Stretch shots and sweet spot](05-stretch-and-sweet-spot.md) | todo |
+| 06 | [Shot angle by timing, spin curve, incoming spin](06-angle-and-spin.md) | todo |
+| 07 | [Serve variety, aim, speed readout, lets](07-serve-variety.md) | todo |
+| 08 | [Automated tests for physics and rules](08-rules-tests.md) | todo |
+| 09 | [Deploy to GitHub Pages](09-deploy-github-pages.md) | todo |
+| 10 | [Real rally AI](10-rally-ai.md) | todo |
+| 11 | [AI difficulty levels](11-ai-difficulty.md) | todo |
+| 12 | [Scene system, title, menus, pause, results](12-scenes-and-menus.md) | todo |
+| 13 | [Match format: sets, tie-breaks, side changes](13-match-format.md) | todo |
+| 14 | [Save data and settings](14-save-and-settings.md) | todo |
+| 15 | [Stats and archetypes](15-stats-and-archetypes.md) | todo |
+| 16 | [Sprite sheet pipeline](16-sprite-pipeline.md) | todo |
+| 17 | [Character roster and select screen](17-character-roster.md) | todo |
+| 18 | [Court surfaces](18-court-surfaces.md) | todo |
+| 19 | [Exhibition mode](19-exhibition-mode.md) | todo |
+| 20 | [Local two-player](20-local-2p.md) | todo |
+| 21 | [Doubles](21-doubles.md) | todo |
+| 22 | [Training mode (ball machine)](22-training-mode.md) | todo |
+| 23 | [Chiptune music and more sound](23-music-and-sfx.md) | todo |
+| 24 | [Match presentation polish](24-match-presentation.md) | todo |
+| 25 | [Mini-games](25-mini-games.md) | todo |
+| 26 | [Themed courts](26-themed-courts.md) | todo |
+| 27 | [Tour (story) mode](27-tour-mode.md) | todo |
+| 28 | [Touch controls](28-touch-controls.md) | todo |
+| 29 | [Online multiplayer](29-online-multiplayer.md) | todo |
+
+## Research sources
+- https://www.mariowiki.com/Mario_Tennis_(Game_Boy_Color) (controls, shot types, courts, modes, from the manual)
+- https://strategywiki.org/wiki/Mario_Tennis_(Game_Boy_Color)/Controls
+- https://mario.fandom.com/wiki/Mario_Tennis_(Game_Boy_Color)
+- https://gamefaqs.gamespot.com/gbc/375072-mario-tennis/faqs/9404 (spin curve behaviour)
