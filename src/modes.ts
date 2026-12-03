@@ -1,5 +1,5 @@
 // Game modes register themselves in the main menu here (tickets 19-27).
-import { MODES, ExhibitionScene, MatchScene, ResultsScene, cpuChar } from './scenes';
+import { MODES, ExhibitionScene, MatchScene, ResultsScene, cpuChar, playableCourt } from './scenes';
 import { MINI_GAMES, ONE_VS_TWO, MiniGame } from './minigames';
 import { LEVELS } from './ai';
 import { NEAR } from './config';
@@ -21,7 +21,7 @@ const trainCfg = { feed: 0, speed: 1, rate: 1 };
 function trainingScene() {
   const s = app.save;
   const m = new MatchScene(
-    { court: courtById(s.exh.court), chars: [ROSTER[0], charById(s.lastChar)], lefty: [false, s.lastLefty], format: FORMATS[0], names: ['MACHINE', 'YOU'] },
+    { court: playableCourt(), chars: [ROSTER[0], charById(s.lastChar)], lefty: [false, s.lastLefty], format: FORMATS[0], names: ['MACHINE', 'YOU'] },
     undefined,
     (g) => { const t = new Training(); Object.assign(t, trainCfg); t.attach(g); },
   );
@@ -42,7 +42,7 @@ function miniGameScene(def: (typeof MINI_GAMES)[number]) {
   const s = app.save;
   let mg: MiniGame;
   const m: MatchScene = new MatchScene(
-    { court: courtById(s.exh.court), chars: [ROSTER[0], charById(s.lastChar)], lefty: [false, s.lastLefty], format: FORMATS[0], names: ['MACHINE', 'YOU'] },
+    { court: playableCourt(), chars: [ROSTER[0], charById(s.lastChar)], lefty: [false, s.lastLefty], format: FORMATS[0], names: ['MACHINE', 'YOU'] },
     () => app.stack.replace(new MiniResultScene(mg, () => miniGameScene(def))),
     (g) => { mg = def.make(); mg.attach(g); },
   );
@@ -53,7 +53,7 @@ function oneVsTwoScene() {
   const s = app.save;
   const level = LEVELS[Math.max(1, s.cpuLevel)];
   const opts = {
-    court: courtById(s.exh.court), format: FORMATS[1], level, count: 3, doubles: true,
+    court: playableCourt(), format: FORMATS[1], level, count: 3, doubles: true,
     humans: [false, true, false], names: ['CPU X2', 'YOU'] as [string, string],
     chars: [cpuChar(s.lastChar), charById(s.lastChar), cpuChar(s.lastChar)], lefty: [false, s.lastLefty, false],
   };

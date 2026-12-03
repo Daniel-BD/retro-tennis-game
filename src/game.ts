@@ -100,6 +100,9 @@ export class Game {
   replayReady: 'smash' | 'match' | null = null;
   replaying = false; // a replay is drawing this game: no HUD
   private walkTo: { p: Player; x: number; y: number }[] | null = null;
+  /** Bumper Depot court: round bumpers beside the court that knock the ball back. */
+  bumpers: { x: number; y: number; flash: number }[] = [];
+  get gimmick() { return this.opts.court.gimmick; }
 
   get near() { return this.players[NEAR]; }
   get far() { return this.players[FAR]; }
@@ -132,6 +135,9 @@ export class Game {
     this.humanSlot = this.players.map(() => -1);
     for (const i of [1, 3, 0, 2]) if (i < n && o.humans[i]) this.humanSlot[i] = hk++;
     this.ball.surf = this.opts.court.surface;
+    if (this.gimmick === 'bumpers') {
+      for (const sx of [-1, 1]) for (const dy of [-5.5, 5.5]) this.bumpers.push({ x: sx * (DW + 1.4), y: HALF + dy, flash: 0 });
+    }
     this.score = new Score(this.opts.format, NEAR);
     this.brains = this.players.map((p) => (this.humanSlot[p.idx] >= 0 ? null : new AI(p.side, this.opts.level ?? LEVELS[1], p.idx)));
     this.startPoint();
@@ -189,6 +195,8 @@ export class Game {
     for (const s of f.spots) s.p.reset(s.x, s.y, s.state);
     const sv = this.players[this.serverIdx];
     b.reset();
+    // Beach wind: a new breeze every point, up to a firm push either way.
+    if (this.gimmick === 'wind') b.wind = Math.round(rand(-2.4, 2.4) * 4) / 4;
     b.held = true;
     b.visible = true;
     this.holdBall(sv);
@@ -319,6 +327,7 @@ export class Game {
     const b = this.ball;
     this.events.length = 0;
     b.step(dt, this.events);
+    this.bump(dt);
     if (b.held) this.holdBall(this.players[this.serverIdx]);
     this.handleEvents();
     for (const p of this.players) this.checkHit(p, ctrls[p.idx]);
@@ -395,6 +404,28 @@ export class Game {
     Object.assign(this.ball, s.ball);
     this.players.forEach((p, i) => Object.assign(p, s.players[i]));
     this.kids.forEach((k, i) => Object.assign(k, s.kids[i]));
+  }
+
+  /** Bumpers: a ball in the air that touches one bounces off it, faster. */
+  private bump(dt: number) {
+    const b = this.ball;
+    for (const u of this.bumpers) {
+      if (u.flash > 0) u.flash -= dt;
+      if (!b.visible || b.held || b.z > 1.1) continue;
+      const dx = b.x - u.x, dy = b.y - u.y, d = Math.hypot(dx, dy);
+      if (d > 0.7 || d < 1e-6) continue;
+      const nx = dx / d, ny = dy / d, dot = b.vx * nx + b.vy * ny;
+      if (dot >= 0) continue;
+      b.vx = (b.vx - 2 * dot * nx) * 1.15;
+      b.vy = (b.vy - 2 * dot * ny) * 1.15;
+      b.x = u.x + nx * 0.72;
+      b.y = u.y + ny * 0.72;
+      b.vz = Math.max(b.vz, 2);
+      b.rolling = false;
+      u.flash = 0.35;
+      this.shake = 4;
+      sfx.combo();
+    }
   }
 
   /** Teammates never overlap: push them apart sideways. */
@@ -800,6 +831,7 @@ export class Game {
       if (ev.type === 'net') { sfx.net(); continue; }
       if (ev.type === 'cord') { sfx.cord(); continue; }
       sfx.bounce();
+      if (this.gimmick === 'ice') for (let i = 0; i < 4; i++) this.spawn(px(ev.x, ev.y), py(ev.y), rand(-25, 25), rand(-20, -6), 0.35, '#ffffff', 30);
       if (this.opts.court.surface.marks && this.marks.length < 12) this.marks.push({ x: ev.x, y: ev.y });
       for (let i = 0; i < 3; i++) this.spawn(px(ev.x, ev.y), py(ev.y), rand(-15, 15), rand(-10, -2), 0.25, '#a8c8f8', 10);
       if (this.phase !== 'rally' || this.training) continue;

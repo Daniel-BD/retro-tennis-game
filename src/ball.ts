@@ -30,11 +30,13 @@ export class Ball {
   spinMul = 1; // hitter's Spin stat: stronger kick / skid
   tricky = false; // hitter is a Tricky type: odd bounces
   surf: Surface = NEUTRAL_SURFACE; // court surface: bounce speed / height
+  wind = 0; // sideways push in the air, m/s² (beach court)
 
   reset() {
-    const surf = this.surf;
+    const surf = this.surf, wind = this.wind;
     Object.assign(this, new Ball());
     this.surf = surf;
+    this.wind = wind;
     this.g = TUNE.gravity;
   }
 
@@ -50,6 +52,7 @@ export class Ball {
     const y0 = this.y;
     if (!this.rolling) this.vz -= this.g * dt;
     this.vx += this.curve * dt;
+    if (this.wind && !this.rolling && this.z > 0.02) this.vx += this.wind * dt;
     this.x += this.vx * dt;
     this.y += this.vy * dt;
     this.z += this.vz * dt;

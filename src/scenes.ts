@@ -5,6 +5,8 @@ import { render, courtImage } from './render';
 import { COURTS, Court, courtById } from './courts';
 
 export const courtUnlocked = (c: Court) => !c.unlock || app.save.unlocks.includes(c.unlock);
+/** The court picked in Exhibition, or the default one if that court is still locked. */
+export const playableCourt = () => { const c = courtById(app.save.exh.court); return courtUnlocked(c) ? c : COURTS[0]; };
 import { LEVELS } from './ai';
 import { FORMATS } from './score';
 import { app, persist, applyAll } from './app';
@@ -15,6 +17,7 @@ import { sfx } from './audio';
 import { music } from './music';
 import { ROSTER, charById } from './characters';
 import { CharSelectScene, isUnlocked } from './charselect';
+import { checkUnlocks, hintFor } from './unlocks';
 
 /** A CPU opponent different from the player's character. */
 export function cpuChar(not: string) {
@@ -97,7 +100,6 @@ export class ExhibitionScene implements Scene {
   constructor() {
     const s = app.save, e = s.exh;
     const twoP = () => e.mode === 1 || e.mode === 4;
-    const courts = () => COURTS.filter(courtUnlocked);
     const court = () => courtById(e.court);
     const pick = (onPick: (c: string, l: boolean) => void, title: string) => () =>
       app.stack.push(new CharSelectScene(1, ([p]) => { onPick(p.char.id, p.lefty); persist(); app.stack.pop(); }, title));
@@ -108,14 +110,14 @@ export class ExhibitionScene implements Scene {
       { label: () => (twoP() ? 'P2' : 'OPPONENT'), value: () => (e.p2 === 'random' ? 'RANDOM' : charById(e.p2).name + (e.p2Lefty ? ' (L)' : '')),
         a: pick((c, l) => { e.p2 = c; e.p2Lefty = l; }, 'CHOOSE OPPONENT'),
         change: () => { e.p2 = e.p2 === 'random' ? s.lastChar : 'random'; persist(); } },
-      { label: 'COURT', value: () => court().name, change: (d) => {
-        const list = courts();
-        e.court = list[cycle(Math.max(0, list.indexOf(court())), d, list.length)].id;
+      // Locked courts are listed too (as ???) so players know there is more to find.
+      { label: 'COURT', value: () => (courtUnlocked(court()) ? court().name : '???'), change: (d) => {
+        e.court = COURTS[cycle(Math.max(0, COURTS.indexOf(court())), d, COURTS.length)].id;
         persist();
       } },
       { label: 'CPU', value: () => LEVELS[s.cpuLevel].name, change: (d) => { s.cpuLevel = cycle(s.cpuLevel, d, LEVELS.length); persist(); }, disabled: () => app.save.exh.mode === 1 },
       { label: 'FORMAT', value: () => FORMATS[s.lastFormat].name, change: (d) => { s.lastFormat = cycle(s.lastFormat, d, FORMATS.length); persist(); } },
-      { label: 'PLAY!', a: () => app.stack.push(new MatchScene(this.options())) },
+      { label: 'PLAY!', a: () => app.stack.push(new MatchScene(this.options())), disabled: () => !courtUnlocked(court()) },
       { label: 'BACK', a: () => app.stack.pop() },
     ], 136);
   }
@@ -152,6 +154,16 @@ export class ExhibitionScene implements Scene {
     // court preview
     const c = courtById(app.save.exh.court);
     panel(g, 12, 116, 136, 40);
+    if (!courtUnlocked(c)) {
+      drawText(g, 'LOCKED COURT', 18, 121, '#f86060');
+      const words = hintFor(c.unlock!).split(' ');
+      let line = '', y = 131;
+      for (const w of words) {
+        if ((line + ' ' + w).trim().length > 30) { drawText(g, line, 18, y, UI.dim); y += 8; line = w; } else line = (line + ' ' + w).trim();
+      }
+      if (line) drawText(g, line, 18, y, UI.dim);
+      return;
+    }
     g.drawImage(courtImage(c), 0, 30, 160, 140, 16, 119, 38, 34);
     drawText(g, c.name, 60, 122, UI.text);
     drawText(g, `SURFACE: ${c.surfaceName}`, 60, 131, UI.dim);
@@ -297,7 +309,7 @@ export class ResultsScene implements Scene {
   t = 0;
   menu: Menu;
   music: string;
-  unlocked = '';
+  unlocked: string[] = [];
   constructor(public game: Game, opts: Partial<MatchOptions>, items?: Item[]) {
     const w = game.score.winner ?? NEAR;
     this.music = game.teamHuman(w) ? 'victory' : 'defeat';
@@ -306,8 +318,9 @@ export class ResultsScene implements Scene {
       !app.save.unlocks.includes('mg-1v2')) {
       app.save.unlocks.push('mg-1v2');
       persist();
-      this.unlocked = '1 VS 2 MINI-GAME';
+      this.unlocked.push('1 VS 2 MINI-GAME');
     }
+    this.unlocked.push(...checkUnlocks());
     this.menu = new Menu(items ?? [
       { label: 'REMATCH', a: () => app.stack.replace(new MatchScene(opts)) },
       { label: 'MENU', a: () => app.stack.pop() },
@@ -346,7 +359,7 @@ export class ResultsScene implements Scene {
       drawText(g, b, 126 - textWidth(b) / 2, y, UI.text);
     });
     drawText(g, `LONGEST RALLY ${game.longestRally}`, 14, 106, UI.dim);
-    if (this.unlocked && Math.floor(this.t * 3) % 3) center(g, `NEW: ${this.unlocked}`, 120, '#58b8f8');
+    if (this.unlocked.length && Math.floor(this.t * 3) % 3) center(g, `NEW: ${this.unlocked[Math.floor(this.t / 2) % this.unlocked.length]}`, 120, '#58b8f8');
     this.menu.render(g, 130, this.t);
   }
 }

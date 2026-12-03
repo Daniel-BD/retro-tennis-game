@@ -8,6 +8,7 @@ import { drawText, drawTextOutlined, textWidth } from './font';
 import { sfx } from './audio';
 import { app, persist } from './app';
 import { VIEW } from './config';
+import { checkUnlocks } from './unlocks';
 
 const INK = '#101018';
 
@@ -68,8 +69,7 @@ export abstract class MiniGame extends Training {
   }
 
   protected checkUnlocks() {
-    const r = app.save.records;
-    if (((r['mg-star'] ?? 0) >= 600 || (r['mg-target'] ?? 0) >= 800) && unlock('mg-wall')) this.earned.push('PANEL WALL');
+    this.earned.push(...checkUnlocks());
   }
 
   hud(g: CanvasRenderingContext2D, _game: Game) {
@@ -273,7 +273,7 @@ export class PanelWall extends MiniGame {
       this.nextPanel++;
       if (this.nextPanel > 9) {
         this.add(g, Math.ceil(this.timeLeft) * 20);
-        unlock('mg-rings') && this.earned.push('SKY RINGS');
+        if (unlock('mg-rings')) this.earned.push('SKY RINGS');
         this.finish(g, 'CLEAR!');
       }
     }

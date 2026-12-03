@@ -134,6 +134,17 @@ function drawStands(g: CanvasRenderingContext2D, look: CourtLook, h: number, rnd
         for (let wy = h - bh + 2; wy < h - 1; wy += 3) if (rnd() < 0.5) g.fillRect(x + 2 + Math.floor(rnd() * 3), wy, 1, 1);
       }
       break;
+    case 'warehouse':
+      // Crates and shelving.
+      for (let x = 0; x < VIEW; x += 12) {
+        const ch = 3 + Math.floor(rnd() * (h - 3));
+        g.fillStyle = rnd() < 0.5 ? '#8a6038' : '#7a5430';
+        g.fillRect(x + 1, h - ch, 10, ch);
+        g.fillStyle = '#5a3820';
+        g.fillRect(x + 1, h - ch, 10, 1);
+        g.fillRect(x + 5, h - ch, 1, ch);
+      }
+      break;
     case 'snow':
       for (let x = -3; x < VIEW; x += 7) {
         const th = 5 + Math.floor(rnd() * 6);
@@ -244,9 +255,11 @@ export function render(g: CanvasRenderingContext2D, game: Game) {
     for (const j of game.judges) items.push({ y: j.y, draw: () => drawJudge(g, j, cam) });
   }
   if (b.visible) items.push({ y: b.y + 0.01, draw: () => drawBall(g, game, cam) });
+  for (const u of game.bumpers) items.push({ y: u.y, draw: () => drawBumper(g, u, cam) });
   items.sort((a, c) => a.y - c.y).forEach((i) => i.draw());
 
   game.training?.drawFront?.(g, game, cam);
+  if (game.gimmick === 'night') drawNight(g, game, cam);
   for (const p of game.parts) {
     if (p.life < p.max * 0.3 && Math.floor(game.time * 30) % 2) continue;
     g.fillStyle = p.color;
@@ -415,6 +428,45 @@ function drawRacket(g: CanvasRenderingContext2D, ox: number, oy: number, deg: nu
       g.fillStyle = e > 0.42 ? P.frame : P.strings;
       g.fillRect(cx + xx, cy + yy, 1, 1);
     }
+}
+
+// ───────────────────────────── court gimmicks (ticket 26) ─────────────────────────────
+
+function drawBumper(g: CanvasRenderingContext2D, u: Game['bumpers'][number], cam: number) {
+  const x = Math.round(px(u.x, u.y)), y = Math.round(py(u.y)) - cam;
+  const lit = u.flash > 0;
+  g.fillStyle = '#202028';
+  g.fillRect(x - 4, y - 1, 9, 2);
+  g.fillStyle = lit ? '#f8f8f8' : '#f87838';
+  g.fillRect(x - 3, y - 6, 7, 5);
+  g.fillRect(x - 4, y - 5, 9, 3);
+  g.fillStyle = lit ? '#f8f848' : '#f8d048';
+  g.fillRect(x - 1, y - 5, 3, 2);
+}
+
+let nightCv: HTMLCanvasElement | null = null;
+/** Night court: everything is dark except floodlight pools, the players and the glowing ball. */
+function drawNight(g: CanvasRenderingContext2D, game: Game, cam: number) {
+  if (!nightCv) [nightCv] = canvas(VIEW, VIEW);
+  const n = nightCv.getContext('2d')!;
+  n.globalCompositeOperation = 'source-over';
+  n.clearRect(0, 0, VIEW, VIEW);
+  n.fillStyle = 'rgba(4,8,28,0.62)';
+  n.fillRect(0, 0, VIEW, VIEW);
+  n.globalCompositeOperation = 'destination-out';
+  const hole = (x: number, y: number, rx: number, ry: number, a: number) => {
+    n.fillStyle = `rgba(0,0,0,${a})`;
+    n.beginPath();
+    n.ellipse(Math.round(x), Math.round(y), rx, ry, 0, 0, Math.PI * 2);
+    n.fill();
+  };
+  // Floodlights over each half, flickering very slightly.
+  const fl = 0.55 + Math.sin(game.time * 23) * 0.02;
+  for (const yw of [HALF - 6, HALF + 6]) hole(CX, py(yw) - cam, 70 * sAt(yw), 26 * sAt(yw), fl);
+  for (const p of game.players) hole(px(p.x, p.y), py(p.y) - cam - 8, 10, 13, 0.8);
+  const b = game.ball;
+  if (b.visible) hole(px(b.x, b.y), py(b.y, b.z) - cam, 7, 7, 1);
+  g.drawImage(nightCv, 0, 0);
 }
 
 // ───────────────────────────── court staff and crowd ─────────────────────────────
@@ -593,6 +645,11 @@ function drawHud(g: CanvasRenderingContext2D, game: Game) {
   const pl = sc.label(NEAR, nearName, farName);
   drawTextOutlined(g, pl, Math.round((VIEW - textWidth(pl)) / 2), 3, sc.tiebreak ? '#58b8f8' : '#f8f8f8', ink);
   if (game.faults === 1 && game.phase !== 'dead') drawTextOutlined(g, '2ND', 72, 11, '#f86060', ink);
+  if (game.gimmick === 'wind' && game.ball.wind) {
+    const w = game.ball.wind, n = Math.max(1, Math.round(Math.abs(w) / 0.8));
+    const t = `WIND ${(w < 0 ? '<' : '>').repeat(n)}`;
+    drawTextOutlined(g, t, 3, 17, '#c8e8f8', ink);
+  }
   if (game.serveKmhT > 0) {
     const t = `${game.serveKmh} KM/H`;
     drawTextOutlined(g, t, VIEW - 3 - textWidth(t), 11, '#c8e8f8', ink);
