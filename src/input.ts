@@ -59,6 +59,13 @@ if (typeof window !== 'undefined') {
 
 const emptyCtrlLocal = (): Ctrl => ({ mx: 0, my: 0, aPressed: false, bPressed: false, aDown: false, bDown: false, cancel: false });
 const padPrev: Record<number, boolean[]> = {};
+/** On-screen touch controls (ticket 28) act like one more gamepad, always player 1, standard button layout:
+ *  0 = B, 1 = A, 8 = cancel, 9 = start, 12-15 = d-pad up/down/left/right. */
+export const touchPad = {
+  active: false, index: 99, buttons: Array<boolean>(16).fill(false), axes: [0, 0],
+  /** Presses not yet seen by readInput: a quick tap can press and release between two frames. */
+  latch: Array<boolean>(16).fill(false),
+};
 const padRepeat: Record<number, number> = {};
 
 function keyCtrl(k: Binding): Ctrl {
@@ -86,14 +93,19 @@ export function readInput(): InputFrame {
   navPressed.clear();
 
   let padSlot = 0;
-  for (const pad of navigator.getGamepads?.() ?? []) {
+  type PadLike = { index: number; buttons: readonly ({ pressed: boolean } | boolean)[]; axes: readonly number[] };
+  const pads: (PadLike | null)[] = [...(globalThis.navigator?.getGamepads?.() ?? [])];
+  if (touchPad.active) pads.push(touchPad);
+  for (const pad of pads) {
     if (!pad) continue;
-    const c = p[input.twoPlayer ? Math.min(1, padSlot++) : 0];
-    const b = pad.buttons.map((x) => x.pressed);
+    const isTouch = pad === touchPad;
+    const c = isTouch ? p[0] : p[input.twoPlayer ? Math.min(1, padSlot++) : 0];
+    const b = pad.buttons.map((x, i) => (typeof x === 'boolean' ? x || (isTouch && touchPad.latch[i]) : x.pressed));
+    if (isTouch) touchPad.latch.fill(false);
     const prev = padPrev[pad.index] ?? [];
     const edge = (i: number) => !!b[i] && !prev[i];
     // Nintendo layout: right/top face buttons = A. Xbox layout: bottom/left = A.
-    const [aBtns, bBtns] = input.padSwap ? [[0, 2], [1, 3]] : [[1, 3], [0, 2]];
+    const [aBtns, bBtns] = input.padSwap && !isTouch ? [[0, 2], [1, 3]] : [[1, 3], [0, 2]];
     const aEdge = aBtns.some(edge), bEdge = bBtns.some(edge);
     if (aEdge) c.aPressed = true;
     if (bEdge) c.bPressed = true;

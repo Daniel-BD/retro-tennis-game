@@ -8,6 +8,7 @@ import { app, applyAll } from './app';
 import { TitleScene } from './scenes';
 import './modes'; // registers the game modes in the main menu
 import './tourscenes'; // tour mode (ticket 27)
+import { initTouch, wantsTouch } from './touch';
 
 const canvas = document.getElementById('screen') as HTMLCanvasElement;
 const lcd = document.getElementById('lcd') as HTMLDivElement;
@@ -28,15 +29,24 @@ window.addEventListener('keydown', (e) => {
 window.addEventListener('pointerdown', unlockAudio);
 
 function fit() {
-  const avail = Math.min(window.innerWidth - 80, window.innerHeight - 140);
-  const auto = Math.max(1, Math.floor(avail / VIEW));
-  const s = app.save.settings.scale || auto;
+  let s: number;
+  if (document.body.classList.contains('touch')) {
+    // Handheld layout: fill the width (portrait) or the height (landscape), any scale, leaving room for the controls.
+    const land = window.innerWidth > window.innerHeight;
+    const avail = land ? Math.min(window.innerHeight - 50, window.innerWidth - 360) : Math.min(window.innerWidth - 40, window.innerHeight - 300);
+    s = Math.max(1, avail / VIEW);
+  } else {
+    const avail = Math.min(window.innerWidth - 80, window.innerHeight - 140);
+    const auto = Math.max(1, Math.floor(avail / VIEW));
+    s = app.save.settings.scale || auto;
+  }
   canvas.style.width = canvas.style.height = `${VIEW * s}px`;
   lcd.hidden = !app.save.settings.lcd || s < 3;
   lcd.style.width = lcd.style.height = `${VIEW * s}px`;
   lcd.style.backgroundSize = `${s}px ${s}px`;
   canvas.classList.toggle('lcd', app.save.settings.lcd);
 }
+if (wantsTouch()) initTouch();
 app.refreshDisplay = fit;
 window.addEventListener('resize', fit);
 applyAll();

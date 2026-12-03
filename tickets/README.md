@@ -41,7 +41,7 @@ Update `Status` when work starts and when it's done, and reference the ticket nu
 | 25 | [Mini-games](25-mini-games.md) | done |
 | 26 | [Themed courts](26-themed-courts.md) | done |
 | 27 | [Tour (story) mode](27-tour-mode.md) | done |
-| 28 | [Touch controls](28-touch-controls.md) | todo |
+| 28 | [Touch controls](28-touch-controls.md) | done |
 | 29 | [Online multiplayer](29-online-multiplayer.md) | todo |
 
 ## Research sources

@@ -2,6 +2,8 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
   <title>Pixel Ace</title>
   <style>
     html, body { margin: 0; height: 100%; background: #14141c; color: #c8c8d8; font: 13px/1.5 ui-monospace, Menlo, monospace; }
@@ -21,6 +23,42 @@
     #tune input { width: 100%; }
     #tune .val { text-align: right; color: #f0f0f0; }
     #tune button { margin: 8px 6px 0 0; background: #3a3a50; color: #eee; border: 0; padding: 4px 10px; border-radius: 4px; cursor: pointer; }
+
+    /* ── Touch controls (ticket 28): a handheld, screen on top and controls below ── */
+    #touch { display: none; }
+    body.touch { overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+    body.touch #legend { display: none; }
+    body.touch #wrap { width: 100%; height: 100%; justify-content: flex-start; padding-top: max(10px, env(safe-area-inset-top)); box-sizing: border-box; gap: 8px; }
+    body.touch #bezel { padding: 10px; border-radius: 12px 12px 30px 12px; }
+    body.touch #lcd { left: 10px; top: 10px; }
+    body.touch #touch { display: grid; width: min(100%, 440px); flex: 1; max-height: 320px; padding: 0 18px 18px; box-sizing: border-box;
+      grid-template-columns: 1fr 1fr; grid-template-rows: 1fr auto; grid-template-areas: "dpad face" "sys sys"; align-items: center; }
+    #touch button { font: bold 13px ui-monospace, Menlo, monospace; color: #e8e8f0; border: 0; touch-action: none; -webkit-tap-highlight-color: transparent; }
+    #touch .dpad { grid-area: dpad; position: relative; width: 132px; height: 132px; justify-self: start; touch-action: none; }
+    #touch .dpad i { position: absolute; background: #2a2a3a; box-shadow: inset 0 -3px 0 #1a1a26; }
+    #touch .dpad .u, #touch .dpad .d { left: 44px; width: 44px; height: 46px; }
+    #touch .dpad .l, #touch .dpad .r { top: 44px; width: 46px; height: 44px; }
+    #touch .dpad .u { top: 0; border-radius: 8px 8px 0 0; } #touch .dpad .d { bottom: 0; border-radius: 0 0 8px 8px; }
+    #touch .dpad .l { left: 0; border-radius: 8px 0 0 8px; } #touch .dpad .r { right: 0; border-radius: 0 8px 8px 0; }
+    #touch .dpad .c { left: 44px; top: 44px; width: 44px; height: 44px; box-shadow: none; }
+    #touch .dpad[data-dir*="12"] .u, #touch .dpad[data-dir*="13"] .d, #touch .dpad[data-dir*="14"] .l, #touch .dpad[data-dir*="15"] .r { background: #4a4a66; }
+    #touch .face { grid-area: face; position: relative; width: 150px; height: 132px; justify-self: end; }
+    #touch .face .a, #touch .face .b { position: absolute; width: 62px; height: 62px; border-radius: 50%; background: #b83050; box-shadow: 0 4px 0 #701830; font-size: 18px; }
+    #touch .face .a { right: 0; top: 8px; } #touch .face .b { left: 0; top: 46px; }
+    #touch .face .ab { position: absolute; right: 2px; bottom: 0; width: 64px; height: 30px; border-radius: 15px; background: #6a3050; box-shadow: 0 3px 0 #3a1830; font-size: 11px; }
+    #touch .sys { grid-area: sys; display: flex; justify-content: center; gap: 22px; padding-top: 6px; }
+    #touch .sys button { width: 76px; height: 22px; border-radius: 11px; background: #3a3a50; font-size: 10px; transform: rotate(-12deg); }
+    #touch button.on { filter: brightness(1.45); transform: translateY(2px); }
+    #touch .sys button.on { transform: rotate(-12deg) translateY(2px); }
+    /* Landscape phones: d-pad left of the screen, buttons right of it. */
+    @media (orientation: landscape) {
+      body.touch #wrap { flex-direction: row; justify-content: center; align-items: center; padding: 0 env(safe-area-inset-right) 0 env(safe-area-inset-left); }
+      body.touch #touch { display: contents; }
+      body.touch #touch .dpad { order: -1; margin-right: 18px; }
+      body.touch #touch .face { order: 2; margin-left: 18px; }
+      body.touch #touch .sys { order: 3; position: fixed; bottom: 10px; left: 0; right: 0; justify-content: space-between; padding: 0 max(24px, env(safe-area-inset-left)); pointer-events: none; }
+      body.touch #touch .sys button { pointer-events: auto; }
+    }
   </style>
 </head>
 <body>
