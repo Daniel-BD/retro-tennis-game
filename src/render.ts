@@ -4,24 +4,28 @@ import { CX, PXM, TOP_Y, ZPX, sAt, px, py, rowToY, yToRow } from './projection';
 import { SHEET, frameCanvas } from './spritesheet';
 import { drawText, drawTextOutlined, textWidth } from './font';
 import { Player } from './player';
+import type { Court, CourtLook } from './courts';
 
 const P = {
-  out: '#2f6a34', out2: '#2b6330',
-  apron: '#4f9a46', apron2: '#4a9242',
-  court: '#3a6ec2', line: '#f8f8f8',
-  crowdBg: '#2a2034', wall: '#203048', wallTop: '#f8d048',
+  out: '#2f6a34',
   netMesh: '#141c2c', netTape: '#f8f8f8', post: '#d0d0d8', postDark: '#606070',
   shadow: 'rgba(8,16,40,0.4)',
   ball: '#e8f040', ballHi: '#ffffff', ballLo: '#98a018',
   frame: '#202028', strings: '#d8e0e8', grip: '#c84030',
 };
 
-let courtCv: HTMLCanvasElement;
 let netCv: HTMLCanvasElement;
+const courtCache = new Map<string, HTMLCanvasElement>();
 
 export function initRender() {
-  courtCv = buildCourt();
   netCv = buildNet();
+}
+
+/** Pre-rendered court image for a court (cached). */
+export function courtImage(court: Court) {
+  let c = courtCache.get(court.id);
+  if (!c) courtCache.set(court.id, (c = buildCourt(court.look)));
+  return c;
 }
 
 function canvas(w: number, h: number): [HTMLCanvasElement, CanvasRenderingContext2D] {
@@ -31,43 +35,43 @@ function canvas(w: number, h: number): [HTMLCanvasElement, CanvasRenderingContex
   return [c, c.getContext('2d')!];
 }
 
-function buildCourt() {
+function buildCourt(look: CourtLook) {
   const [c, g] = canvas(VIEW, WORLD_H);
+  let seed = 7;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
   for (let r = 0; r < WORLD_H; r++) {
-    g.fillStyle = Math.floor(r / 6) % 2 ? P.out : P.out2;
+    g.fillStyle = Math.floor(r / 6) % 2 ? look.out : look.out2;
     g.fillRect(0, r, VIEW, 1);
     const y = rowToY(r), s = sAt(y);
     if (y >= -5 && y <= L + 4) {
       const ax = (DW + 3.4) * PXM * s;
-      g.fillStyle = Math.floor((y + 5) / 2) % 2 ? P.apron : P.apron2;
+      g.fillStyle = Math.floor((y + 5) / 2) % 2 ? look.apron : look.apron2;
       g.fillRect(Math.round(CX - ax), r, Math.round(ax * 2), 1);
     }
     if (y >= 0 && y <= L) {
       const cx = DW * PXM * s;
-      g.fillStyle = P.court;
-      g.fillRect(Math.round(CX - cx), r, Math.round(cx * 2) + 1, 1);
+      const x0 = Math.round(CX - cx), w = Math.round(cx * 2) + 1;
+      g.fillStyle = look.pattern === 'stripes' && Math.floor(y / 2.2) % 2 ? look.court2 : look.court;
+      g.fillRect(x0, r, w, 1);
+      if (look.pattern === 'dither' || look.pattern === 'noise') {
+        g.fillStyle = look.court2;
+        for (let x = x0; x < x0 + w; x++) {
+          if (look.pattern === 'dither' ? (x + r) % 2 === 0 : rnd() < 0.22) g.fillRect(x, r, 1, 1);
+        }
+      }
     }
   }
 
-  // Stands + crowd at the top
+  // Backdrop at the top
   const standsBottom = Math.floor(yToRow(-5));
-  g.fillStyle = P.crowdBg;
-  g.fillRect(0, 0, VIEW, standsBottom - 3);
-  const crowd = ['#f8d878', '#e86848', '#68a8f8', '#f8f8f8', '#a8e070', '#f8a8c8'];
-  let seed = 7;
-  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-  for (let y = 1; y < standsBottom - 4; y += 3)
-    for (let x = (y % 2) * 2; x < VIEW; x += 4) {
-      g.fillStyle = crowd[Math.floor(rnd() * crowd.length)];
-      g.fillRect(x, y, 2, 2);
-    }
-  g.fillStyle = P.wall;
+  drawStands(g, look, standsBottom - 3, rnd);
+  g.fillStyle = look.wall;
   g.fillRect(0, standsBottom - 3, VIEW, 3);
-  g.fillStyle = P.wallTop;
+  g.fillStyle = look.wallTop;
   g.fillRect(0, standsBottom - 3, VIEW, 1);
 
   // Lines
-  g.fillStyle = P.line;
+  g.fillStyle = look.line;
   const hline = (yw: number, xa: number, xb: number) => {
     const r = Math.round(yToRow(yw)), s = sAt(yw);
     const x0 = Math.round(CX + xa * PXM * s), x1 = Math.round(CX + xb * PXM * s);
@@ -86,6 +90,62 @@ function buildCourt() {
   vline(0, 0, 0.5);
   vline(0, L - 0.5, L);
   return c;
+}
+
+function drawStands(g: CanvasRenderingContext2D, look: CourtLook, h: number, rnd: () => number) {
+  g.fillStyle = look.standsBg;
+  g.fillRect(0, 0, VIEW, h);
+  switch (look.stands) {
+    case 'crowd': {
+      const crowd = ['#f8d878', '#e86848', '#68a8f8', '#f8f8f8', '#a8e070', '#f8a8c8'];
+      for (let y = 1; y < h - 1; y += 3)
+        for (let x = (y % 2) * 2; x < VIEW; x += 4) {
+          g.fillStyle = crowd[Math.floor(rnd() * crowd.length)];
+          g.fillRect(x, y, 2, 2);
+        }
+      break;
+    }
+    case 'trees':
+      for (let x = -4; x < VIEW; x += 9) {
+        const th = 6 + Math.floor(rnd() * 6);
+        g.fillStyle = rnd() < 0.5 ? '#2c6a30' : '#387a38';
+        g.fillRect(x, h - th, 9, th);
+        g.fillRect(x + 2, h - th - 2, 5, 2);
+        g.fillStyle = '#4c9a48';
+        g.fillRect(x + 2, h - th + 1, 2, 2);
+      }
+      break;
+    case 'sea':
+      g.fillStyle = '#88c8f8';
+      g.fillRect(0, 0, VIEW, Math.floor(h / 2));
+      g.fillStyle = '#3880d0';
+      g.fillRect(0, Math.floor(h / 2), VIEW, h - Math.floor(h / 2));
+      g.fillStyle = '#f8f8f8';
+      for (let x = 0; x < VIEW; x += 7) g.fillRect(x + Math.floor(rnd() * 4), Math.floor(h / 2) + 2 + Math.floor(rnd() * 4), 3, 1);
+      g.fillStyle = '#f8f0a0';
+      g.fillRect(12, 2, 4, 4);
+      break;
+    case 'city':
+      for (let x = 0; x < VIEW; x += 8) {
+        const bh = 4 + Math.floor(rnd() * (h - 4));
+        g.fillStyle = rnd() < 0.5 ? '#283050' : '#30385c';
+        g.fillRect(x, h - bh, 7, bh);
+        g.fillStyle = '#f8e078';
+        for (let wy = h - bh + 2; wy < h - 1; wy += 3) if (rnd() < 0.5) g.fillRect(x + 2 + Math.floor(rnd() * 3), wy, 1, 1);
+      }
+      break;
+    case 'snow':
+      for (let x = -3; x < VIEW; x += 7) {
+        const th = 5 + Math.floor(rnd() * 6);
+        g.fillStyle = '#285a48';
+        for (let k = 0; k < th; k++) g.fillRect(x + 3 - Math.floor(k / 2), h - th + k, 1 + Math.floor(k / 2) * 2, 1);
+        g.fillStyle = '#f8f8f8';
+        g.fillRect(x + 3, h - th, 1, 1);
+      }
+      g.fillStyle = '#f8f8f8';
+      for (let i = 0; i < 30; i++) g.fillRect(Math.floor(rnd() * VIEW), Math.floor(rnd() * (h - 2)), 1, 1);
+      break;
+  }
 }
 
 function buildNet() {
@@ -126,7 +186,10 @@ export function render(g: CanvasRenderingContext2D, game: Game) {
   if (game.shake > 0) g.translate(Math.round(Math.random() * 4 - 2), Math.round(Math.random() * 4 - 2));
   g.fillStyle = P.out;
   g.fillRect(-4, -4, VIEW + 8, VIEW + 8);
-  g.drawImage(courtCv, 0, -cam);
+  g.drawImage(courtImage(game.opts.court), 0, -cam);
+  // clay ball marks
+  g.fillStyle = 'rgba(120,50,20,0.55)';
+  for (const m of game.marks) g.fillRect(Math.round(px(m.x, m.y)) - 1, Math.round(py(m.y)) - cam, 3, 1);
 
   // Smash star
   if (game.smashMark && Math.floor(game.time * 10) % 2 === 0) {

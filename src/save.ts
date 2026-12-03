@@ -22,6 +22,8 @@ export interface SaveData {
   lastFormat: number;
   lastChar: string;
   lastLefty: boolean;
+  /** Exhibition choices: mode index, opponent / P2 character ('random' for CPU), court id. */
+  exh: { mode: number; p2: string; p2Lefty: boolean; court: string };
   unlocks: string[]; // ids of unlocked characters / courts / mini-games
   tour: { stage: number; best: number; char: string | null };
   records: Record<string, number>; // mini-game high scores etc.
@@ -39,6 +41,7 @@ export const defaultSave = (): SaveData => ({
   lastFormat: 2,
   lastChar: 'rosa',
   lastLefty: false,
+  exh: { mode: 0, p2: 'random', p2Lefty: false, court: 'hard' },
   unlocks: [],
   tour: { stage: 0, best: 0, char: null },
   records: {},
@@ -64,6 +67,7 @@ export function migrate(raw: Record<string, unknown> | null): SaveData {
     v: SAVE_VERSION,
     settings: { ...d.settings, ...(s.settings ?? {}), keys: { ...d.settings.keys, ...(s.settings?.keys ?? {}) } },
     tour: { ...d.tour, ...(s.tour ?? {}) },
+    exh: { ...d.exh, ...(s.exh ?? {}) },
     records: { ...(s.records ?? {}) },
     unlocks: [...(s.unlocks ?? [])],
   };
@@ -87,7 +91,7 @@ export function writeSave(d: SaveData) {
 /** Push settings into the systems that use them. */
 export function applySettings(s: Settings) {
   input.padSwap = s.padSwap;
-  input.keys = input.twoPlayer ? [s.keys.p1, s.keys.p2] : [s.keys.solo, s.keys.p2];
+  input.sets = s.keys;
   const dt = s.doubleTap ? 1 : 0;
   if (TUNE.doubleTapCharge !== dt) {
     TUNE.doubleTapCharge = dt;

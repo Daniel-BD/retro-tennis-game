@@ -25,6 +25,7 @@ export class Player {
   char: CharDef = ROSTER[0];
   mod: Mods = NEUTRAL;
   lefty = false;
+  slideMul = 1; // court surface: braking friction multiplier
 
   constructor(public side: Side) {}
 
@@ -60,8 +61,8 @@ export class Player {
     const len = Math.hypot(mx, my);
     if (len > 1) { mx /= len; my /= len; }
     const max = TUNE.runSpeed * maxMul * this.mod.speed;
-    const ax = axis(this.vx, mx * max, mx, dt, this.mod.speed);
-    const ay = axis(this.vy, my * max, my, dt, this.mod.speed);
+    const ax = axis(this.vx, mx * max, mx, dt, this.mod.speed, this.slideMul);
+    const ay = axis(this.vy, my * max, my, dt, this.mod.speed, this.slideMul);
     this.vx = ax.v;
     this.vy = ay.v;
     const speed = Math.hypot(this.vx, this.vy);
@@ -77,10 +78,10 @@ export class Player {
 }
 
 /** `sp` = Speed stat multiplier: quicker acceleration, but a longer slide on the brakes. */
-function axis(v: number, target: number, input: number, dt: number, sp = 1) {
+function axis(v: number, target: number, input: number, dt: number, sp = 1, slide = 1) {
   let rate: number;
   let braking = false;
-  const fr = TUNE.friction * (2 - sp);
+  const fr = TUNE.friction * (2 - sp) * slide;
   if (Math.abs(input) < 0.01) { rate = fr; braking = Math.abs(v) > 0.5; }
   else if (v * target < 0) { rate = TUNE.reverseAccel * sp; braking = true; }
   else if (Math.abs(v) > Math.abs(target)) { rate = fr; braking = true; }

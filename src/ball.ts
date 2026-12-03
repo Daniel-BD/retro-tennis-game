@@ -1,4 +1,7 @@
 import { TUNE, HALF, DW, NEAR, Side, netHeightAt } from './config';
+import type { Surface } from './courts';
+
+const NEUTRAL_SURFACE: Surface = { speed: 1, bounce: 1, slide: 1, marks: false };
 
 export type ShotKind = 'top' | 'slice' | 'lob' | 'drop' | 'smash' | 'serve' | 'flat' | 'volley';
 export interface BallEvent {
@@ -26,9 +29,12 @@ export class Ball {
   trailMax = 0; // trail length for this shot (0 = uncoloured shot)
   spinMul = 1; // hitter's Spin stat: stronger kick / skid
   tricky = false; // hitter is a Tricky type: odd bounces
+  surf: Surface = NEUTRAL_SURFACE; // court surface: bounce speed / height
 
   reset() {
+    const surf = this.surf;
     Object.assign(this, new Ball());
+    this.surf = surf;
     this.g = TUNE.gravity;
   }
 
@@ -90,9 +96,9 @@ export class Ball {
         keep = 0.86 + (keep - 0.86) * this.spinMul;
         if (this.tricky) this.vx += (Math.random() - 0.5) * 3;
       }
-      this.vz = -this.vz * rest;
-      this.vx *= keep;
-      this.vy *= keep;
+      this.vz = -this.vz * rest * this.surf.bounce;
+      this.vx *= keep * this.surf.speed;
+      this.vy *= keep * this.surf.speed;
       this.spinActive = false;
       this.g = TUNE.gravity;
       this.curve = 0;

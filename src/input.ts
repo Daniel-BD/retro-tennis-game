@@ -28,7 +28,7 @@ export interface InputFrame { p: [Ctrl, Ctrl]; nav: Nav }
 
 export const input = {
   twoPlayer: false,
-  keys: [SOLO_KEYS, P2_KEYS] as Binding[], // [player 1, player 2] while twoPlayer; [solo] otherwise
+  sets: { solo: SOLO_KEYS, p1: P1_KEYS, p2: P2_KEYS }, // solo = one player; p1/p2 = split keyboard
   padSwap: false, // true = Xbox layout (bottom face button = A)
   /** Set by a settings screen to grab the next key press instead of playing. */
   capture: null as ((code: string) => void) | null,
@@ -57,6 +57,7 @@ if (typeof window !== 'undefined') {
   window.addEventListener('blur', () => down.clear());
 }
 
+const emptyCtrlLocal = (): Ctrl => ({ mx: 0, my: 0, aPressed: false, bPressed: false, aDown: false, bDown: false, cancel: false });
 const padPrev: Record<number, boolean[]> = {};
 const padRepeat: Record<number, number> = {};
 
@@ -72,9 +73,9 @@ function keyCtrl(k: Binding): Ctrl {
 
 /** Called once per fixed simulation step; consumes the "pressed" edges. */
 export function readInput(): InputFrame {
-  const p: [Ctrl, Ctrl] = input.twoPlayer ? [keyCtrl(input.keys[0]), keyCtrl(input.keys[1])] : [keyCtrl(input.keys[0]), keyCtrl(P2_KEYS)];
-  if (!input.twoPlayer) Object.assign(p[1], { mx: 0, my: 0, aPressed: false, bPressed: false, aDown: false, bDown: false, cancel: false });
-  const binds = input.twoPlayer ? input.keys : [input.keys[0]];
+  const S = input.sets;
+  const binds = input.twoPlayer ? [S.p1, S.p2] : [S.solo];
+  const p: [Ctrl, Ctrl] = [keyCtrl(binds[0]), input.twoPlayer ? keyCtrl(binds[1]) : emptyCtrlLocal()];
   const navKey = (a: Action) => binds.some((k) => k[a].some((c) => navPressed.has(c)));
   const nav: Nav = {
     up: navKey('up'), down: navKey('down'), left: navKey('left'), right: navKey('right'),

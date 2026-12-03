@@ -1,7 +1,10 @@
 // Title, menus, match, pause, results and settings screens.
 import { VIEW, FAR, NEAR, Side } from './config';
 import { Game, MatchOptions } from './game';
-import { render } from './render';
+import { render, courtImage } from './render';
+import { COURTS, Court, courtById } from './courts';
+
+export const courtUnlocked = (c: Court) => !c.unlock || app.save.unlocks.includes(c.unlock);
 import { LEVELS } from './ai';
 import { FORMATS } from './score';
 import { app, persist, applyAll } from './app';
@@ -63,7 +66,7 @@ export class MainMenuScene implements Scene {
   menu: Menu;
   constructor() {
     const items: Item[] = [...MODES].sort((a, b) => a.order - b.order).map((m) => ({ label: m.label, a: () => app.stack.push(m.open()) }));
-    if (!items.length) items.push({ label: 'QUICK MATCH', a: () => app.stack.push(new MatchSetupScene()) });
+    if (!items.length) items.push({ label: 'EXHIBITION', a: () => app.stack.push(new ExhibitionScene()) });
     items.push({ label: 'SETTINGS', a: () => app.stack.push(new SettingsScene()) });
     this.menu = new Menu(items, 96);
   }
@@ -79,25 +82,47 @@ export class MainMenuScene implements Scene {
   }
 }
 
-// ───────────────────────────── quick match setup ─────────────────────────────
+// ───────────────────────────── exhibition ─────────────────────────────
 
-export class MatchSetupScene implements Scene {
+export const EXH_MODES = ['1P VS CPU', '2P VS'];
+
+export class ExhibitionScene implements Scene {
   t = 0;
   menu: Menu;
   constructor() {
-    const s = app.save;
+    const s = app.save, e = s.exh;
+    const twoP = () => EXH_MODES[e.mode] === '2P VS';
+    const courts = () => COURTS.filter(courtUnlocked);
+    const court = () => courtById(e.court);
+    const pick = (onPick: (c: string, l: boolean) => void, title: string) => () =>
+      app.stack.push(new CharSelectScene(1, ([p]) => { onPick(p.char.id, p.lefty); persist(); app.stack.pop(); }, title));
     this.menu = new Menu([
-      { label: 'PLAYER', value: () => charById(s.lastChar).name + (s.lastLefty ? ' (L)' : ''), a: () => app.stack.push(new CharSelectScene(1, ([p]) => {
-        s.lastChar = p.char.id; s.lastLefty = p.lefty; persist(); app.stack.pop();
-      })) },
+      { label: 'MODE', value: () => EXH_MODES[e.mode], change: (d) => { e.mode = cycle(e.mode, d, EXH_MODES.length); persist(); } },
+      { label: () => (twoP() ? 'P1' : 'YOU'), value: () => charById(s.lastChar).name + (s.lastLefty ? ' (L)' : ''),
+        a: pick((c, l) => { s.lastChar = c; s.lastLefty = l; }, twoP() ? 'P1: CHOOSE' : 'CHOOSE PLAYER') },
+      { label: () => (twoP() ? 'P2' : 'OPPONENT'), value: () => (e.p2 === 'random' ? 'RANDOM' : charById(e.p2).name + (e.p2Lefty ? ' (L)' : '')),
+        a: pick((c, l) => { e.p2 = c; e.p2Lefty = l; }, 'CHOOSE OPPONENT'),
+        change: () => { e.p2 = e.p2 === 'random' ? s.lastChar : 'random'; persist(); } },
+      { label: 'COURT', value: () => court().name, change: (d) => {
+        const list = courts();
+        e.court = list[cycle(Math.max(0, list.indexOf(court())), d, list.length)].id;
+        persist();
+      } },
+      { label: 'CPU', value: () => LEVELS[s.cpuLevel].name, change: (d) => { s.cpuLevel = cycle(s.cpuLevel, d, LEVELS.length); persist(); }, disabled: twoP },
       { label: 'FORMAT', value: () => FORMATS[s.lastFormat].name, change: (d) => { s.lastFormat = cycle(s.lastFormat, d, FORMATS.length); persist(); } },
-      { label: 'CPU', value: () => LEVELS[s.cpuLevel].name, change: (d) => { s.cpuLevel = cycle(s.cpuLevel, d, LEVELS.length); persist(); } },
-      { label: 'START', a: () => app.stack.push(new MatchScene({
-        format: FORMATS[s.lastFormat], level: LEVELS[s.cpuLevel],
-        chars: [cpuChar(s.lastChar), charById(s.lastChar)], lefty: [Math.random() < 0.15, s.lastLefty],
-      })) },
+      { label: 'PLAY!', a: () => app.stack.push(new MatchScene(this.options())) },
       { label: 'BACK', a: () => app.stack.pop() },
-    ], 120);
+    ], 136);
+  }
+  options(): Partial<MatchOptions> {
+    const s = app.save, e = s.exh;
+    const twoP = EXH_MODES[e.mode] === '2P VS';
+    const p2 = e.p2 === 'random' ? cpuChar(s.lastChar) : charById(e.p2);
+    return {
+      format: FORMATS[s.lastFormat], level: LEVELS[s.cpuLevel], court: courtById(e.court),
+      humans: [twoP, true], names: twoP ? ['P2', 'P1'] : ['CPU', 'YOU'],
+      chars: [p2, charById(s.lastChar)], lefty: [e.p2 === 'random' ? Math.random() < 0.15 : e.p2Lefty, s.lastLefty],
+    };
   }
   update(dt: number, inp: InputFrame) {
     this.t += dt;
@@ -106,8 +131,18 @@ export class MatchSetupScene implements Scene {
   }
   render(g: CanvasRenderingContext2D) {
     backdrop(g, this.t);
-    center(g, 'QUICK MATCH', 14, UI.hi, 2);
-    this.menu.render(g, 50, this.t);
+    center(g, 'EXHIBITION', 6, UI.hi, 2);
+    this.menu.render(g, 28, this.t);
+    // court preview
+    const c = courtById(app.save.exh.court);
+    panel(g, 12, 116, 136, 40);
+    g.drawImage(courtImage(c), 0, 30, 160, 140, 16, 119, 38, 34);
+    drawText(g, c.name, 60, 122, UI.text);
+    drawText(g, `SURFACE: ${c.surfaceName}`, 60, 131, UI.dim);
+    const sp = c.surface.speed >= 1.1 ? 'FASTEST' : c.surface.speed > 1.02 ? 'FAST' : c.surface.speed < 0.95 ? 'SLOW' : 'NORMAL';
+    const bo = c.surface.bounce >= 1.05 ? 'HIGH' : c.surface.bounce < 0.9 ? 'LOW' : 'NORMAL';
+    drawText(g, `${sp} / ${bo} BOUNCE`, 60, 140, UI.dim);
+    if (c.gimmick) drawText(g, `RULE: ${c.gimmick.toUpperCase()}`, 60, 149, '#58b8f8');
   }
 }
 
@@ -119,8 +154,10 @@ export class MatchScene implements Scene {
    * @param onOver called when the match ends instead of showing the default results screen
    * @param setup optional hook to configure the new Game (training, mini-games)
    */
+  twoPlayer: boolean;
   constructor(public opts: Partial<MatchOptions>, public onOver?: (g: Game) => void, public setup?: (g: Game) => void) {
     this.game = this.create();
+    this.twoPlayer = this.game.brains.every((b) => b === null);
   }
   create() {
     const g = new Game(this.opts);

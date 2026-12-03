@@ -1,7 +1,7 @@
 // Scene stack and pixel menu widgets.
 import { VIEW } from './config';
 import { drawText, drawTextOutlined, textWidth } from './font';
-import type { InputFrame, Nav } from './input';
+import { input, InputFrame, Nav } from './input';
 import { sfx } from './audio';
 
 export interface Scene {
@@ -9,6 +9,8 @@ export interface Scene {
   render(g: CanvasRenderingContext2D): void;
   /** Draw the scene below first (pause menus over a match). */
   overlay?: boolean;
+  /** Two humans share the keyboard while this scene (or an overlay on it) is active. */
+  twoPlayer?: boolean;
 }
 
 export class Stack {
@@ -18,7 +20,13 @@ export class Stack {
   pop() { this.scenes.pop(); }
   replace(s: Scene) { this.scenes.pop(); this.scenes.push(s); }
   reset(s: Scene) { this.scenes = [s]; }
-  update(dt: number, inp: InputFrame) { this.top?.update(dt, inp); }
+  update(dt: number, inp: InputFrame) {
+    // Split-keyboard bindings apply to a 2P match and the overlays (pause) drawn on it.
+    let i = this.scenes.length - 1;
+    while (i > 0 && this.scenes[i].overlay) i--;
+    input.twoPlayer = !!this.scenes[i]?.twoPlayer;
+    this.top?.update(dt, inp);
+  }
   render(g: CanvasRenderingContext2D) {
     let i = this.scenes.length - 1;
     while (i > 0 && this.scenes[i].overlay) i--;

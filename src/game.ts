@@ -6,6 +6,7 @@ import { Player, Shot } from './player';
 import { AI, AILevel, LEVELS } from './ai';
 import { Score, MatchFormat, FORMATS } from './score';
 import { CharDef, ROSTER } from './characters';
+import { Court, COURTS } from './courts';
 
 export interface MatchOptions {
   format: MatchFormat;
@@ -14,6 +15,7 @@ export interface MatchOptions {
   names: [string, string];
   chars: [CharDef, CharDef];
   lefty: [boolean, boolean];
+  court: Court;
 }
 export interface SideStats { points: number; winners: number; errors: number; aces: number; doubleFaults: number; fastestServe: number }
 const newStats = (): SideStats => ({ points: 0, winners: 0, errors: 0, aces: 0, doubleFaults: 0, fastestServe: 0 });
@@ -66,6 +68,7 @@ export class Game {
   serveKmh = 0;
   serveKmhT = 0;
   events: BallEvent[] = [];
+  marks: { x: number; y: number }[] = []; // clay ball marks this point
 
   get near() { return this.players[NEAR]; }
   get far() { return this.players[FAR]; }
@@ -77,9 +80,13 @@ export class Game {
   constructor(opts: Partial<MatchOptions> = {}) {
     this.opts = {
       format: FORMATS[2], level: LEVELS[1], humans: [false, true], names: ['CPU', 'YOU'],
-      chars: [ROSTER[5], ROSTER[0]], lefty: [false, false], ...opts,
+      chars: [ROSTER[5], ROSTER[0]], lefty: [false, false], court: COURTS[0], ...opts,
     };
-    for (const p of this.players) p.setChar(this.opts.chars[p.side], this.opts.lefty[p.side]);
+    for (const p of this.players) {
+      p.setChar(this.opts.chars[p.side], this.opts.lefty[p.side]);
+      p.slideMul = this.opts.court.surface.slide;
+    }
+    this.ball.surf = this.opts.court.surface;
     this.score = new Score(this.opts.format, NEAR);
     this.brains = this.players.map((p) => (this.opts.humans[p.side] ? null : new AI(p.side, this.opts.level ?? LEVELS[1])));
     this.startPoint();
@@ -93,6 +100,7 @@ export class Game {
     this.smashMark = null;
     this.bounces = 0;
     this.rally = 0;
+    this.marks.length = 0;
     const deuce = this.score.deuceSide;
     const sv = this.players[this.server];
     const rc = this.players[1 - this.server];
@@ -566,6 +574,7 @@ export class Game {
       if (ev.type === 'net') { sfx.net(); continue; }
       if (ev.type === 'cord') { sfx.cord(); continue; }
       sfx.bounce();
+      if (this.opts.court.surface.marks && this.marks.length < 12) this.marks.push({ x: ev.x, y: ev.y });
       for (let i = 0; i < 3; i++) this.spawn(px(ev.x, ev.y), py(ev.y), rand(-15, 15), rand(-10, -2), 0.25, '#a8c8f8', 10);
       if (this.phase !== 'rally') continue;
       const side: Side = ev.y > HALF ? NEAR : FAR;
