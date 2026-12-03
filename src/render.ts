@@ -332,19 +332,19 @@ function drawRacket(g: CanvasRenderingContext2D, ox: number, oy: number, deg: nu
 
 // ───────────────────────────── HUD ─────────────────────────────
 
-function pointLabel(pn: number, pf: number) {
-  const names = ['0', '15', '30', '40'];
-  if (pn >= 3 && pf >= 3) return pn === pf ? 'DEUCE' : pn > pf ? 'AD YOU' : 'AD CPU';
-  return `${names[pn]}-${names[pf]}`;
-}
-
 function drawHud(g: CanvasRenderingContext2D, game: Game) {
   const ink = '#101018';
-  drawTextOutlined(g, `YOU ${game.games[NEAR]}`, 3, 3, '#f8b848', ink);
-  const cpu = `${game.games[0]} CPU`;
-  drawTextOutlined(g, cpu, VIEW - 3 - textWidth(cpu), 3, '#b888f8', ink);
-  const pl = pointLabel(game.pts[NEAR], game.pts[0]);
-  drawTextOutlined(g, pl, Math.round((VIEW - textWidth(pl)) / 2), 3, '#f8f8f8', ink);
+  const sc = game.score;
+  const [farName, nearName] = game.opts.names;
+  drawTextOutlined(g, `${nearName} ${sc.games[NEAR]}`, 3, 3, '#f8b848', ink);
+  const right = `${sc.games[0]} ${farName}`;
+  drawTextOutlined(g, right, VIEW - 3 - textWidth(right), 3, '#b888f8', ink);
+  // sets won: little pips under the names
+  g.fillStyle = '#f8d048';
+  for (let i = 0; i < sc.sets[NEAR]; i++) g.fillRect(3 + i * 4, 10, 2, 2);
+  for (let i = 0; i < sc.sets[0]; i++) g.fillRect(VIEW - 5 - i * 4, 10, 2, 2);
+  const pl = sc.label(NEAR, nearName, farName);
+  drawTextOutlined(g, pl, Math.round((VIEW - textWidth(pl)) / 2), 3, sc.tiebreak ? '#58b8f8' : '#f8f8f8', ink);
   if (game.faults === 1 && game.phase !== 'dead') drawTextOutlined(g, '2ND', 72, 11, '#f86060', ink);
   if (game.serveKmhT > 0) {
     const t = `${game.serveKmh} KM/H`;
@@ -352,7 +352,7 @@ function drawHud(g: CanvasRenderingContext2D, game: Game) {
   }
 
   const near = game.near;
-  if (game.showServeHint && game.server === NEAR && (near.state === 'serveReady' || near.state === 'serveToss') &&
+  if (game.showServeHint && game.server === NEAR && game.brains[NEAR] === null && (near.state === 'serveReady' || near.state === 'serveToss') &&
     Math.floor(game.time * 3) % 3 !== 0) {
     const t = near.state === 'serveReady' ? 'X OR Z: TOSS' : 'A/B/A+B AT THE TOP!';
     drawTextOutlined(g, t, Math.round((VIEW - textWidth(t)) / 2), 112, '#f8f8f8', ink);

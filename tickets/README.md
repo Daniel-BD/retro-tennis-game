@@ -25,9 +25,9 @@ Update `Status` when work starts and when it's done, and reference the ticket nu
 | 09 | [Deploy to GitHub Pages](09-deploy-github-pages.md) | blocked |
 | 10 | [Real rally AI](10-rally-ai.md) | done |
 | 11 | [AI difficulty levels](11-ai-difficulty.md) | done |
-| 12 | [Scene system, title, menus, pause, results](12-scenes-and-menus.md) | todo |
-| 13 | [Match format: sets, tie-breaks, side changes](13-match-format.md) | todo |
-| 14 | [Save data and settings](14-save-and-settings.md) | todo |
+| 12 | [Scene system, title, menus, pause, results](12-scenes-and-menus.md) | done |
+| 13 | [Match format: sets, tie-breaks, side changes](13-match-format.md) | done |
+| 14 | [Save data and settings](14-save-and-settings.md) | done |
 | 15 | [Stats and archetypes](15-stats-and-archetypes.md) | todo |
 | 16 | [Sprite sheet pipeline](16-sprite-pipeline.md) | todo |
 | 17 | [Character roster and select screen](17-character-roster.md) | todo |

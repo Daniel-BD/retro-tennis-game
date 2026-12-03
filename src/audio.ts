@@ -3,6 +3,19 @@ let ac: AudioContext | null = null;
 let master: GainNode | null = null;
 let noiseBuf: AudioBuffer | null = null;
 let muted = false;
+let sfxVol = 0.7;
+let musicVol = 0.5;
+let sfxBus: GainNode | null = null;
+/** Music plays through this bus (ticket 23). */
+export let musicBus: GainNode | null = null;
+export const getAudio = () => ac;
+
+export function setVolumes(sfx: number, music: number) {
+  sfxVol = sfx;
+  musicVol = music;
+  if (sfxBus) sfxBus.gain.value = sfxVol;
+  if (musicBus) musicBus.gain.value = musicVol;
+}
 
 export function unlockAudio() {
   if (!ac) {
@@ -10,6 +23,12 @@ export function unlockAudio() {
     master = ac.createGain();
     master.gain.value = 0.22;
     master.connect(ac.destination);
+    sfxBus = ac.createGain();
+    sfxBus.gain.value = sfxVol;
+    sfxBus.connect(master);
+    musicBus = ac.createGain();
+    musicBus.gain.value = musicVol;
+    musicBus.connect(master);
     noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
     const d = noiseBuf.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
@@ -32,7 +51,7 @@ function tone(f0: number, f1: number, dur: number, type: OscillatorType = 'squar
   if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(Math.max(1, f1), t + dur);
   g.gain.setValueAtTime(vol, t);
   g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-  o.connect(g).connect(master);
+  o.connect(g).connect(sfxBus!);
   o.start(t);
   o.stop(t + dur + 0.02);
 }
@@ -48,7 +67,7 @@ function noise(dur: number, vol: number, freq = 1200) {
   const g = ac.createGain();
   g.gain.setValueAtTime(vol, t);
   g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-  s.connect(f).connect(g).connect(master);
+  s.connect(f).connect(g).connect(sfxBus!);
   s.start(t);
   s.stop(t + dur + 0.02);
 }

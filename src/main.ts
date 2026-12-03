@@ -1,51 +1,46 @@
 import { VIEW } from './config';
-import { Game } from './game';
-import { initRender, render } from './render';
-import { readCtrl } from './input';
+import { initRender } from './render';
+import { readInput } from './input';
 import { unlockAudio, toggleMute } from './audio';
 import { buildTuning } from './tuning';
-import { LEVELS } from './ai';
-import { FAR } from './config';
+import { app, applyAll } from './app';
+import { TitleScene } from './scenes';
+import './modes'; // registers the game modes in the main menu
 
 const canvas = document.getElementById('screen') as HTMLCanvasElement;
+const lcd = document.getElementById('lcd') as HTMLDivElement;
 const g = canvas.getContext('2d')!;
 g.imageSmoothingEnabled = false;
 initRender();
 
-// CPU difficulty (dev toggle until the menus in ticket 12): L cycles it.
-let level = Math.min(LEVELS.length - 1, +(localStorage.getItem('pixel-tennis-level') ?? 1) || 0);
-function newGame() {
-  const g = new Game();
-  g.brains[FAR]!.level = LEVELS[level];
-  (window as unknown as { game: Game }).game = g; // handy for console debugging
-  return g;
-}
-let game = newGame();
 const tuning = buildTuning(document.getElementById('tune')!);
 
 window.addEventListener('keydown', (e) => {
   if ((e.target as HTMLElement)?.tagName === 'INPUT') return;
   unlockAudio();
-  if (e.code === 'KeyT' || e.code === 'Backquote') tuning.toggle();
-  if (e.code === 'KeyH') game.debug = !game.debug;
   if (e.code === 'KeyM') toggleMute();
-  if (e.code === 'KeyR') game = newGame();
-  if (e.code === 'KeyL') {
-    level = (level + 1) % LEVELS.length;
-    localStorage.setItem('pixel-tennis-level', String(level));
-    game.brains[FAR]!.level = LEVELS[level];
-    game.msg(`CPU ${LEVELS[level].name}`, '#b888f8');
-  }
+  if (!app.dev) return;
+  if (e.code === 'KeyT' || e.code === 'Backquote') tuning.toggle();
+  if (e.code === 'KeyH') app.debug = !app.debug;
 });
 window.addEventListener('pointerdown', unlockAudio);
 
 function fit() {
   const avail = Math.min(window.innerWidth - 80, window.innerHeight - 140);
-  const s = Math.max(1, Math.floor(avail / VIEW));
+  const auto = Math.max(1, Math.floor(avail / VIEW));
+  const s = app.save.settings.scale || auto;
   canvas.style.width = canvas.style.height = `${VIEW * s}px`;
+  lcd.hidden = !app.save.settings.lcd || s < 3;
+  lcd.style.width = lcd.style.height = `${VIEW * s}px`;
+  lcd.style.backgroundSize = `${s}px ${s}px`;
+  canvas.classList.toggle('lcd', app.save.settings.lcd);
 }
+app.refreshDisplay = fit;
 window.addEventListener('resize', fit);
-fit();
+applyAll();
+if (!app.dev) document.getElementById('devkeys')!.hidden = true;
+
+app.stack.reset(new TitleScene());
 
 // Fixed 60 Hz simulation, rendered every animation frame.
 const STEP = 1 / 60;
@@ -55,10 +50,11 @@ function frame(now: number) {
   acc += Math.min(0.1, (now - last) / 1000);
   last = now;
   while (acc >= STEP) {
-    game.update(STEP, readCtrl());
+    app.time += STEP;
+    app.stack.update(STEP, readInput());
     acc -= STEP;
   }
-  render(g, game);
+  app.stack.render(g);
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);

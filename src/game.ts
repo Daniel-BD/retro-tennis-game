@@ -3,7 +3,17 @@ import {
 } from './config';
 import { Ball, BallEvent, ShotKind, solveShot, solveApex } from './ball';
 import { Player, Shot } from './player';
-import { AI, LEVELS } from './ai';
+import { AI, AILevel, LEVELS } from './ai';
+import { Score, MatchFormat, FORMATS } from './score';
+
+export interface MatchOptions {
+  format: MatchFormat;
+  level: AILevel | null; // CPU difficulty
+  humans: [boolean, boolean]; // which sides a person controls [far, near]
+  names: [string, string];
+}
+export interface SideStats { points: number; winners: number; errors: number; aces: number; doubleFaults: number; fastestServe: number }
+const newStats = (): SideStats => ({ points: 0, winners: 0, errors: 0, aces: 0, doubleFaults: 0, fastestServe: 0 });
 import { Ctrl, emptyCtrl } from './ctrl';
 import { px, py } from './projection';
 import { sfx } from './audio';
@@ -25,13 +35,15 @@ export const TOGETHER = 0.06;
 export class Game {
   ball = new Ball();
   players: [Player, Player] = [new Player(FAR), new Player(NEAR)];
-  pts = [0, 0];
-  games = [0, 0];
-  server: Side = NEAR;
+  score: Score;
+  stats: [SideStats, SideStats] = [newStats(), newStats()];
+  rally = 0; // hits in the current point
+  longestRally = 0;
+  opts: MatchOptions;
   serveXSign = 1; // which side of the center mark the server stands on
   faults = 0;
   bounces = 0; // bounces since the last hit
-  phase: 'serve' | 'rally' | 'dead' = 'serve';
+  phase: 'serve' | 'rally' | 'dead' | 'over' = 'serve';
   deadT = 0;
   next: (() => void) | null = null;
   hitstop = 0;
@@ -44,7 +56,7 @@ export class Game {
   frame = 0;
   smashMark: { x: number; y: number; side: Side } | null = null;
   /** Computer brains per side; null = human controlled. */
-  brains: (AI | null)[] = [new AI(FAR, LEVELS[1]), null];
+  brains: (AI | null)[];
   hitCount = 0;
   debug = false;
   showServeHint = true;
@@ -55,7 +67,14 @@ export class Game {
   get near() { return this.players[NEAR]; }
   get far() { return this.players[FAR]; }
 
-  constructor() {
+  get pts() { return this.score.pts; }
+  get games() { return this.score.games; }
+  get server() { return this.score.server; }
+
+  constructor(opts: Partial<MatchOptions> = {}) {
+    this.opts = { format: FORMATS[2], level: LEVELS[1], humans: [false, true], names: ['CPU', 'YOU'], ...opts };
+    this.score = new Score(this.opts.format, NEAR);
+    this.brains = this.players.map((p) => (this.opts.humans[p.side] ? null : new AI(p.side, this.opts.level ?? LEVELS[1])));
     this.startPoint();
   }
 
@@ -66,7 +85,8 @@ export class Game {
     this.phase = 'serve';
     this.smashMark = null;
     this.bounces = 0;
-    const deuce = (this.pts[0] + this.pts[1]) % 2 === 0;
+    this.rally = 0;
+    const deuce = this.score.deuceSide;
     const sv = this.players[this.server];
     const rc = this.players[1 - this.server];
     this.serveXSign = (this.server === NEAR ? 1 : -1) * (deuce ? 1 : -1);
@@ -85,34 +105,48 @@ export class Game {
     b.z = 1.0;
   }
 
-  pointTo(w: Side, text: string) {
-    if (this.phase === 'dead') return;
+  /** Award a point. `reason` feeds the match stats: errors and double faults count against the loser. */
+  pointTo(w: Side, text: string, reason: 'winner' | 'ace' | 'error' | 'df' = 'winner') {
+    if (this.phase === 'dead' || this.phase === 'over') return;
     this.phase = 'dead';
     this.ball.inPlay = false;
     this.faults = 0;
     this.smashMark = null;
     for (const p of this.players) if (p.preparing) p.setState('idle');
-    const l = 1 - w;
-    this.pts[w]++;
-    let game = false;
-    if (this.pts[w] >= 4 && this.pts[w] - this.pts[l] >= 2) {
-      this.games[w]++;
-      this.pts = [0, 0];
-      this.server = (1 - this.server) as Side;
-      game = true;
-    }
+    const l = (1 - w) as Side;
+    const st = this.stats;
+    st[w].points++;
+    if (reason === 'winner') st[w].winners++;
+    else if (reason === 'ace') st[w].aces++;
+    else if (reason === 'error') st[l].errors++;
+    else st[l].doubleFaults++;
+    this.longestRally = Math.max(this.longestRally, this.rally);
+    const wasTb = this.score.tiebreak;
+    const r = this.score.point(w);
     if (text) this.msg(text, text === 'OUT!' ? '#f86060' : '#f8f8f8');
-    if (game) this.msg('GAME', '#f8d048');
-    sfx.point(w === NEAR);
-    this.deadT = game ? 2.2 : 1.5;
+    sfx.point(this.brains[w] === null);
     this.next = () => this.startPoint();
+    this.deadT = 1.5;
+    if (r.match !== null) {
+      this.msg('GAME SET MATCH', '#f8d048', 2.4);
+      this.phase = 'over';
+      this.next = null;
+      this.deadT = 2.6;
+    } else if (r.set !== null) {
+      this.msg(`SET ${this.opts.names[w]}`, '#f8d048', 1.8);
+      this.deadT = 2.4;
+    } else if (r.game !== null) {
+      this.msg(wasTb ? 'TIE-BREAK WON' : 'GAME', '#f8d048');
+      this.deadT = 2.2;
+    }
+    if (this.score.tiebreak && !wasTb) this.msg('TIE-BREAK', '#58b8f8', 1.6);
   }
 
   fault() {
     this.faults++;
     this.ball.inPlay = false;
     if (this.faults >= 2) {
-      this.pointTo((1 - this.server) as Side, 'DOUBLE FAULT');
+      this.pointTo((1 - this.server) as Side, 'DOUBLE FAULT', 'df');
       return;
     }
     this.msg('FAULT', '#f86060');
@@ -139,6 +173,7 @@ export class Game {
       return;
     }
 
+    if (this.phase === 'over') this.deadT -= dt;
     if (this.phase === 'dead') {
       this.deadT -= dt;
       if (this.deadT <= 0 && this.next) {
@@ -161,8 +196,8 @@ export class Game {
 
     // Safety net: ball wandered off the world
     if (this.phase === 'rally' && (b.y < -12 || b.y > L + 12 || Math.abs(b.x) > 14)) {
-      if (this.bounces === 0) this.pointTo((1 - b.lastHitter) as Side, 'OUT!');
-      else this.pointTo(b.lastHitter, '');
+      if (this.bounces === 0) this.pointTo((1 - b.lastHitter) as Side, 'OUT!', 'error');
+      else this.pointTo(b.lastHitter, '', b.isServe ? 'ace' : 'winner');
     }
 
     this.updateCamera(dt);
@@ -445,6 +480,7 @@ export class Game {
     if (p.swingKind === 'volley') p.stateT = TUNE.swingTime * 0.45; // short punch: recover sooner
     this.smashMark = this.predictSmash((1 - p.side) as Side);
     this.hitCount++;
+    this.rally++;
   }
 
   toss(p: Player) {
@@ -490,6 +526,8 @@ export class Game {
     this.serveKmh = Math.round(Math.hypot(b.vx, b.vy, b.vz) * 3.6 * 1.6); // "game" km/h
     this.serveKmhT = 1.8;
     this.hitCount++;
+    this.rally = 1;
+    this.stats[p.side].fastestServe = Math.max(this.stats[p.side].fastestServe, this.serveKmh);
     this.phase = 'rally';
     p.setState('swing');
     p.swingKind = 'serve';
@@ -525,11 +563,11 @@ export class Game {
             Math.abs(ev.y - HALF) <= SERVICE + 0.05;
           if (!inBox) { this.fault(); continue; }
           if (b.cord) { this.let(); continue; }
-        } else if (side === hitter) { this.pointTo(other, ''); continue; }
-        else if (Math.abs(ev.x) > SW + 0.04 || ev.y < -0.04 || ev.y > L + 0.04) { this.pointTo(other, 'OUT!'); continue; }
+        } else if (side === hitter) { this.pointTo(other, '', 'error'); continue; }
+        else if (Math.abs(ev.x) > SW + 0.04 || ev.y < -0.04 || ev.y > L + 0.04) { this.pointTo(other, 'OUT!', 'error'); continue; }
         this.bounces = 1;
       } else {
-        this.pointTo(hitter, b.isServe ? 'ACE!' : hitter === NEAR ? 'WINNER!' : '');
+        this.pointTo(hitter, b.isServe ? 'ACE!' : this.brains[hitter] === null ? 'WINNER!' : '', b.isServe ? 'ace' : 'winner');
       }
     }
   }
