@@ -1,4 +1,4 @@
-import { DEFAULT_TUNE, TUNE, Tune, resetTune, saveTune } from './config';
+import { DEFAULT_TUNE, TUNE, TUNE_TOGGLES, Tune, resetTune, saveTune } from './config';
 
 export function buildTuning(root: HTMLElement) {
   const inputs: Record<string, [HTMLInputElement, HTMLSpanElement]> = {};
@@ -10,19 +10,30 @@ export function buildTuning(root: HTMLElement) {
     const label = document.createElement('span');
     label.textContent = key;
     const input = document.createElement('input');
-    input.type = 'range';
-    input.min = '0';
-    input.max = String(Math.max(1, def * 3));
-    input.step = String(Math.max(0.001, def / 100));
-    input.value = String(TUNE[key]);
     const val = document.createElement('span');
     val.className = 'val';
-    val.textContent = String(TUNE[key]);
-    input.addEventListener('input', () => {
-      TUNE[key] = parseFloat(input.value);
-      val.textContent = (+input.value).toFixed(2);
-      saveTune();
-    });
+    if (TUNE_TOGGLES.has(key)) {
+      input.type = 'checkbox';
+      input.checked = TUNE[key] >= 0.5;
+      val.textContent = input.checked ? 'on' : 'off';
+      input.addEventListener('input', () => {
+        TUNE[key] = input.checked ? 1 : 0;
+        val.textContent = input.checked ? 'on' : 'off';
+        saveTune();
+      });
+    } else {
+      input.type = 'range';
+      input.min = '0';
+      input.max = String(Math.max(1, def * 3));
+      input.step = String(Math.max(0.001, def / 100));
+      input.value = String(TUNE[key]);
+      val.textContent = String(TUNE[key]);
+      input.addEventListener('input', () => {
+        TUNE[key] = parseFloat(input.value);
+        val.textContent = (+input.value).toFixed(2);
+        saveTune();
+      });
+    }
     // Don't let sliders keep keyboard focus: arrows should move the player.
     input.addEventListener('change', () => input.blur());
     row.append(label, input, val);
@@ -34,8 +45,10 @@ export function buildTuning(root: HTMLElement) {
   reset.onclick = () => {
     resetTune();
     for (const k of Object.keys(inputs)) {
-      inputs[k][0].value = String(TUNE[k as keyof Tune]);
-      inputs[k][1].textContent = String(TUNE[k as keyof Tune]);
+      const v = TUNE[k as keyof Tune];
+      inputs[k][0].value = String(v);
+      inputs[k][0].checked = v >= 0.5;
+      inputs[k][1].textContent = TUNE_TOGGLES.has(k as keyof Tune) ? (v >= 0.5 ? 'on' : 'off') : String(v);
     }
   };
   const copy = document.createElement('button');

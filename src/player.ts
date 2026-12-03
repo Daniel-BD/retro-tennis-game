@@ -1,7 +1,7 @@
 import { TUNE, NEAR, Side } from './config';
 
-export type PState = 'idle' | 'charging' | 'swing' | 'serveReady' | 'serveToss';
-export type Shot = 'top' | 'slice' | 'lob' | 'drop';
+export type PState = 'idle' | 'ready' | 'charging' | 'swing' | 'serveReady' | 'serveToss';
+export type Shot = 'top' | 'slice' | 'lob' | 'drop' | 'flat';
 
 export class Player {
   x = 0; y = 0;
@@ -10,11 +10,12 @@ export class Player {
   stateT = 0;
   chargeT = 0;
   shot: Shot = 'top';
-  swingKind: 'fore' | 'back' | 'smash' | 'serve' = 'fore';
+  swingKind: 'fore' | 'back' | 'smash' | 'serve' | 'volley' = 'fore';
   animDist = 0;
   sliding = false;
   bufA = 0; // input buffers (seconds left)
   bufB = 0;
+  firstT = 0; // seconds since the first shot button press (A+B "together" window)
 
   constructor(public side: Side) {}
 
@@ -22,7 +23,12 @@ export class Player {
   get front() { return this.side === NEAR ? -1 : 1; }
   /** World x side of the forehand (right-handed). */
   get fhSign() { return this.side === NEAR ? 1 : -1; }
-  charge() { return Math.min(1, this.chargeT / TUNE.chargeTime); }
+  /** 0..1 shot power. A readied (single press) shot only builds a little. */
+  charge() {
+    const c = Math.min(1, this.chargeT / TUNE.chargeTime);
+    return this.state === 'ready' ? Math.min(TUNE.readyChargeCap, c) : c;
+  }
+  get preparing() { return this.state === 'ready' || this.state === 'charging'; }
 
   reset(x: number, y: number, state: PState) {
     this.x = x; this.y = y; this.vx = 0; this.vy = 0;

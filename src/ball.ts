@@ -1,6 +1,6 @@
 import { TUNE, HALF, DW, NEAR, Side, netHeightAt } from './config';
 
-export type ShotKind = 'top' | 'slice' | 'lob' | 'drop' | 'smash' | 'serve' | 'flat';
+export type ShotKind = 'top' | 'slice' | 'lob' | 'drop' | 'smash' | 'serve' | 'flat' | 'volley';
 export interface BallEvent {
   type: 'bounce' | 'net';
   x: number;
@@ -22,6 +22,7 @@ export class Ball {
   visible = false;
   rolling = false;
   trail: { x: number; y: number; z: number }[] = [];
+  trailMax = 0; // trail length for this shot (0 = uncoloured shot)
 
   reset() {
     Object.assign(this, new Ball());
@@ -65,6 +66,8 @@ export class Ball {
           case 'drop': rest = 0.42; keep = 0.4; break;
           case 'smash': rest = 0.85; keep = 0.92; break;
           case 'serve': rest = 0.75; keep = 0.88; break;
+          case 'flat': rest = TUNE.flatBounceRest; keep = TUNE.flatBounceKeep; break;
+          case 'volley': rest = 0.66; keep = 0.8; break;
         }
       }
       this.vz = -this.vz * rest;
@@ -85,15 +88,15 @@ export class Ball {
       this.vy *= f;
     }
 
-    if (this.spinActive && (this.power >= 0.6 || this.kind === 'smash')) {
+    if (this.spinActive && this.trailMax > 0) {
       this.trail.push({ x: this.x, y: this.y, z: this.z });
-      if (this.trail.length > 6) this.trail.shift();
+      while (this.trail.length > this.trailMax) this.trail.shift();
     } else if (this.trail.length) this.trail.shift();
   }
 }
 
 /** Aim the ball at (xt, yt) with a given horizontal speed, lowering speed until it clears the net. */
-export function solveShot(b: Ball, xt: number, yt: number, speed: number) {
+export function solveShot(b: Ball, xt: number, yt: number, speed: number, margin = 0.25) {
   let s = speed;
   for (let i = 0; i < 24; i++) {
     const dx = xt - b.x, dy = yt - b.y;
@@ -106,7 +109,7 @@ export function solveShot(b: Ball, xt: number, yt: number, speed: number) {
       const tn = (HALF - b.y) / vy;
       if (tn > 0 && tn < T) {
         const zn = b.z + vz * tn - 0.5 * b.g * tn * tn;
-        if (zn < netHeightAt(b.x + (dx * tn) / T) + 0.25) ok = false;
+        if (zn < netHeightAt(b.x + (dx * tn) / T) + margin) ok = false;
       }
     }
     if (ok || i === 23) {

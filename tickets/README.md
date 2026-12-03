@@ -14,10 +14,10 @@ Update `Status` when work starts and when it's done, and reference the ticket nu
 
 | # | Ticket | Status |
 |---|---|---|
-| 01 | [A+B flat shot and smash](01-ab-flat-shot-and-smash.md) | todo |
-| 02 | [Double-tap charging and cancel](02-double-tap-charge-and-cancel.md) | todo |
-| 03 | [Volleys at the net](03-volleys.md) | todo |
-| 04 | [Trajectory colours for every shot](04-trajectory-colors.md) | todo |
+| 01 | [A+B flat shot and smash](01-ab-flat-shot-and-smash.md) | done |
+| 02 | [Double-tap charging and cancel](02-double-tap-charge-and-cancel.md) | done |
+| 03 | [Volleys at the net](03-volleys.md) | done |
+| 04 | [Trajectory colours for every shot](04-trajectory-colors.md) | done |
 | 05 | [Stretch shots and sweet spot](05-stretch-and-sweet-spot.md) | todo |
 | 06 | [Shot angle by timing, spin curve, incoming spin](06-angle-and-spin.md) | todo |
 | 07 | [Serve variety, aim, speed readout, lets](07-serve-variety.md) | todo |

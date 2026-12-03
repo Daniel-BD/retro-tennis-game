@@ -66,6 +66,11 @@ export const sfx = {
   net() { noise(0.14, 0.6, 400); },
   toss() { tone(300, 640, 0.12, 'triangle', 0.4); },
   chargeStart() { tone(400, 520, 0.04, 'square', 0.15); },
+  ready() { tone(300, 300, 0.025, 'square', 0.12); },
+  volley() {
+    tone(760, 420, 0.04, 'square', 0.4);
+    noise(0.03, 0.45, 3500);
+  },
   charged() {
     tone(880, 880, 0.05, 'square', 0.25);
     tone(1320, 1320, 0.08, 'square', 0.25, 0.05);

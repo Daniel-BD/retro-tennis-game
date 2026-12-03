@@ -17,7 +17,7 @@ export const FAR = 0 as const;
 export const NEAR = 1 as const;
 export type Side = 0 | 1;
 
-/** Everything that affects game feel. Editable live in the tuning panel (` key). */
+/** Everything that affects game feel. Editable live in the tuning panel (T key). */
 export const DEFAULT_TUNE = {
   runSpeed: 7.0, // m/s top speed
   accel: 42, // m/s² when pushing in the direction you're moving
@@ -27,6 +27,9 @@ export const DEFAULT_TUNE = {
   swingMoveMul: 0.4,
   swingTime: 0.24,
   chargeTime: 0.6, // seconds to reach a full charge
+  doubleTapCharge: 1, // 1 = press once to ready, twice to charge. 0 = first press charges
+  readyMoveMul: 0.8, // speed multiplier with a shot readied but not charging
+  readyChargeCap: 0.25, // most power a readied (single press) shot can build
   reach: 1.5, // racket reach in meters
   gravity: 9.8,
   topSpeedMin: 15,
@@ -40,10 +43,22 @@ export const DEFAULT_TUNE = {
   sliceCurve: 3,
   sliceBounceRest: 0.42, // slice stays low
   sliceBounceKeep: 0.62,
+  flatSpeedMin: 21,
+  flatSpeedMax: 33,
+  flatGravMul: 1.45, // a touch of drop so a fast flat ball can still clear the net and land in
+  flatBounceRest: 0.68,
+  flatBounceKeep: 0.95,
+  flatErr: 0.7, // meters of random scatter: flat shots are risky
+  volleyZone: 4.5, // meters from the net where a no-bounce hit becomes a volley
+  volleyReachMul: 1.25,
+  volleySpeedMin: 14,
+  volleySpeedMax: 21,
   lobApex: 7.5,
   dropSpeed: 7,
   smashSpeed: 30,
   smashChargeBonus: 8,
+  smashStarBonus: 8, // extra speed for smashing from the star
+  starRadius: 1.6, // meters from the star that count as "on it"
   serveSpeedMin: 16,
   serveSpeedMax: 30,
   hitstopMax: 6, // frames of freeze on a full power hit
@@ -51,6 +66,8 @@ export const DEFAULT_TUNE = {
   camFollow: 5,
 };
 export type Tune = typeof DEFAULT_TUNE;
+/** Tuning keys shown as on/off checkboxes instead of sliders. */
+export const TUNE_TOGGLES = new Set<keyof Tune>(['doubleTapCharge']);
 
 const KEY = 'pixel-tennis-tune';
 function loadTune(): Partial<Tune> {

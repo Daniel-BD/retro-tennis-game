@@ -5,12 +5,14 @@ export interface Ctrl {
   bPressed: boolean; // B = slice
   aDown: boolean;
   bDown: boolean;
+  cancel: boolean; // Select: drop a readied/charging shot
 }
 
-export const emptyCtrl = (): Ctrl => ({ mx: 0, my: 0, aPressed: false, bPressed: false, aDown: false, bDown: false });
+export const emptyCtrl = (): Ctrl => ({ mx: 0, my: 0, aPressed: false, bPressed: false, aDown: false, bDown: false, cancel: false });
 
 const A_KEYS = ['KeyX', 'KeyK', 'Space'];
 const B_KEYS = ['KeyZ', 'KeyJ'];
+const CANCEL_KEYS = ['KeyC', 'ShiftLeft', 'ShiftRight'];
 const down = new Set<string>();
 const pressed = new Set<string>();
 
@@ -34,6 +36,7 @@ export function readCtrl(): Ctrl {
   let bPressed = B_KEYS.some((c) => pressed.has(c));
   let aDown = k(A_KEYS);
   let bDown = k(B_KEYS);
+  let cancel = CANCEL_KEYS.some((c) => pressed.has(c));
   pressed.clear();
 
   for (const pad of navigator.getGamepads?.() ?? []) {
@@ -44,6 +47,7 @@ export function readCtrl(): Ctrl {
     // Nintendo-style positions: right/top face button = A, bottom/left = B.
     if (edge(1) || edge(3)) aPressed = true;
     if (edge(0) || edge(2)) bPressed = true;
+    if (edge(8)) cancel = true; // Select / Back
     aDown ||= !!(b[1] || b[3]);
     bDown ||= !!(b[0] || b[2]);
     const ax = pad.axes[0] ?? 0, ay = pad.axes[1] ?? 0;
@@ -55,5 +59,5 @@ export function readCtrl(): Ctrl {
     if (b[13]) my = 1;
     padPrev[pad.index] = b;
   }
-  return { mx, my, aPressed, bPressed, aDown, bDown };
+  return { mx, my, aPressed, bPressed, aDown, bDown, cancel };
 }

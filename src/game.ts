@@ -12,8 +12,15 @@ export interface Particle { x: number; y: number; vx: number; vy: number; life: 
 interface Plan { x: number; y: number; t: number }
 
 export const SHOT_COLORS: Record<string, string> = {
-  top: '#f87838', slice: '#58b8f8', lob: '#c890f8', drop: '#88f088', smash: '#f8f848', serve: '#f8f8f8', flat: '#f8f8f8',
+  top: '#f87838', slice: '#58b8f8', lob: '#c890f8', drop: '#88f088', smash: '#f8f848', serve: '#f8f8f8', flat: '#f870c8',
+  volley: '#f8f8f8',
 };
+/** Trail colour per shot. Shots missing here (lob, drop, volley) leave no trail. */
+export const TRAIL_COLORS: Record<string, string> = {
+  top: '#f87838', slice: '#58b8f8', flat: '#f870c8', smash: '#f870c8', serve: '#f8f8f8',
+};
+/** Max seconds between A and B for them to count as pressed together. */
+export const TOGETHER = 0.06;
 
 export class Game {
   ball = new Ball();
@@ -36,7 +43,10 @@ export class Game {
   time = 0;
   frame = 0;
   smashMark: { x: number; y: number } | null = null;
-  ai = { plan: null as Plan | null, replan: 0, pressed: false, lobCombo: 0, lead: 0.3, aimX: 0, aimY: 0, serveT: 0, tossHitZ: 3 };
+  ai = {
+    plan: null as Plan | null, replan: 0, pressed: false, lead: 0.3, aimX: 0, aimY: 0, serveT: 0, tossHitZ: 3,
+    queue: [] as { t: number; a: boolean; b: boolean }[], // delayed button presses (combos, double taps)
+  };
   debug = false;
   showServeHint = true;
   events: BallEvent[] = [];
@@ -82,7 +92,7 @@ export class Game {
     this.ball.inPlay = false;
     this.faults = 0;
     this.smashMark = null;
-    for (const p of this.players) if (p.state === 'charging') p.setState('idle');
+    for (const p of this.players) if (p.preparing) p.setState('idle');
     const l = 1 - w;
     this.pts[w]++;
     let game = false;
@@ -194,24 +204,20 @@ export class Game {
           b.vz = 0;
         }
         break;
-      case 'charging': {
-        mul = TUNE.chargeMoveMul;
-        const before = p.chargeT;
-        p.chargeT += dt;
-        if (p.shot === 'top' && c.bPressed) { p.shot = 'lob'; if (p.side === NEAR) sfx.combo(); }
-        else if (p.shot === 'slice' && c.aPressed) { p.shot = 'drop'; if (p.side === NEAR) sfx.combo(); }
-        if (p.side === NEAR && before < TUNE.chargeTime && p.chargeT >= TUNE.chargeTime) sfx.charged();
-        if (!this.incoming(p)) p.setState('idle');
+      case 'ready':
+      case 'charging':
+        mul = p.state === 'ready' ? TUNE.readyMoveMul : TUNE.chargeMoveMul;
+        this.shotInput(p, c, dt);
         break;
-      }
       case 'swing':
         mul = TUNE.swingMoveMul;
         if (p.stateT > TUNE.swingTime) p.setState('idle');
         break;
       case 'idle':
         if (this.incoming(p)) {
-          if (p.bufA > 0) this.startCharge(p, 'top');
-          else if (p.bufB > 0) this.startCharge(p, 'slice');
+          if (p.bufA > 0 && p.bufB > 0) this.selectShot(p, 'flat');
+          else if (p.bufA > 0) this.selectShot(p, 'top');
+          else if (p.bufB > 0) this.selectShot(p, 'slice');
         }
         break;
     }
@@ -223,25 +229,68 @@ export class Game {
     }
   }
 
-  startCharge(p: Player, shot: Shot) {
-    p.setState('charging');
-    p.chargeT = 0;
+  /**
+   * Shot input grammar (see tickets/02):
+   *   A / B        ready a topspin / slice (double-tap mode) or start charging it (press-early mode)
+   *   A+B          pressed within TOGETHER of each other: flat shot, or smash on a high ball
+   *   A,A / B,B    second press of the same button starts charging (double-tap mode)
+   *   A..B / B..A  other button later: lob / drop shot (charge carries over)
+   *   cancel       drop the shot and run free again
+   */
+  selectShot(p: Player, shot: Shot) {
     p.shot = shot;
+    p.firstT = 0;
+    p.chargeT = 0;
     p.bufA = p.bufB = 0;
+    if (TUNE.doubleTapCharge >= 0.5) {
+      p.setState('ready');
+      if (p.side === NEAR) sfx.ready();
+    } else this.startCharge(p);
+  }
+
+  startCharge(p: Player) {
+    // Never lose what a readied shot already built up.
+    p.chargeT = Math.min(p.chargeT, TUNE.readyChargeCap * TUNE.chargeTime);
+    p.setState('charging');
     if (p.side === NEAR) sfx.chargeStart();
+  }
+
+  shotInput(p: Player, c: Ctrl, dt: number) {
+    if (!this.incoming(p) || c.cancel) {
+      p.setState('idle');
+      p.chargeT = 0;
+      return;
+    }
+    const before = p.charge();
+    p.firstT += dt;
+    p.chargeT += dt;
+    const a = c.aPressed, b = c.bPressed;
+    const combo = (s: Shot) => { p.shot = s; if (p.side === NEAR) sfx.combo(); };
+    if (p.firstT <= TOGETHER && ((p.shot === 'top' && b) || (p.shot === 'slice' && a))) combo('flat');
+    else if (p.shot === 'top' && b) combo('lob');
+    else if (p.shot === 'slice' && a) combo('drop');
+    else if (p.state === 'ready' && (a || b) && (p.shot === 'flat' || (p.shot === 'top') === a)) this.startCharge(p);
+    if (p.side === NEAR && p.state === 'charging' && before < 1 && p.charge() >= 1) sfx.charged();
+  }
+
+  /** Player is close enough to the net that a no-bounce hit is a volley. */
+  atNet(p: Player) {
+    return this.bounces === 0 && Math.abs(p.y - HALF) < TUNE.volleyZone;
   }
 
   checkHit(p: Player, c: Ctrl) {
     const b = this.ball;
-    if (!this.incoming(p) || p.state !== 'charging') return;
+    if (!this.incoming(p) || !p.preparing) return;
     if (b.isServe && this.bounces === 0) return; // serve must bounce first
     const onSide = p.side === NEAR ? b.y > HALF : b.y < HALF;
     if (!onSide) return;
     const rel = (b.y - p.y) * p.front; // + = ball in front of the player
     const dx = b.x - p.x;
     const high = b.z > 2.3;
-    if (Math.abs(dx) <= TUNE.reach && rel >= -0.55 && rel <= (high ? 1.1 : 0.8)) {
-      if (high && b.z < 3.9) return this.hit(p, 'smash', c);
+    const reach = TUNE.reach * (this.atNet(p) ? TUNE.volleyReachMul : 1);
+    if (Math.abs(dx) <= reach && rel >= -0.55 && rel <= (high ? 1.1 : 0.8)) {
+      // Only A+B smashes; a plain A or B on a high ball is played as a (weaker) high shot.
+      if (high && b.z < 3.9) return this.hit(p, p.shot === 'flat' ? 'smash' : p.shot, c);
       if (!high && b.z > 0.02) return this.hit(p, p.shot, c);
     }
     if (rel < -0.6) {
@@ -256,6 +305,11 @@ export class Game {
   hit(p: Player, kind: ShotKind, c: Ctrl) {
     const b = this.ball;
     const ch = p.charge();
+    const highBall = b.z > 2.3;
+    if ((kind === 'top' || kind === 'slice' || kind === 'flat') && this.atNet(p)) kind = 'volley';
+    const dropVolley = kind === 'drop' && this.atNet(p);
+    const star = kind === 'smash' && p.side === NEAR && this.smashMark &&
+      Math.hypot(p.x - this.smashMark.x, p.y - this.smashMark.y) <= TUNE.starRadius;
     const isAI = p.side === FAR;
     const aimX = isAI ? this.ai.aimX : c.mx;
     const push = isAI ? this.ai.aimY : p.side === NEAR ? -c.my : c.my; // +1 = deeper
@@ -263,11 +317,18 @@ export class Game {
     let depth: number; // meters in from the opponent's baseline
     if (kind === 'smash') depth = push > 0.3 ? 2.2 : push < -0.3 ? 6.5 : 4.0;
     else if (kind === 'lob') depth = push < -0.3 ? 3.5 : 1.8;
-    else if (kind === 'drop') depth = HALF - (push > 0.3 ? 3.2 : 2.0);
+    else if (kind === 'drop') depth = HALF - (push > 0.3 ? 3.2 : dropVolley ? 1.4 : 2.0);
+    else if (kind === 'flat') depth = push > 0.3 ? 0.9 : push < -0.3 ? 5.0 : 2.2;
+    else if (kind === 'volley') depth = push > 0.3 ? 2.0 : push < -0.3 ? 6.4 : 3.6;
     else depth = push > 0.3 ? 1.4 : push < -0.3 ? 5.6 : 3.0;
-    const yt = p.side === NEAR ? depth : L - depth;
     let xt = Math.abs(aimX) > 0.3 ? Math.sign(aimX) * (SW - 0.75) : clamp(b.x * 0.25, -1.5, 1.5);
     if (ch < 0.15 && kind !== 'smash') xt += rand(-0.9, 0.9); // rushed shots are sloppy
+    if (kind === 'flat') { // fast and flat, so less room for error
+      xt += rand(-1, 1) * TUNE.flatErr;
+      depth += rand(-0.6, 1) * TUNE.flatErr;
+    }
+    if (kind === 'volley') xt += rand(-0.5, 0.5);
+    const yt = p.side === NEAR ? depth : L - depth;
 
     const dxBody = b.x - p.x;
     b.kind = kind;
@@ -278,18 +339,28 @@ export class Game {
     b.isServe = false;
     b.curve = 0;
     b.trail = [];
+    b.trailMax = TRAIL_COLORS[kind] ? 2 + Math.round(ch * 6) : 0;
     b.z = Math.max(b.z, 0.25);
     this.bounces = 0;
     const G = TUNE.gravity;
+    const highMul = highBall && kind !== 'smash' ? 0.8 : 1; // overheads without A+B are tamer
     switch (kind) {
       case 'top':
         b.g = G * TUNE.topGravMul;
-        solveShot(b, xt, yt, lerp(TUNE.topSpeedMin, TUNE.topSpeedMax, ch));
+        solveShot(b, xt, yt, lerp(TUNE.topSpeedMin, TUNE.topSpeedMax, ch) * highMul);
         break;
       case 'slice':
         b.g = G * TUNE.sliceGravMul;
         b.curve = -Math.sign(xt - b.x || 1) * TUNE.sliceCurve * (0.5 + 0.5 * ch);
-        solveShot(b, xt, yt, lerp(TUNE.sliceSpeedMin, TUNE.sliceSpeedMax, ch));
+        solveShot(b, xt, yt, lerp(TUNE.sliceSpeedMin, TUNE.sliceSpeedMax, ch) * highMul);
+        break;
+      case 'flat':
+        b.g = G * TUNE.flatGravMul;
+        solveShot(b, xt, yt, lerp(TUNE.flatSpeedMin, TUNE.flatSpeedMax, ch), 0.08);
+        break;
+      case 'volley': // punchy, flat, charge matters less
+        b.g = G * 1.15;
+        solveShot(b, xt, yt, lerp(TUNE.volleySpeedMin, TUNE.volleySpeedMax, 0.3 + 0.5 * ch), 0.15);
         break;
       case 'lob':
         b.g = G;
@@ -297,21 +368,26 @@ export class Game {
         break;
       case 'drop':
         b.g = G;
-        solveShot(b, xt, yt, TUNE.dropSpeed * (1 + 0.2 * ch));
+        solveShot(b, xt, yt, TUNE.dropSpeed * (dropVolley ? 0.8 : 1 + 0.2 * ch));
         break;
       default: // smash
         b.g = G;
-        solveShot(b, xt, yt, TUNE.smashSpeed + ch * TUNE.smashChargeBonus);
+        solveShot(b, xt, yt, TUNE.smashSpeed + ch * TUNE.smashChargeBonus + (star ? TUNE.smashStarBonus : 0));
     }
+    if (kind === 'smash') b.trailMax = star ? 10 : 7;
 
     // Feel: freeze frames, shake, sparks, sound.
     const pw = kind === 'smash' ? 1 : ch;
     this.hitstop = Math.round(1 + pw * TUNE.hitstopMax) + (kind === 'smash' ? 3 : 0);
     if (kind === 'smash') {
-      this.shake = 12;
-      this.flash = 2;
-      this.msg('SMASH!', '#f8f848');
+      this.shake = star ? 18 : 12;
+      this.flash = star ? 3 : 2;
+      this.msg(star ? 'MEGA SMASH!' : 'SMASH!', star ? '#f870c8' : '#f8f848');
+      if (star) this.hitstop += 3;
       sfx.smash();
+    } else if (kind === 'volley' || dropVolley) {
+      this.hitstop = Math.min(this.hitstop, 2);
+      sfx.volley();
     } else sfx.hit(pw);
     const sx = px(b.x, b.y), sy = py(b.y, b.z);
     const n = 4 + Math.round(pw * 10);
@@ -322,7 +398,8 @@ export class Game {
 
     p.setState('swing');
     p.chargeT = 0;
-    p.swingKind = kind === 'smash' ? 'smash' : dxBody * p.fhSign >= 0 ? 'fore' : 'back';
+    p.swingKind = kind === 'smash' ? 'smash' : kind === 'volley' || dropVolley ? 'volley' : dxBody * p.fhSign >= 0 ? 'fore' : 'back';
+    if (p.swingKind === 'volley') p.stateT = TUNE.swingTime * 0.45; // short punch: recover sooner
     this.smashMark = p.side === FAR ? this.predictSmash() : null;
     this.ai.plan = null;
     this.ai.pressed = false;
@@ -354,6 +431,7 @@ export class Game {
     b.g = TUNE.gravity * (slice ? 1.0 : 1.3);
     b.curve = slice ? boxSign * 2.0 : 0;
     b.power = perfect ? 1 : q * 0.55;
+    b.trailMax = perfect ? 7 : slice ? 2 + Math.round(b.power * 4) : 0;
     b.spinActive = true;
     b.isServe = true;
     b.inPlay = true;
@@ -416,16 +494,23 @@ export class Game {
         this.steer(c, p, a.plan.x - p.fhSign * 0.75, a.plan.y - p.front * 0.25);
         if (!a.pressed && a.plan.t < a.lead && p.state === 'idle') {
           const r = Math.random();
-          if (r < 0.25) { c.aPressed = true; a.lobCombo = 0.06; } // lob: A then B
-          else if (r < 0.6) c.bPressed = true;
-          else c.aPressed = true;
+          const tap = (t: number, A: boolean, B: boolean) => a.queue.push({ t, a: A, b: B });
+          if (r < 0.2) { c.aPressed = true; tap(0.15, false, true); } // lob: A then B
+          else if (r < 0.3) { c.aPressed = c.bPressed = true; } // flat: A+B
+          else if (r < 0.65) { c.bPressed = true; if (Math.random() < 0.5) tap(0.1, false, true); } // slice, maybe charged
+          else { c.aPressed = true; if (Math.random() < 0.6) tap(0.1, true, false); } // topspin, maybe charged
           a.pressed = true;
           a.aimX = [-1, 0, 1][Math.floor(Math.random() * 3)];
           a.aimY = [-1, 0, 0, 1][Math.floor(Math.random() * 4)];
         }
       }
-      if (a.lobCombo > 0) { a.lobCombo -= dt; if (a.lobCombo <= 0) c.bPressed = true; }
+      for (const q of a.queue) {
+        q.t -= dt;
+        if (q.t <= 0) { c.aPressed ||= q.a; c.bPressed ||= q.b; }
+      }
+      a.queue = a.queue.filter((q) => q.t > 0);
     } else {
+      a.queue.length = 0;
       if (this.phase === 'rally') this.steer(c, p, clamp(b.x * 0.4, -2, 2), -1.0);
       a.pressed = false;
       a.lead = rand(0.15, 0.55);

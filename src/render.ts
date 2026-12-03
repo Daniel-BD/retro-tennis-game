@@ -1,5 +1,5 @@
-import { Game, SHOT_COLORS } from './game';
-import { VIEW, WORLD_H, L, HALF, SW, DW, SERVICE, NET_POST_H, NEAR, TUNE, netHeightAt } from './config';
+import { Game, SHOT_COLORS, TRAIL_COLORS } from './game';
+import { VIEW, WORLD_H, L, HALF, SW, DW, SERVICE, NET_POST_H, NEAR, TUNE, netHeightAt, rand } from './config';
 import { CX, PXM, TOP_Y, ZPX, sAt, px, py, rowToY, yToRow } from './projection';
 import { BACK, FRONT, PALS, Pal, spriteCanvas } from './sprites';
 import { drawText, drawTextOutlined, textWidth } from './font';
@@ -152,7 +152,7 @@ export function render(g: CanvasRenderingContext2D, game: Game) {
     g.fillStyle = P.shadow;
     g.fillRect(sx - 1, sy, 3, 1);
   }
-  for (const p of game.players) if (p.state === 'charging') drawAura(g, p, cam, game.time);
+  for (const p of game.players) if (p.preparing) drawAura(g, p, cam, game.time);
 
   // Depth-sorted: players, ball, net
   const items: { y: number; draw: () => void }[] = [
@@ -180,12 +180,20 @@ export function render(g: CanvasRenderingContext2D, game: Game) {
 
 function drawBall(g: CanvasRenderingContext2D, game: Game, cam: number) {
   const b = game.ball;
-  const col = SHOT_COLORS[b.kind];
+  const col = TRAIL_COLORS[b.kind] ?? '#f8f8f8';
+  const n = b.trail.length;
+  const thick = b.power >= 0.6 || b.kind === 'smash';
   b.trail.forEach((t, i) => {
     g.fillStyle = col;
-    const s = i > 3 ? 2 : 1;
+    const s = thick && i >= n - 3 ? 2 : 1;
     g.fillRect(Math.round(px(t.x, t.y)), Math.round(py(t.y, t.z)) - cam, s, s);
   });
+  if (n && (b.power >= 1 || b.kind === 'smash') && Math.random() < 0.6) {
+    // full-power sparkle along the trail
+    const t = b.trail[Math.floor(Math.random() * n)];
+    g.fillStyle = '#ffffff';
+    g.fillRect(Math.round(px(t.x, t.y) + rand(-3, 3)), Math.round(py(t.y, t.z) + rand(-3, 3)) - cam, 1, 1);
+  }
   const x = Math.round(px(b.x, b.y)), y = Math.round(py(b.y, b.z)) - cam;
   g.fillStyle = P.ball;
   g.fillRect(x - 1, y - 1, 3, 3);
@@ -201,6 +209,14 @@ function drawAura(g: CanvasRenderingContext2D, p: Player, cam: number, time: num
   const ch = p.charge();
   const full = ch >= 1;
   const fx = Math.round(px(p.x, p.y)), fy = Math.round(py(p.y)) - cam;
+  if (p.state === 'ready') { // shot chosen, not charging: four still dots
+    g.fillStyle = SHOT_COLORS[p.shot];
+    g.fillRect(fx - 6, fy, 1, 1);
+    g.fillRect(fx + 6, fy, 1, 1);
+    g.fillRect(fx, fy - 2, 1, 1);
+    g.fillRect(fx, fy + 2, 1, 1);
+    return;
+  }
   const col = full ? (Math.floor(time * 20) % 2 ? '#f8f848' : '#ffffff') : SHOT_COLORS[p.shot];
   const n = 16, rot = time * 9;
   const rx = 6 + ch * 3, ry = 2 + ch * 1.5;
@@ -230,8 +246,9 @@ function racketPose(p: Player, game: Game): { hx: number; hy: number; a: number 
   const shoulder = near ? 7 : 8;
   const ballFore = (game.ball.x - p.x) * p.fhSign >= 0;
   switch (p.state) {
+    case 'ready':
     case 'charging': {
-      const wob = p.charge() >= 1 ? Math.sin(game.time * 40) * 6 : 0;
+      const wob = p.state === 'charging' && p.charge() >= 1 ? Math.sin(game.time * 40) * 6 : 0;
       if (game.ball.z > 2.3) return { hx: fhX, hy: shoulder, a: (near ? 175 : -15) + wob };
       if (ballFore) return { hx: fhX, hy: handRow, a: (near ? 135 : -55) + wob };
       return { hx: bhX, hy: handRow, a: (near ? -135 : 55) + wob };
@@ -239,8 +256,8 @@ function racketPose(p: Player, game: Game): { hx: number; hy: number; a: number 
     case 'swing': {
       const u = easeOut(Math.min(1, p.stateT / (TUNE.swingTime * 0.75)));
       const tbl = near
-        ? { fore: [135, -60], back: [-135, 60], smash: [180, -150], serve: [180, -150] }
-        : { fore: [-55, -220], back: [55, 220], smash: [-15, 160], serve: [-15, 160] };
+        ? { fore: [135, -60], back: [-135, 60], smash: [180, -150], serve: [180, -150], volley: [50, -10] }
+        : { fore: [-55, -220], back: [55, 220], smash: [-15, 160], serve: [-15, 160], volley: [-130, -190] };
       const [a0, a1] = tbl[p.swingKind];
       const over = p.swingKind === 'smash' || p.swingKind === 'serve';
       const hx = p.swingKind === 'back' ? bhX : fhX;

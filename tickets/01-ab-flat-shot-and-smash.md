@@ -1,6 +1,6 @@
 # 01 — A+B flat shot and smash
 
-Status: todo
+Status: done
 Depends on: —
 
 ## Original
@@ -24,3 +24,9 @@ Add the third shot family and make the smash a deliberate input instead of autom
 
 ## Code notes
 `game.ts` `updatePlayer` (input → shot), `checkHit` (smash zone), `hit` (shot params), `ball.ts` bounce table, `config.ts` TUNE.
+
+## Implemented
+- A+B within `TOGETHER` (0.06 s, ~4 frames) = flat. A then B later = lob, B then A later = drop.
+- Flat: `flatSpeedMin/Max`, `flatGravMul` (1.45, so fast balls can still clear the net), net margin 0.08 m instead of 0.25, random scatter `flatErr`.
+- Smash only from a flat (A+B) shot on a ball above 2.3 m. A or B alone on a high ball plays that shot at 0.8× speed.
+- Star: smashing within `starRadius` of the ★ adds `smashStarBonus` speed, a longer freeze and shake, and "MEGA SMASH!".
