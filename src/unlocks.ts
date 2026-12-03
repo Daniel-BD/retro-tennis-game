@@ -15,6 +15,8 @@ export const UNLOCK_RULES: UnlockRule[] = [
   { id: 'court-warehouse', name: 'BUMPER DEPOT COURT', hint: 'SCORE 1500 IN SKY RINGS', test: (s) => rec(s, 'mg-rings') >= 1500 },
   { id: 'court-roof', name: 'ROOFTOP NIGHT COURT', hint: 'WIN A 1 VS 2 MATCH OR REACH TOUR STAGE 3',
     test: (s) => rec(s, 'mg-1v2') >= 1 || s.tour.best >= 3 },
+  { id: 'nova', name: 'NOVA (PLAYER)', hint: 'WIN THE ISLAND CUP IN TOUR', test: (s) => s.tour.best >= 5 },
+  { id: 'zed', name: 'ZED (PLAYER)', hint: 'WIN THE TOUR FINAL', test: (s) => s.tour.best >= 6 },
 ];
 
 /** Grant everything whose rule now passes. Returns the names of what was new. */

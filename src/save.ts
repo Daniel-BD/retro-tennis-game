@@ -1,6 +1,7 @@
 // Versioned save data in localStorage: settings, unlocks, tour progress and records.
 import { Binding, SOLO_KEYS, P1_KEYS, P2_KEYS, input } from './input';
 import { TUNE, saveTune } from './config';
+import { TourSave, newTour } from './tour';
 
 export const SAVE_VERSION = 2;
 const KEY = 'pixel-ace-save';
@@ -25,7 +26,7 @@ export interface SaveData {
   /** Exhibition choices: mode index, opponent / P2 character ('random' for CPU), court id. */
   exh: { mode: number; p2: string; p2Lefty: boolean; court: string };
   unlocks: string[]; // ids of unlocked characters / courts / mini-games
-  tour: { stage: number; best: number; char: string | null };
+  tour: TourSave;
   records: Record<string, number>; // mini-game high scores etc.
 }
 
@@ -43,7 +44,7 @@ export const defaultSave = (): SaveData => ({
   lastLefty: false,
   exh: { mode: 0, p2: 'random', p2Lefty: false, court: 'hard' },
   unlocks: [],
-  tour: { stage: 0, best: 0, char: null },
+  tour: newTour(),
   records: {},
 });
 
@@ -66,7 +67,7 @@ export function migrate(raw: Record<string, unknown> | null): SaveData {
     ...s,
     v: SAVE_VERSION,
     settings: { ...d.settings, ...(s.settings ?? {}), keys: { ...d.settings.keys, ...(s.settings?.keys ?? {}) } },
-    tour: { ...d.tour, ...(s.tour ?? {}) },
+    tour: { ...d.tour, ...(s.tour ?? {}), xp: { ...d.tour.xp, ...(s.tour?.xp ?? {}) }, trained: { ...d.tour.trained, ...(s.tour?.trained ?? {}) } },
     exh: { ...d.exh, ...(s.exh ?? {}) },
     records: { ...(s.records ?? {}) },
     unlocks: [...(s.unlocks ?? [])],

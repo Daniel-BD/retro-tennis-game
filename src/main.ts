@@ -7,6 +7,7 @@ import { buildTuning } from './tuning';
 import { app, applyAll } from './app';
 import { TitleScene } from './scenes';
 import './modes'; // registers the game modes in the main menu
+import './tourscenes'; // tour mode (ticket 27)
 
 const canvas = document.getElementById('screen') as HTMLCanvasElement;
 const lcd = document.getElementById('lcd') as HTMLDivElement;

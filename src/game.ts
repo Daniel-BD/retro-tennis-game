@@ -583,8 +583,8 @@ export class Game {
     const a = c.aPressed, b = c.bPressed;
     const combo = (s: Shot) => { p.shot = s; if (p.side === NEAR) sfx.combo(); };
     if (p.firstT <= TOGETHER && ((p.shot === 'top' && b) || (p.shot === 'slice' && a))) combo('flat');
-    else if (p.shot === 'top' && b) combo('lob');
-    else if (p.shot === 'slice' && a) combo('drop');
+    else if (p.shot === 'top' && b) { if (p.canLob) combo('lob'); }
+    else if (p.shot === 'slice' && a) { if (p.canDrop) combo('drop'); }
     else if (p.state === 'ready' && (a || b) && (p.shot === 'flat' || (p.shot === 'top') === a)) this.startCharge(p);
     if (p.side === NEAR && p.state === 'charging' && before < 1 && p.charge() >= 1) sfx.charged();
   }
