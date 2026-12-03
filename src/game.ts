@@ -19,6 +19,8 @@ export interface MatchOptions {
   lefty: boolean[]; // per player
   court: Court;
   doubles: boolean;
+  /** Players on court; 3 = one vs two (you alone on the near side). Defaults to 2 or 4. */
+  count?: number;
 }
 export interface SideStats { points: number; winners: number; errors: number; aces: number; doubleFaults: number; fastestServe: number }
 const newStats = (): SideStats => ({ points: 0, winners: 0, errors: 0, aces: 0, doubleFaults: 0, fastestServe: 0 });
@@ -116,7 +118,7 @@ export class Game {
       chars: [ROSTER[5], ROSTER[0]], lefty: [false, false], court: COURTS[0], doubles: false, ...opts,
     };
     const o = this.opts;
-    const n = o.doubles ? 4 : 2;
+    const n = o.count ?? (o.doubles ? 4 : 2);
     for (let i = 0; i < n; i++) {
       const p = new Player(i % 2 === 0 ? FAR : NEAR);
       p.idx = i;
@@ -158,10 +160,10 @@ export class Game {
     ];
     if (dbl) {
       // Server's partner up at the net, receiver's partner on the service line, each on the other half.
-      const sp = this.team(srv).find((p) => p !== sv)!;
-      const rp = this.team(rcv).find((p) => p !== rc)!;
-      spots.push({ p: sp, x: -sx * 2.4, y: srv === NEAR ? HALF + 3 : HALF - 3, state: 'idle' });
-      spots.push({ p: rp, x: sx * 2.4, y: srv === NEAR ? HALF - SERVICE : HALF + SERVICE, state: 'idle' });
+      const sp = this.team(srv).find((p) => p !== sv);
+      const rp = this.team(rcv).find((p) => p !== rc);
+      if (sp) spots.push({ p: sp, x: -sx * 2.4, y: srv === NEAR ? HALF + 3 : HALF - 3, state: 'idle' });
+      if (rp) spots.push({ p: rp, x: sx * 2.4, y: srv === NEAR ? HALF - SERVICE : HALF + SERVICE, state: 'idle' });
     }
     return { key, serverIdx, sx, spots };
   }

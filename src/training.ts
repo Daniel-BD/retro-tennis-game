@@ -25,6 +25,13 @@ export class Training {
     { x0: -1.4, x1: 1.4, y0: HALF - 3, y1: HALF - 0.2, hits: 0, flash: 0 }, // drop zone
   ];
   machine = { x: 0, y: -0.6 };
+  /** Draw the ball machine (mini-games may hide it). */
+  showMachine = true;
+  /** Optional extra drawing: on the court (under players) and in front of everything. */
+  draw?(g: CanvasRenderingContext2D, game: Game, cam: number): void;
+  drawFront?(g: CanvasRenderingContext2D, game: Game, cam: number): void;
+  /** Optional HUD replacing the training one. */
+  hud?(g: CanvasRenderingContext2D, game: Game): void;
 
   attach(g: Game) {
     g.training = this;
@@ -48,14 +55,22 @@ export class Training {
     if (this.timer <= 0) this.shoot(g);
   }
 
-  private shoot(g: Game) {
-    const b = g.ball, m = g.far;
+  /** The next ball: shot kind and the machine's aim (far side: +my = deeper, -my = shorter). */
+  protected nextFeed(): { kind: ShotKind; mx: number; my: number } {
     let name = FEEDS[this.feed] as string;
     if (name === 'MIX') name = FEEDS[Math.floor(Math.random() * (FEEDS.length - 1))];
     const kind: ShotKind = name === 'SLICE' ? 'slice' : name === 'FLAT' ? 'flat' : name === 'LOB' ? 'lob' : 'top';
+    const mx = name === 'WIDE' ? (Math.random() < 0.5 ? -1 : 1) : [-1, 0, 0, 1][Math.floor(Math.random() * 4)] * 0.5;
+    return { kind, mx, my: name === 'SHORT' ? -1 : 0 };
+  }
+
+  protected shoot(g: Game) {
+    const b = g.ball, m = g.far;
+    const f = this.nextFeed();
+    const kind = f.kind;
     const c = emptyCtrl();
-    c.mx = name === 'WIDE' ? (Math.random() < 0.5 ? -1 : 1) : [-1, 0, 0, 1][Math.floor(Math.random() * 4)] * 0.5;
-    c.my = name === 'SHORT' ? -1 : 0; // far side: +my = deeper, -my = shorter
+    c.mx = f.mx;
+    c.my = f.my;
     b.reset();
     b.visible = true;
     b.inPlay = true;

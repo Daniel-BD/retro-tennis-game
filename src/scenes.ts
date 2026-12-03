@@ -297,9 +297,17 @@ export class ResultsScene implements Scene {
   t = 0;
   menu: Menu;
   music: string;
+  unlocked = '';
   constructor(public game: Game, opts: Partial<MatchOptions>, items?: Item[]) {
     const w = game.score.winner ?? NEAR;
     this.music = game.teamHuman(w) ? 'victory' : 'defeat';
+    // Beating a strong CPU one-on-one opens the 1 VS 2 challenge (ticket 25).
+    if (game.teamHuman(w) && !game.teamHuman((1 - w) as Side) && game.players.length === 2 && LEVELS.indexOf(game.opts.level!) >= 2 &&
+      !app.save.unlocks.includes('mg-1v2')) {
+      app.save.unlocks.push('mg-1v2');
+      persist();
+      this.unlocked = '1 VS 2 MINI-GAME';
+    }
     this.menu = new Menu(items ?? [
       { label: 'REMATCH', a: () => app.stack.replace(new MatchScene(opts)) },
       { label: 'MENU', a: () => app.stack.pop() },
@@ -338,6 +346,7 @@ export class ResultsScene implements Scene {
       drawText(g, b, 126 - textWidth(b) / 2, y, UI.text);
     });
     drawText(g, `LONGEST RALLY ${game.longestRally}`, 14, 106, UI.dim);
+    if (this.unlocked && Math.floor(this.t * 3) % 3) center(g, `NEW: ${this.unlocked}`, 120, '#58b8f8');
     this.menu.render(g, 130, this.t);
   }
 }

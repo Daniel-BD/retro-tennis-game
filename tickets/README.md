@@ -38,7 +38,7 @@ Update `Status` when work starts and when it's done, and reference the ticket nu
 | 22 | [Training mode (ball machine)](22-training-mode.md) | done |
 | 23 | [Chiptune music and more sound](23-music-and-sfx.md) | done |
 | 24 | [Match presentation polish](24-match-presentation.md) | done |
-| 25 | [Mini-games](25-mini-games.md) | todo |
+| 25 | [Mini-games](25-mini-games.md) | done |
 | 26 | [Themed courts](26-themed-courts.md) | todo |
 | 27 | [Tour (story) mode](27-tour-mode.md) | todo |
 | 28 | [Touch controls](28-touch-controls.md) | todo |

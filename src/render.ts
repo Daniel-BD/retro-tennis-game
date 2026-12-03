@@ -218,7 +218,7 @@ export function render(g: CanvasRenderingContext2D, game: Game) {
 
   // Ground layer: shadows + charge auras
   g.fillStyle = P.shadow;
-  if (game.training) drawTargets(g, game, cam);
+  if (game.training) { drawTargets(g, game, cam); game.training.draw?.(g, game, cam); }
   for (const p of game.players) {
     if (game.training && p.side === 0) continue;
     const fx = Math.round(px(p.x, p.y)), fy = Math.round(py(p.y)) - cam;
@@ -236,7 +236,8 @@ export function render(g: CanvasRenderingContext2D, game: Game) {
   // Depth-sorted: players, ball, net
   const items: { y: number; draw: () => void }[] = [
     { y: HALF, draw: () => g.drawImage(netCv, 0, -cam) },
-    ...game.players.map((p) => ({ y: p.y, draw: () => (game.training && p.side === 0 ? drawMachine(g, p, cam) : drawPlayer(g, p, cam, game)) })),
+    ...game.players.filter((p) => !(game.training && p.side === 0 && !game.training.showMachine))
+      .map((p) => ({ y: p.y, draw: () => (game.training && p.side === 0 ? drawMachine(g, p, cam) : drawPlayer(g, p, cam, game)) })),
   ];
   if (!game.training) {
     for (const k of game.kids) items.push({ y: k.y, draw: () => drawKid(g, k, cam, game.time) });
@@ -245,6 +246,7 @@ export function render(g: CanvasRenderingContext2D, game: Game) {
   if (b.visible) items.push({ y: b.y + 0.01, draw: () => drawBall(g, game, cam) });
   items.sort((a, c) => a.y - c.y).forEach((i) => i.draw());
 
+  game.training?.drawFront?.(g, game, cam);
   for (const p of game.parts) {
     if (p.life < p.max * 0.3 && Math.floor(game.time * 30) % 2) continue;
     g.fillStyle = p.color;
@@ -566,6 +568,11 @@ function drawMachine(g: CanvasRenderingContext2D, p: Player, cam: number) {
 
 function drawHud(g: CanvasRenderingContext2D, game: Game) {
   const ink = '#101018';
+  if (game.training?.hud) {
+    game.training.hud(g, game);
+    drawMsgs(g, game, ink);
+    return;
+  }
   if (game.training) {
     const t = game.training;
     drawTextOutlined(g, `FED ${t.fed}  IN ${t.returns}`, 3, 3, '#f8f8f8', ink);
