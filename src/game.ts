@@ -3,13 +3,13 @@ import {
 } from './config';
 import { Ball, BallEvent, ShotKind, solveShot, solveApex } from './ball';
 import { Player, Shot } from './player';
+import { AI, LEVELS } from './ai';
 import { Ctrl, emptyCtrl } from './ctrl';
 import { px, py } from './projection';
 import { sfx } from './audio';
 
 export interface Msg { text: string; t: number; dur: number; color: string }
 export interface Particle { x: number; y: number; vx: number; vy: number; life: number; max: number; color: string; g: number }
-interface Plan { x: number; y: number; t: number }
 
 export const SHOT_COLORS: Record<string, string> = {
   top: '#f87838', slice: '#58b8f8', lob: '#c890f8', drop: '#88f088', smash: '#f8f848', serve: '#f8f8f8', flat: '#f870c8',
@@ -42,11 +42,10 @@ export class Game {
   camY = 20;
   time = 0;
   frame = 0;
-  smashMark: { x: number; y: number } | null = null;
-  ai = {
-    plan: null as Plan | null, replan: 0, pressed: false, lead: 0.3, aimX: 0, aimY: 0, serveT: 0, tossHitZ: 3,
-    queue: [] as { t: number; a: boolean; b: boolean }[], // delayed button presses (combos, double taps)
-  };
+  smashMark: { x: number; y: number; side: Side } | null = null;
+  /** Computer brains per side; null = human controlled. */
+  brains: (AI | null)[] = [new AI(FAR, LEVELS[1]), null];
+  hitCount = 0;
   debug = false;
   showServeHint = true;
   serveKmh = 0;
@@ -77,8 +76,6 @@ export class Game {
     b.held = true;
     b.visible = true;
     this.holdBall(sv);
-    this.ai.serveT = 0;
-    this.ai.plan = null;
   }
 
   holdBall(p: Player) {
@@ -131,7 +128,7 @@ export class Game {
 
   // ───────────────────────────── update ─────────────────────────────
 
-  update(dt: number, human: Ctrl) {
+  update(dt: number, human: Ctrl, human2?: Ctrl) {
     this.time += dt;
     this.frame++;
     this.updateFx(dt);
@@ -151,7 +148,8 @@ export class Game {
       }
     }
 
-    const ctrls: [Ctrl, Ctrl] = [this.aiCtrl(dt), human];
+    const ctrls = this.players.map((p) =>
+      this.brains[p.side]?.think(this, dt) ?? (p.side === NEAR ? human : human2 ?? emptyCtrl()));
     for (const p of this.players) this.updatePlayer(p, ctrls[p.side], dt);
 
     const b = this.ball;
@@ -337,11 +335,10 @@ export class Game {
     if (q <= 0.25 && kind !== 'smash') kind = 'lob'; // lunging: just get it back
     if ((kind === 'top' || kind === 'slice' || kind === 'flat') && net) kind = 'volley';
     const dropVolley = kind === 'drop' && net;
-    const star = kind === 'smash' && p.side === NEAR && this.smashMark &&
+    const star = kind === 'smash' && this.smashMark?.side === p.side &&
       Math.hypot(p.x - this.smashMark.x, p.y - this.smashMark.y) <= TUNE.starRadius;
-    const isAI = p.side === FAR;
-    const aimX = isAI ? this.ai.aimX : c.mx;
-    const push = isAI ? this.ai.aimY : p.side === NEAR ? -c.my : c.my; // +1 = deeper
+    const aimX = c.mx;
+    const push = p.side === NEAR ? -c.my : c.my; // +1 = deeper
 
     let depth: number; // meters in from the opponent's baseline
     if (kind === 'smash') depth = push > 0.3 ? 2.2 : push < -0.3 ? 6.5 : 4.0;
@@ -446,9 +443,8 @@ export class Game {
     p.chargeT = 0;
     p.swingKind = kind === 'smash' ? 'smash' : kind === 'volley' || dropVolley ? 'volley' : dxBody * p.fhSign >= 0 ? 'fore' : 'back';
     if (p.swingKind === 'volley') p.stateT = TUNE.swingTime * 0.45; // short punch: recover sooner
-    this.smashMark = p.side === FAR ? this.predictSmash() : null;
-    this.ai.plan = null;
-    this.ai.pressed = false;
+    this.smashMark = this.predictSmash((1 - p.side) as Side);
+    this.hitCount++;
   }
 
   toss(p: Player) {
@@ -470,7 +466,7 @@ export class Game {
     const q = clamp(1 - Math.abs(b.z - SERVE_APEX) / 1.4, 0, 1); // timing quality: hit at the top!
     const perfect = q > 0.88;
     const boxSign = -this.serveXSign; // which side of the center line the target box is on
-    const aim = p.side === FAR ? this.ai.aimX : c.mx;
+    const aim = c.mx;
     const zone = aim * boxSign > 0.3 ? 'wide' : aim * boxSign < -0.3 ? 'T' : 'body';
     let xt = boxSign * (zone === 'wide' ? SW - 0.45 : zone === 'T' ? 0.45 : SW * 0.5);
     let yt = HALF - SERVICE + (type === 'flat' ? 0.6 : 1.0);
@@ -493,6 +489,7 @@ export class Game {
     solveShot(b, xt, yt, speed, type === 'flat' ? 0.1 : 0.25);
     this.serveKmh = Math.round(Math.hypot(b.vx, b.vy, b.vz) * 3.6 * 1.6); // "game" km/h
     this.serveKmhT = 1.8;
+    this.hitCount++;
     this.phase = 'rally';
     p.setState('swing');
     p.swingKind = 'serve';
@@ -537,95 +534,16 @@ export class Game {
     }
   }
 
-  // ───────────────────────────── rally partner ─────────────────────────────
-  // Placeholder opponent so there's something to rally with. Not the real AI.
-
-  aiCtrl(dt: number): Ctrl {
-    const p = this.far, b = this.ball, a = this.ai;
-    const c = emptyCtrl();
-    if (this.phase === 'serve') {
-      if (this.server !== FAR) return c;
-      if (p.state === 'serveReady') {
-        a.serveT += dt;
-        if (a.serveT > 1.0) { c.aPressed = true; a.serveT = 0; a.tossHitZ = SERVE_APEX - rand(0, 0.6); }
-      } else if (p.state === 'serveToss' && p.serveWait <= 0 && b.vz < 0 && b.z <= a.tossHitZ) {
-        const r = Math.random();
-        c.aPressed = r < 0.75;
-        c.bPressed = r > 0.45;
-        a.aimX = [-1, 0, 1][Math.floor(Math.random() * 3)];
-      }
-      return c;
-    }
-    if (this.phase === 'rally' && b.inPlay && b.lastHitter === NEAR) {
-      a.replan -= dt;
-      if (!a.plan || a.replan <= 0) { a.plan = this.predictContact(p); a.replan = 0.12; }
-      if (a.plan) {
-        a.plan.t -= dt;
-        this.steer(c, p, a.plan.x - p.fhSign * 0.75, a.plan.y - p.front * 0.25);
-        if (!a.pressed && a.plan.t < a.lead && p.state === 'idle') {
-          const r = Math.random();
-          const tap = (t: number, A: boolean, B: boolean) => a.queue.push({ t, a: A, b: B });
-          if (r < 0.2) { c.aPressed = true; tap(0.15, false, true); } // lob: A then B
-          else if (r < 0.3) { c.aPressed = c.bPressed = true; } // flat: A+B
-          else if (r < 0.65) { c.bPressed = true; if (Math.random() < 0.5) tap(0.1, false, true); } // slice, maybe charged
-          else { c.aPressed = true; if (Math.random() < 0.6) tap(0.1, true, false); } // topspin, maybe charged
-          a.pressed = true;
-          a.aimX = [-1, 0, 1][Math.floor(Math.random() * 3)];
-          a.aimY = [-1, 0, 0, 1][Math.floor(Math.random() * 4)];
-        }
-      }
-      for (const q of a.queue) {
-        q.t -= dt;
-        if (q.t <= 0) { c.aPressed ||= q.a; c.bPressed ||= q.b; }
-      }
-      a.queue = a.queue.filter((q) => q.t > 0);
-    } else {
-      a.queue.length = 0;
-      if (this.phase === 'rally') this.steer(c, p, clamp(b.x * 0.4, -2, 2), -1.0);
-      a.pressed = false;
-      a.lead = rand(0.15, 0.55);
-    }
-    return c;
-  }
-
-  steer(c: Ctrl, p: Player, tx: number, ty: number) {
-    const dx = tx - p.x, dy = ty - p.y, d = Math.hypot(dx, dy);
-    if (d > 0.12) {
-      const k = Math.min(1, d / 0.6);
-      c.mx = (dx / d) * k;
-      c.my = (dy / d) * k;
-    }
-  }
-
-  predictContact(p: Player): Plan | null {
-    const sim = this.ball.clone();
-    let bounces = this.bounces;
-    const ev: BallEvent[] = [];
-    let best: Plan | null = null, bestSlack = -1e9;
-    for (let i = 1; i <= 240; i++) {
-      ev.length = 0;
-      sim.step(1 / 60, ev);
-      for (const e of ev) if (e.type === 'bounce') bounces++;
-      if (bounces >= 2) break;
-      if (bounces === 0 || sim.y > HALF - 0.5 || sim.z < 0.2 || sim.z > 2.0) continue;
-      const t = i / 60;
-      const tx = sim.x - p.fhSign * 0.75, ty = sim.y - p.front * 0.25;
-      const slack = t - (Math.hypot(tx - p.x, ty - p.y) / TUNE.aiSpeed + 0.08);
-      if (slack >= 0) return { x: sim.x, y: sim.y, t };
-      if (slack > bestSlack) { bestSlack = slack; best = { x: sim.x, y: sim.y, t }; }
-    }
-    return best;
-  }
-
   /** Where a high ball will come down through smash height on your side: the ★. */
-  predictSmash() {
+  predictSmash(side: Side) {
     const sim = this.ball.clone();
     const ev: BallEvent[] = [];
     for (let i = 0; i < 300; i++) {
       ev.length = 0;
       sim.step(1 / 60, ev);
-      if (ev.some((e) => e.type !== 'net')) return null;
-      if (sim.y > HALF + 1 && sim.vz < 0 && sim.z <= 3.0 && sim.z > 2.3) return { x: sim.x, y: sim.y };
+      if (ev.some((e) => e.type !== 'net' && e.type !== 'cord')) return null;
+      const onSide = side === NEAR ? sim.y > HALF + 1 : sim.y < HALF - 1;
+      if (onSide && sim.vz < 0 && sim.z <= 3.0 && sim.z > 2.3) return { x: sim.x, y: sim.y, side };
     }
     return null;
   }

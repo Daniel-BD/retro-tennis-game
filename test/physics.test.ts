@@ -64,7 +64,6 @@ describe('smash star', () => {
     const b = g.ball;
     b.held = false; b.inPlay = true;
     Object.assign(b, { x: 0.4, y: 1.3, z: 1 });
-    g.ai.aimX = 0; g.ai.aimY = 0;
     g.far.x = 0; g.far.y = 1;
     g.far.setState('ready');
     g.hit(g.far, 'lob', ctrl());
@@ -81,7 +80,6 @@ describe('shot input grammar', () => {
     const b = g.ball;
     b.held = false; b.inPlay = true;
     Object.assign(b, { x: 0.4, y: 1.3, z: 1 });
-    g.ai.aimX = 0; g.ai.aimY = 0;
     g.far.x = 0; g.far.y = 1;
     g.hit(g.far, 'top', ctrl());
     g.hitstop = 0;

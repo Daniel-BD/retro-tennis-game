@@ -384,10 +384,18 @@ function drawDebug(g: CanvasRenderingContext2D, game: Game, cam: number) {
       g.fillRect(x0, Math.round(py(y)) - cam, x1 - x0, 1);
     }
   }
-  const plan = game.ai.plan;
-  if (plan) {
+  // AI intent: contact point (magenta), body target (cyan), chosen shot
+  for (const ai of game.brains) {
+    if (!ai) continue;
+    const p = game.players[ai.side];
+    const fy = Math.round(py(p.y)) - cam;
+    const tag = `${ai.level.name[0]}${ai.netMode ? ' NET' : ''}${ai.choice ? ' ' + ai.choice.toUpperCase() : ''}`;
+    drawText(g, tag, Math.round(px(p.x, p.y)) - 8, fy + 3, '#ff80ff');
+    if (!ai.plan) continue;
     g.fillStyle = '#ff00ff';
-    g.fillRect(Math.round(px(plan.x, plan.y)) - 1, Math.round(py(plan.y)) - cam - 1, 3, 3);
+    g.fillRect(Math.round(px(ai.plan.x, ai.plan.y)) - 1, Math.round(py(ai.plan.y)) - cam - 1, 3, 3);
+    g.fillStyle = '#00ffff';
+    g.fillRect(Math.round(px(ai.target.x, ai.target.y)), Math.round(py(ai.target.y)) - cam, 2, 1);
   }
   const b = game.ball;
   drawText(g, `Z${b.z.toFixed(1)} V${Math.hypot(b.vx, b.vy).toFixed(0)}`, 2, 150 + cam - cam, '#ffffff');
