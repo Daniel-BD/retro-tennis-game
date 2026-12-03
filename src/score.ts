@@ -32,6 +32,28 @@ export class Score {
 
   get setsToWin() { return Math.ceil(this.format.sets / 2); }
 
+  clone(): Score {
+    const s = new Score(this.format, this.server);
+    s.pts = [...this.pts]; s.games = [...this.games]; s.sets = [...this.sets];
+    s.history = this.history.map((h) => [...h] as [number, number]);
+    s.tiebreak = this.tiebreak; s.winner = this.winner; s.tbFirst = this.tbFirst;
+    return s;
+  }
+
+  /** What winning the next point would give `w`: the match, a set, a game, or nothing yet. */
+  stakes(w: Side): 'match' | 'set' | 'game' | null {
+    const r = this.clone().point(w);
+    return r.match !== null ? 'match' : r.set !== null ? 'set' : r.game !== null ? 'game' : null;
+  }
+
+  /** Point score for one side as shown on the score panel. */
+  pointText(s: Side): string {
+    const a = this.pts[s], b = this.pts[1 - s];
+    if (this.tiebreak) return `${a}`;
+    if (a >= 3 && b >= 3) return a > b ? 'AD' : a === b ? '40' : '';
+    return ['0', '15', '30', '40'][a] ?? '40';
+  }
+
   /** Which half of the court the server serves from: deuce (right) side on even point totals. */
   get deuceSide() { return (this.pts[0] + this.pts[1]) % 2 === 0; }
 

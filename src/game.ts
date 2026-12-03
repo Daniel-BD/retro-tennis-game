@@ -2,7 +2,7 @@ import {
   TUNE, L, HALF, SW, DW, SERVICE, SERVE_APEX, NEAR, FAR, Side, VIEW, WORLD_H, clamp, lerp, rand,
 } from './config';
 import { Ball, BallEvent, ShotKind, solveShot, solveApex } from './ball';
-import { Player, Shot } from './player';
+import { Player, Shot, PState } from './player';
 import { AI, AILevel, LEVELS } from './ai';
 import { Score, MatchFormat, FORMATS } from './score';
 import { CharDef, ROSTER } from './characters';
@@ -26,6 +26,11 @@ import { Ctrl, emptyCtrl } from './ctrl';
 import { px, py } from './projection';
 import { sfx } from './audio';
 
+/** One frame of play, for replays. */
+export interface Snap {
+  time: number; camY: number; smashMark: Game['smashMark'];
+  ball: Partial<Ball>; players: Partial<Player>[]; kids: Game['kids'];
+}
 export interface Msg { text: string; t: number; dur: number; color: string }
 export interface Particle { x: number; y: number; vx: number; vy: number; life: number; max: number; color: string; g: number }
 
@@ -80,6 +85,20 @@ export class Game {
   marks: { x: number; y: number }[] = []; // clay ball marks this point
   training: Training | null = null; // ball machine mode (ticket 22)
 
+  // ── presentation (ticket 24) ──
+  deadAge = 0; // seconds since the point ended
+  cheerT = 0; // the crowd jumps while > 0
+  outMark: { x: number; y: number; t: number } | null = null;
+  /** Line judges, seated beside the baselines; `call` > 0 while the arm is up. */
+  judges = [{ x: DW + 2.3, y: L - 1.2, call: 0 }, { x: -DW - 2.3, y: 1.2, call: 0 }];
+  /** Ball kids crouch by the net posts and fetch dead balls. */
+  kids = [{ x: DW + 2.4, y: HALF + 0.8, hx: DW + 2.4, hy: HALF + 0.8, run: false }, { x: -DW - 2.4, y: HALF - 0.8, hx: -DW - 2.4, hy: HALF - 0.8, run: false }];
+  /** The last few seconds of play, for instant replays. */
+  snaps: Snap[] = [];
+  replayReady: 'smash' | 'match' | null = null;
+  replaying = false; // a replay is drawing this game: no HUD
+  private walkTo: { p: Player; x: number; y: number }[] | null = null;
+
   get near() { return this.players[NEAR]; }
   get far() { return this.players[FAR]; }
 
@@ -118,6 +137,35 @@ export class Game {
 
   // ───────────────────────────── flow ─────────────────────────────
 
+  /** Where everyone stands for the next serve (pure: nothing changes until startPoint commits it). */
+  formation() {
+    const srv = this.server, rcv = (1 - srv) as Side;
+    // New service game (or tie-break server change): the team's other player serves next time.
+    const key = `${this.score.sets}|${this.score.games}|${srv}`;
+    let serverIdx = this.serverIdx;
+    if (key !== this.gameKey) {
+      const team = this.team(srv);
+      serverIdx = team[this.nextSlot[srv] % team.length].idx;
+    }
+    const sx = (srv === NEAR ? 1 : -1) * (this.score.deuceSide ? 1 : -1);
+    const sv = this.players[serverIdx];
+    // Receiver: in doubles, whoever covers the half the serve goes to.
+    const rc = this.team(rcv).find((p) => !this.opts.doubles || p.halfSign === -sx) ?? this.team(rcv)[0];
+    const dbl = this.opts.doubles;
+    const spots: { p: Player; x: number; y: number; state: PState }[] = [
+      { p: sv, x: sx * (dbl ? 1.6 : 0.9), y: srv === NEAR ? L + 0.6 : -0.6, state: 'serveReady' },
+      { p: rc, x: -sx * 2.6, y: srv === NEAR ? -0.9 : L + 0.9, state: 'idle' },
+    ];
+    if (dbl) {
+      // Server's partner up at the net, receiver's partner on the service line, each on the other half.
+      const sp = this.team(srv).find((p) => p !== sv)!;
+      const rp = this.team(rcv).find((p) => p !== rc)!;
+      spots.push({ p: sp, x: -sx * 2.4, y: srv === NEAR ? HALF + 3 : HALF - 3, state: 'idle' });
+      spots.push({ p: rp, x: sx * 2.4, y: srv === NEAR ? HALF - SERVICE : HALF + SERVICE, state: 'idle' });
+    }
+    return { key, serverIdx, sx, spots };
+  }
+
   startPoint() {
     const b = this.ball;
     this.phase = 'serve';
@@ -125,35 +173,35 @@ export class Game {
     this.bounces = 0;
     this.rally = 0;
     this.marks.length = 0;
-    const deuce = this.score.deuceSide;
-    const srv = this.server, rcv = (1 - srv) as Side;
-    // New service game (or tie-break server change): the team's other player serves next time.
-    const key = `${this.score.sets}|${this.score.games}|${srv}`;
-    if (key !== this.gameKey) {
-      this.gameKey = key;
-      const team = this.team(srv);
-      this.serverIdx = team[this.nextSlot[srv] % team.length].idx;
-      this.nextSlot[srv]++;
+    this.outMark = null;
+    this.walkTo = null;
+    this.snaps.length = 0;
+    for (const k of this.kids) { k.x = k.hx; k.y = k.hy; k.run = false; }
+    const f = this.formation();
+    if (f.key !== this.gameKey) {
+      this.gameKey = f.key;
+      this.nextSlot[this.server]++;
     }
-    this.serveXSign = (srv === NEAR ? 1 : -1) * (deuce ? 1 : -1);
+    this.serverIdx = f.serverIdx;
+    this.serveXSign = f.sx;
+    for (const s of f.spots) s.p.reset(s.x, s.y, s.state);
     const sv = this.players[this.serverIdx];
-    // Receiver: in doubles, whoever covers the half the serve goes to.
-    const rc = this.team(rcv).find((p) => !this.opts.doubles || p.halfSign === -this.serveXSign) ?? this.team(rcv)[0];
-    const dbl = this.opts.doubles;
-    sv.reset(this.serveXSign * (dbl ? 1.6 : 0.9), srv === NEAR ? L + 0.6 : -0.6, 'serveReady');
-    rc.reset(-this.serveXSign * 2.6, srv === NEAR ? -0.9 : L + 0.9, 'idle');
-    if (dbl) {
-      // Server's partner up at the net, receiver's partner on the service line, each on the other half.
-      const sp = this.team(srv).find((p) => p !== sv)!;
-      const rp = this.team(rcv).find((p) => p !== rc)!;
-      sp.reset(-this.serveXSign * 2.4, srv === NEAR ? HALF + 3 : HALF - 3, 'idle');
-      rp.reset(this.serveXSign * 2.4, srv === NEAR ? HALF - SERVICE : HALF + SERVICE, 'idle');
-    }
     b.reset();
     b.held = true;
     b.visible = true;
     this.holdBall(sv);
     for (const ai of this.brains) ai?.onPoint(this);
+    this.banner();
+  }
+
+  /** MATCH POINT / SET POINT / BREAK POINT before the serve. */
+  private banner() {
+    if (this.training) return;
+    for (const s of [NEAR, FAR] as Side[]) {
+      const st = this.score.stakes(s);
+      const text = st === 'match' ? 'MATCH POINT' : st === 'set' ? 'SET POINT' : st === 'game' && s !== this.server && !this.score.tiebreak ? 'BREAK POINT' : '';
+      if (text) { this.msg(text, st === 'match' ? '#f870c8' : '#58b8f8', 1.6); return; }
+    }
   }
 
   holdBall(p: Player) {
@@ -185,12 +233,17 @@ export class Game {
     sfx.point(this.teamHuman(w));
     // Umpire and crowd: calls on errors, applause for winners and long rallies, a groan when one is thrown away.
     if (text === 'OUT!') sfx.call('out');
+    this.deadAge = 0;
+    if (reason === 'winner' && this.ball.kind === 'smash' && this.snaps.length > 30) this.replayReady = 'smash';
+    if (reason === 'winner' || reason === 'ace' || this.rally >= 8) this.cheerT = 1.6;
     if (reason === 'winner' || reason === 'ace' || this.rally >= 8) sfx.cheer(Math.min(1, 0.3 + this.rally / 16 + (reason === 'ace' ? 0.3 : 0)));
     else if (this.rally >= 5) sfx.groan();
     this.next = () => this.startPoint();
     this.deadT = 1.5;
     if (r.match !== null) {
       this.msg('GAME SET MATCH', '#f8d048', 2.4);
+      if (this.snaps.length > 30) this.replayReady = 'match';
+      this.cheerT = 3;
       sfx.jingle(this.players[w].char.jingle);
       this.phase = 'over';
       this.next = null;
@@ -241,10 +294,13 @@ export class Game {
       return;
     }
 
-    if (this.phase === 'over') this.deadT -= dt;
+    if (this.phase === 'over') { this.deadT -= dt; this.deadAge += dt; }
     if (this.phase === 'dead') {
       this.deadT -= dt;
-      if (this.deadT <= 0 && this.next) {
+      this.deadAge += dt;
+      // Don't snap players across the court: give the walk back a moment to finish.
+      const far = this.walkTo?.some((w) => Math.hypot(w.p.x - w.x, w.p.y - w.y) > 0.4) && this.deadT > -2.5;
+      if (this.deadT <= 0 && this.next && !far) {
         const n = this.next;
         this.next = null;
         n();
@@ -254,6 +310,7 @@ export class Game {
     this.training?.update(this, dt);
     const ctrls = this.players.map((p) =>
       this.brains[p.idx]?.think(this, dt) ?? (this.humanSlot[p.idx] === 0 ? human : human2 ?? emptyCtrl()));
+    this.presentation(dt, ctrls);
     for (const p of this.players) this.updatePlayer(p, ctrls[p.idx], dt);
     if (this.opts.doubles) this.separate();
 
@@ -272,6 +329,70 @@ export class Game {
     }
 
     this.updateCamera(dt);
+    this.record();
+  }
+
+  /** Between points: walk back into position, ball kids fetch the ball, judges lower their arms. */
+  private presentation(dt: number, ctrls: Ctrl[]) {
+    if (this.cheerT > 0) this.cheerT -= dt;
+    if (this.outMark) this.outMark.t -= dt;
+    for (const j of this.judges) if (j.call > 0) j.call -= dt;
+    if (this.training || this.phase !== 'dead' || !this.next) return;
+    if (this.deadAge > 0.7) {
+      if (!this.walkTo) {
+        this.walkTo = this.formation().spots.map((s) => ({ p: s.p, x: s.x, y: s.y }));
+        for (const w of this.walkTo) if (w.p.state === 'serveReady' || w.p.state === 'serveToss') w.p.setState('idle');
+      }
+      for (const w of this.walkTo) {
+        const c = emptyCtrl();
+        const dx = w.x - w.p.x, dy = w.y - w.p.y, d = Math.hypot(dx, dy);
+        if (d > 0.15) { c.mx = (dx / d) * Math.min(1, d) * 0.85; c.my = (dy / d) * Math.min(1, d) * 0.85; }
+        ctrls[w.p.idx] = c;
+      }
+    }
+    // The nearest ball kid runs to a ball lying on the ground, picks it up and goes back.
+    const b = this.ball;
+    if (this.deadAge > 0.5 && b.visible && b.z < 0.4) {
+      const k = this.kids.reduce((a, c) => (Math.hypot(c.x - b.x, c.y - b.y) < Math.hypot(a.x - b.x, a.y - b.y) ? c : a));
+      k.run = true;
+      const tx = clamp(b.x, -DW - 3.2, DW + 3.2), ty = clamp(b.y, -4, L + 4);
+      if (this.stepTo(k, tx, ty, 5.5, dt)) b.visible = false;
+    }
+    for (const k of this.kids) if (k.run && !b.visible && this.stepTo(k, k.hx, k.hy, 4, dt)) k.run = false;
+  }
+
+  private stepTo(o: { x: number; y: number }, tx: number, ty: number, speed: number, dt: number) {
+    const dx = tx - o.x, dy = ty - o.y, d = Math.hypot(dx, dy);
+    if (d < 0.25) return true;
+    const s = Math.min(d, speed * dt);
+    o.x += (dx / d) * s;
+    o.y += (dy / d) * s;
+    return false;
+  }
+
+  /** Keep the last ~4 seconds of play for an instant replay. */
+  private record() {
+    if (this.training || !(this.phase === 'rally' || (this.phase !== 'serve' && this.deadAge < 0.6))) return;
+    this.snaps.push(this.snapshot());
+    if (this.snaps.length > 240) this.snaps.shift();
+  }
+
+  snapshot(): Snap {
+    return {
+      time: this.time, camY: this.camY, smashMark: this.smashMark,
+      ball: { ...this.ball, trail: this.ball.trail.slice() },
+      players: this.players.map((p) => ({ ...p })),
+      kids: this.kids.map((k) => ({ ...k })),
+    };
+  }
+
+  applySnap(s: Snap) {
+    this.time = s.time;
+    this.camY = s.camY;
+    this.smashMark = s.smashMark;
+    Object.assign(this.ball, s.ball);
+    this.players.forEach((p, i) => Object.assign(p, s.players[i]));
+    this.kids.forEach((k, i) => Object.assign(k, s.kids[i]));
   }
 
   /** Teammates never overlap: push them apart sideways. */
@@ -690,7 +811,13 @@ export class Game {
           if (!inBox) { this.fault(); continue; }
           if (b.cord) { this.let(); continue; }
         } else if (side === hitter) { this.pointTo(other, '', 'error'); continue; }
-        else if (Math.abs(ev.x) > this.width + 0.04 || ev.y < -0.04 || ev.y > L + 0.04) { this.pointTo(other, 'OUT!', 'error'); continue; }
+        else if (Math.abs(ev.x) > this.width + 0.04 || ev.y < -0.04 || ev.y > L + 0.04) {
+          this.outMark = { x: ev.x, y: ev.y, t: 2.4 };
+          const j = this.judges.reduce((a, c) => (Math.hypot(c.x - ev.x, c.y - ev.y) < Math.hypot(a.x - ev.x, a.y - ev.y) ? c : a));
+          j.call = 1.4;
+          this.pointTo(other, 'OUT!', 'error');
+          continue;
+        }
         this.bounces = 1;
       } else {
         this.pointTo(hitter, b.isServe ? 'ACE!' : this.teamHuman(hitter) ? 'WINNER!' : '', b.isServe ? 'ace' : 'winner');

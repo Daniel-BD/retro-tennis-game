@@ -1,6 +1,6 @@
 // Title, menus, match, pause, results and settings screens.
 import { VIEW, FAR, NEAR, Side } from './config';
-import { Game, MatchOptions } from './game';
+import { Game, MatchOptions, Snap } from './game';
 import { render, courtImage } from './render';
 import { COURTS, Court, courtById } from './courts';
 
@@ -194,6 +194,11 @@ export class MatchScene implements Scene {
     g.debug = app.debug;
     g.update(dt, inp.p[0], inp.p[1]);
     music.duck(g.phase === 'rally');
+    if (g.replayReady && g.deadAge > 1.0) {
+      app.stack.push(new ReplayScene(g, g.replayReady));
+      g.replayReady = null;
+      return;
+    }
     if (g.phase === 'over' && g.deadT <= 0) {
       if (this.onOver) this.onOver(g);
       else app.stack.replace(new ResultsScene(g, this.opts));
@@ -201,6 +206,57 @@ export class MatchScene implements Scene {
   }
   render(g: CanvasRenderingContext2D) {
     render(g, this.game);
+  }
+}
+
+/** Instant replay of the last moments of a point, in slow motion. A or START skips it. */
+export class ReplayScene implements Scene {
+  music = 'match';
+  private live: Snap;
+  private liveMsgs: Game['msgs'];
+  private liveParts: Game['parts'];
+  private snaps: Snap[];
+  private i = 0;
+  private t = 0;
+  constructor(public game: Game, public kind: 'smash' | 'match') {
+    this.live = game.snapshot();
+    this.liveMsgs = game.msgs;
+    this.liveParts = game.parts;
+    // From a little before the last shot to just after the point ended.
+    const n = kind === 'match' ? 210 : 150;
+    this.snaps = game.snaps.slice(-n);
+  }
+  update(dt: number, inp: InputFrame) {
+    this.t += dt;
+    this.i += dt * 60 * (this.kind === 'smash' ? 0.4 : 0.5);
+    if (this.i >= this.snaps.length - 1 || (this.t > 0.3 && (inp.nav.a || inp.nav.start || inp.nav.b))) this.finish();
+  }
+  finish() {
+    const g = this.game;
+    g.applySnap(this.live);
+    g.msgs = this.liveMsgs;
+    g.parts = this.liveParts;
+    app.stack.pop();
+  }
+  render(g: CanvasRenderingContext2D) {
+    const game = this.game;
+    game.applySnap(this.snaps[Math.min(this.snaps.length - 1, Math.floor(this.i))]);
+    game.msgs = [];
+    game.parts = [];
+    game.shake = 0;
+    game.flash = 0;
+    game.replaying = true;
+    render(g, game);
+    game.replaying = false;
+    // Letterbox + label, so it never looks like live play.
+    g.fillStyle = INK;
+    g.fillRect(0, 0, VIEW, 16);
+    g.fillRect(0, VIEW - 14, VIEW, 14);
+    if (Math.floor(this.t * 2) % 2 === 0) { g.fillStyle = '#f83838'; g.fillRect(6, 5, 5, 5); }
+    drawText(g, 'REPLAY', 14, 5, '#f8f8f8');
+    const label = this.kind === 'smash' ? 'SMASH!' : 'MATCH POINT';
+    drawText(g, label, VIEW - 6 - textWidth(label), 5, '#f8d048');
+    drawText(g, 'A: SKIP', 6, VIEW - 10, UI.dim);
   }
 }
 
