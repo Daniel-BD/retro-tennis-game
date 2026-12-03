@@ -155,6 +155,8 @@ export class MatchScene implements Scene {
    * @param setup optional hook to configure the new Game (training, mini-games)
    */
   twoPlayer: boolean;
+  /** Extra pause menu entries (training options etc.). */
+  pauseItems: () => Item[] = () => [];
   constructor(public opts: Partial<MatchOptions>, public onOver?: (g: Game) => void, public setup?: (g: Game) => void) {
     this.game = this.create();
     this.twoPlayer = this.game.brains.every((b) => b === null);
@@ -168,7 +170,7 @@ export class MatchScene implements Scene {
   restart() { this.game = this.create(); }
   update(dt: number, inp: InputFrame) {
     if (inp.nav.start) {
-      app.stack.push(new PauseScene(this));
+      app.stack.push(new PauseScene(this, this.pauseItems()));
       return;
     }
     const g = this.game;

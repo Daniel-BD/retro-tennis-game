@@ -7,6 +7,7 @@ import { AI, AILevel, LEVELS } from './ai';
 import { Score, MatchFormat, FORMATS } from './score';
 import { CharDef, ROSTER } from './characters';
 import { Court, COURTS } from './courts';
+import type { Training } from './training';
 
 export interface MatchOptions {
   format: MatchFormat;
@@ -69,6 +70,7 @@ export class Game {
   serveKmhT = 0;
   events: BallEvent[] = [];
   marks: { x: number; y: number }[] = []; // clay ball marks this point
+  training: Training | null = null; // ball machine mode (ticket 22)
 
   get near() { return this.players[NEAR]; }
   get far() { return this.players[FAR]; }
@@ -199,6 +201,7 @@ export class Game {
       }
     }
 
+    this.training?.update(this, dt);
     const ctrls = this.players.map((p) =>
       this.brains[p.side]?.think(this, dt) ?? (p.side === NEAR ? human : human2 ?? emptyCtrl()));
     for (const p of this.players) this.updatePlayer(p, ctrls[p.side], dt);
@@ -212,7 +215,8 @@ export class Game {
 
     // Safety net: ball wandered off the world
     if (this.phase === 'rally' && (b.y < -12 || b.y > L + 12 || Math.abs(b.x) > 14)) {
-      if (this.bounces === 0) this.pointTo((1 - b.lastHitter) as Side, 'OUT!', 'error');
+      if (this.training) { if (b.inPlay) this.training.dead(this); }
+      else if (this.bounces === 0) this.pointTo((1 - b.lastHitter) as Side, 'OUT!', 'error');
       else this.pointTo(b.lastHitter, '', b.isServe ? 'ace' : 'winner');
     }
 
@@ -576,7 +580,7 @@ export class Game {
       sfx.bounce();
       if (this.opts.court.surface.marks && this.marks.length < 12) this.marks.push({ x: ev.x, y: ev.y });
       for (let i = 0; i < 3; i++) this.spawn(px(ev.x, ev.y), py(ev.y), rand(-15, 15), rand(-10, -2), 0.25, '#a8c8f8', 10);
-      if (this.phase !== 'rally') continue;
+      if (this.phase !== 'rally' || this.training) continue;
       const side: Side = ev.y > HALF ? NEAR : FAR;
       const hitter = b.lastHitter;
       const other = (1 - hitter) as Side;
@@ -593,6 +597,7 @@ export class Game {
         this.pointTo(hitter, b.isServe ? 'ACE!' : this.brains[hitter] === null ? 'WINNER!' : '', b.isServe ? 'ace' : 'winner');
       }
     }
+    if (this.training) this.training.events(this, this.events);
   }
 
   /** Where a high ball will come down through smash height on your side: the ★. */

@@ -35,7 +35,7 @@ Update `Status` when work starts and when it's done, and reference the ticket nu
 | 19 | [Exhibition mode](19-exhibition-mode.md) | done |
 | 20 | [Local two-player](20-local-2p.md) | done |
 | 21 | [Doubles](21-doubles.md) | todo |
-| 22 | [Training mode (ball machine)](22-training-mode.md) | todo |
+| 22 | [Training mode (ball machine)](22-training-mode.md) | done |
 | 23 | [Chiptune music and more sound](23-music-and-sfx.md) | todo |
 | 24 | [Match presentation polish](24-match-presentation.md) | todo |
 | 25 | [Mini-games](25-mini-games.md) | todo |
