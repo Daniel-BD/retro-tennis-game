@@ -93,6 +93,22 @@ describe('between points', () => {
     g.applySnap(live);
     expect(g.near.x).not.toBe(99);
   });
+
+  it('the match point replay replays the rally, not the end-of-match poses', () => {
+    seed(4);
+    const g = new Game({ humans: [false, false], format: FORMATS[0] });
+    g.brains = [new AI(FAR, LEVELS[3]), new AI(NEAR, LEVELS[3])];
+    for (let f = 0; f < 60 * 600 && !(g.phase === 'over' && g.deadAge > 1); f++) g.update(1 / 60, ctrl());
+    expect(g.replayReady).toBe('match');
+    const live = g.snapshot();
+    const frames = g.snaps.slice(-210);
+    // Most replayed frames are live play, so players run and swing instead of standing in victory/defeat poses.
+    expect(frames.filter((s) => s.phase === 'rally').length).toBeGreaterThan(frames.length / 2);
+    g.applySnap(frames[0]);
+    expect(g.phase).not.toBe('over');
+    g.applySnap(live);
+    expect(g.phase).toBe('over');
+  });
 });
 
 const HALFNEAR = L - 8;

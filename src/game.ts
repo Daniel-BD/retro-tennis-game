@@ -31,6 +31,8 @@ import { sfx } from './audio';
 /** One frame of play, for replays. */
 export interface Snap {
   time: number; camY: number; smashMark: Game['smashMark'];
+  /** The phase matters for drawing: once the match is over, players are drawn in victory/defeat poses. */
+  phase: Game['phase']; deadAge: number;
   ball: Partial<Ball>; players: Partial<Player>[]; kids: Game['kids'];
 }
 export interface Msg { text: string; t: number; dur: number; color: string }
@@ -390,7 +392,7 @@ export class Game {
 
   snapshot(): Snap {
     return {
-      time: this.time, camY: this.camY, smashMark: this.smashMark,
+      time: this.time, camY: this.camY, smashMark: this.smashMark, phase: this.phase, deadAge: this.deadAge,
       ball: { ...this.ball, trail: this.ball.trail.slice() },
       players: this.players.map((p) => ({ ...p })),
       kids: this.kids.map((k) => ({ ...k })),
@@ -401,6 +403,8 @@ export class Game {
     this.time = s.time;
     this.camY = s.camY;
     this.smashMark = s.smashMark;
+    this.phase = s.phase;
+    this.deadAge = s.deadAge;
     Object.assign(this.ball, s.ball);
     this.players.forEach((p, i) => Object.assign(p, s.players[i]));
     this.kids.forEach((k, i) => Object.assign(k, s.kids[i]));
