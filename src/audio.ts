@@ -64,6 +64,7 @@ export const sfx = {
   },
   bounce() { tone(190, 90, 0.05, 'triangle', 0.7); },
   net() { noise(0.14, 0.6, 400); },
+  cord() { noise(0.06, 0.5, 700); tone(260, 200, 0.05, 'triangle', 0.4); },
   toss() { tone(300, 640, 0.12, 'triangle', 0.4); },
   chargeStart() { tone(400, 520, 0.04, 'square', 0.15); },
   ready() { tone(300, 300, 0.025, 'square', 0.12); },

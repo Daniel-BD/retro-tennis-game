@@ -1,6 +1,6 @@
 # 07 — Serve variety, aim, speed readout, lets
 
-Status: todo
+Status: done
 Depends on: 01, 02
 
 ## Scope
@@ -13,3 +13,11 @@ Depends on: 01, 02
 
 ## Acceptance
 - Three distinguishable serves; aiming works; lets are called correctly.
+
+## Implemented
+- Toss with any button. The hit button picks the serve: A topspin (heavier gravity, kicks), B slice (curves toward the wide side), A+B flat (fastest, aims closer to the line, scatters). There is a 2-frame grace window so A+B pressed a hair apart still counts.
+- D-pad during the toss: toward the sideline = wide, toward the center = T, none = body.
+- Timing cue: the ball glints when it is at the perfect height. The serve speed shows top-right in game km/h (3D speed × 3.6 × 1.6).
+- Net cord: a ball crossing within 10 cm of the tape dribbles over. A serve that cords and lands in the box is called "LET" and replayed without a fault.
+- An untouched serve that bounces twice is "ACE!". The player's own rally winners say "WINNER!".
+- Placeholder AI serves all three types with a random aim.

@@ -49,6 +49,8 @@ export class Game {
   };
   debug = false;
   showServeHint = true;
+  serveKmh = 0;
+  serveKmhT = 0;
   events: BallEvent[] = [];
 
   get near() { return this.players[NEAR]; }
@@ -189,15 +191,24 @@ export class Game {
         mul = 0.45;
         if (this.serveXSign > 0) { minX = 0.3; maxX = SW - 0.3; } else { minX = -SW + 0.3; maxX = -0.3; }
         if (this.phase === 'serve' && (p.bufA > 0 || p.bufB > 0)) {
-          this.toss(p, p.bufA > 0 ? 'top' : 'slice');
+          this.toss(p);
           p.bufA = p.bufB = 0;
         }
         break;
       case 'serveToss':
         mx = my = 0;
-        if ((p.bufA > 0 || p.bufB > 0) && b.z > 1.5) {
-          this.serveHit(p, c);
+        if (p.serveWait > 0) {
+          // A few frames' grace so A+B pressed a hair apart still counts as together.
+          p.serveA ||= c.aPressed;
+          p.serveB ||= c.bPressed;
+          p.serveWait -= dt;
+          if (p.serveWait <= 0) this.serveHit(p, c, p.serveA && p.serveB ? 'flat' : p.serveA ? 'top' : 'slice');
+        } else if ((p.bufA > 0 || p.bufB > 0) && b.z > 1.5) {
+          p.serveA = p.bufA > 0;
+          p.serveB = p.bufB > 0;
           p.bufA = p.bufB = 0;
+          if (p.serveA && p.serveB) this.serveHit(p, c, 'flat');
+          else p.serveWait = 0.034;
         } else if (b.vz < 0 && b.z < 1.0) {
           p.setState('serveReady'); // missed the toss: catch it and try again
           b.held = true;
@@ -288,7 +299,7 @@ export class Game {
     const dx = b.x - p.x;
     const high = b.z > 2.3;
     const reach = TUNE.reach * (this.atNet(p) ? TUNE.volleyReachMul : 1);
-    if (Math.abs(dx) <= reach && rel >= -0.55 && rel <= (high ? 1.1 : 0.8)) {
+    if (Math.abs(dx) <= reach + TUNE.stretchExtra && rel >= -0.55 && rel <= (high ? 1.1 : 0.8)) {
       // Only A+B smashes; a plain A or B on a high ball is played as a (weaker) high shot.
       if (high && b.z < 3.9) return this.hit(p, p.shot === 'flat' ? 'smash' : p.shot, c);
       if (!high && b.z > 0.02) return this.hit(p, p.shot, c);
@@ -302,12 +313,30 @@ export class Game {
     }
   }
 
+  /**
+   * How clean the contact is from the ball's sideways distance to the body (ticket 05):
+   * 1 in the sweet spot, less when cramped or stretched, ~0.2 for a last-ditch lunge past normal reach.
+   */
+  contactQuality(d: number, reach: number) {
+    const lo = TUNE.sweetMin, hi = TUNE.sweetMax;
+    if (d < lo) return lerp(0.55, 1, d / lo);
+    if (d <= hi) return 1;
+    if (d <= reach) return lerp(1, 0.4, (d - hi) / Math.max(0.01, reach - hi));
+    return 0.2;
+  }
+
   hit(p: Player, kind: ShotKind, c: Ctrl) {
     const b = this.ball;
     const ch = p.charge();
     const highBall = b.z > 2.3;
-    if ((kind === 'top' || kind === 'slice' || kind === 'flat') && this.atNet(p)) kind = 'volley';
-    const dropVolley = kind === 'drop' && this.atNet(p);
+    const inKind = b.kind, inPow = b.power, inZ = b.z; // incoming spin (ticket 06)
+    const net = this.atNet(p);
+    const dxBody = b.x - p.x;
+    const q = this.contactQuality(Math.abs(dxBody), TUNE.reach * (net ? TUNE.volleyReachMul : 1));
+    p.lunge = q < 0.6 && Math.abs(dxBody) > TUNE.sweetMax;
+    if (q <= 0.25 && kind !== 'smash') kind = 'lob'; // lunging: just get it back
+    if ((kind === 'top' || kind === 'slice' || kind === 'flat') && net) kind = 'volley';
+    const dropVolley = kind === 'drop' && net;
     const star = kind === 'smash' && p.side === NEAR && this.smashMark &&
       Math.hypot(p.x - this.smashMark.x, p.y - this.smashMark.y) <= TUNE.starRadius;
     const isAI = p.side === FAR;
@@ -316,55 +345,70 @@ export class Game {
 
     let depth: number; // meters in from the opponent's baseline
     if (kind === 'smash') depth = push > 0.3 ? 2.2 : push < -0.3 ? 6.5 : 4.0;
-    else if (kind === 'lob') depth = push < -0.3 ? 3.5 : 1.8;
+    else if (kind === 'lob') depth = q <= 0.25 ? 4.5 : push < -0.3 ? 3.5 : 1.8;
     else if (kind === 'drop') depth = HALF - (push > 0.3 ? 3.2 : dropVolley ? 1.4 : 2.0);
     else if (kind === 'flat') depth = push > 0.3 ? 0.9 : push < -0.3 ? 5.0 : 2.2;
     else if (kind === 'volley') depth = push > 0.3 ? 2.0 : push < -0.3 ? 6.4 : 3.6;
     else depth = push > 0.3 ? 1.4 : push < -0.3 ? 5.6 : 3.0;
     let xt = Math.abs(aimX) > 0.3 ? Math.sign(aimX) * (SW - 0.75) : clamp(b.x * 0.25, -1.5, 1.5);
+    // Timing: early contact (ball well in front) pulls cross-court, late pushes down the line.
+    const rel = (b.y - p.y) * p.front;
+    const timing = clamp((rel - 0.12) / 0.5, -1, 1);
+    if (kind !== 'smash' && kind !== 'lob') {
+      xt = clamp(xt - Math.sign(dxBody || p.fhSign) * timing * TUNE.timingAngle, -SW + 0.35, SW - 0.35);
+    }
     if (ch < 0.15 && kind !== 'smash') xt += rand(-0.9, 0.9); // rushed shots are sloppy
+    xt += rand(-1, 1) * (1 - q) * 1.6; // poor contact sprays
+    if (inKind === 'top' && inPow > 0.5 && inZ > 1.3) xt += rand(-0.7, 0.7); // heavy kick is hard to control
     if (kind === 'flat') { // fast and flat, so less room for error
       xt += rand(-1, 1) * TUNE.flatErr;
       depth += rand(-0.6, 1) * TUNE.flatErr;
     }
     if (kind === 'volley') xt += rand(-0.5, 0.5);
+    xt = clamp(xt, -SW - 1, SW + 1);
     const yt = p.side === NEAR ? depth : L - depth;
 
-    const dxBody = b.x - p.x;
     b.kind = kind;
-    b.power = ch;
+    b.power = ch * q;
     b.spinActive = true;
     b.rolling = false;
+    b.cord = false;
     b.lastHitter = p.side;
     b.isServe = false;
     b.curve = 0;
     b.trail = [];
-    b.trailMax = TRAIL_COLORS[kind] ? 2 + Math.round(ch * 6) : 0;
+    b.trailMax = TRAIL_COLORS[kind] ? 2 + Math.round(b.power * 6) : 0;
     b.z = Math.max(b.z, 0.25);
     this.bounces = 0;
     const G = TUNE.gravity;
-    const highMul = highBall && kind !== 'smash' ? 0.8 : 1; // overheads without A+B are tamer
+    let mul = lerp(0.55, 1, q); // contact quality
+    if (highBall && kind !== 'smash') mul *= 0.8; // overheads without A+B are tamer
+    if (inKind === 'slice' && inZ < 0.6) mul *= 0.85; // low skidding slice is hard to hit hard
+    const float = q < 0.5 ? 0.85 : 1; // stretched shots float
+    const spin = 0.5 + 0.5 * ch;
+    const dir = Math.sign(xt) || Math.sign(xt - b.x) || 1; // + = toward the sideline
     switch (kind) {
-      case 'top':
-        b.g = G * TUNE.topGravMul;
-        solveShot(b, xt, yt, lerp(TUNE.topSpeedMin, TUNE.topSpeedMax, ch) * highMul);
+      case 'top': // dips and bends outward
+        b.g = G * TUNE.topGravMul * float;
+        b.curve = dir * TUNE.topCurve * spin;
+        solveShot(b, xt, yt, lerp(TUNE.topSpeedMin, TUNE.topSpeedMax, ch) * mul);
         break;
-      case 'slice':
-        b.g = G * TUNE.sliceGravMul;
-        b.curve = -Math.sign(xt - b.x || 1) * TUNE.sliceCurve * (0.5 + 0.5 * ch);
-        solveShot(b, xt, yt, lerp(TUNE.sliceSpeedMin, TUNE.sliceSpeedMax, ch) * highMul);
+      case 'slice': // floats and bends inward
+        b.g = G * TUNE.sliceGravMul * float;
+        b.curve = -dir * TUNE.sliceCurve * spin;
+        solveShot(b, xt, yt, lerp(TUNE.sliceSpeedMin, TUNE.sliceSpeedMax, ch) * mul);
         break;
       case 'flat':
-        b.g = G * TUNE.flatGravMul;
-        solveShot(b, xt, yt, lerp(TUNE.flatSpeedMin, TUNE.flatSpeedMax, ch), 0.08);
+        b.g = G * TUNE.flatGravMul * float;
+        solveShot(b, xt, yt, lerp(TUNE.flatSpeedMin, TUNE.flatSpeedMax, ch) * mul, 0.08);
         break;
       case 'volley': // punchy, flat, charge matters less
         b.g = G * 1.15;
-        solveShot(b, xt, yt, lerp(TUNE.volleySpeedMin, TUNE.volleySpeedMax, 0.3 + 0.5 * ch), 0.15);
+        solveShot(b, xt, yt, lerp(TUNE.volleySpeedMin, TUNE.volleySpeedMax, 0.3 + 0.5 * ch) * mul, 0.15);
         break;
       case 'lob':
         b.g = G;
-        solveApex(b, xt, yt, TUNE.lobApex + ch * 1.5);
+        solveApex(b, xt, yt, q <= 0.25 ? TUNE.lobApex * 0.65 : TUNE.lobApex + ch * 1.5);
         break;
       case 'drop':
         b.g = G;
@@ -372,13 +416,14 @@ export class Game {
         break;
       default: // smash
         b.g = G;
-        solveShot(b, xt, yt, TUNE.smashSpeed + ch * TUNE.smashChargeBonus + (star ? TUNE.smashStarBonus : 0));
+        solveShot(b, xt, yt, (TUNE.smashSpeed + ch * TUNE.smashChargeBonus + (star ? TUNE.smashStarBonus : 0)) * lerp(0.8, 1, q));
     }
     if (kind === 'smash') b.trailMax = star ? 10 : 7;
 
     // Feel: freeze frames, shake, sparks, sound.
-    const pw = kind === 'smash' ? 1 : ch;
-    this.hitstop = Math.round(1 + pw * TUNE.hitstopMax) + (kind === 'smash' ? 3 : 0);
+    const sweet = ch >= 1 && q >= 1 && kind !== 'smash' && kind !== 'lob' && kind !== 'drop';
+    const pw = kind === 'smash' ? 1 : ch * q;
+    this.hitstop = Math.round(1 + pw * TUNE.hitstopMax) + (kind === 'smash' ? 3 : 0) + (sweet ? 2 : 0);
     if (kind === 'smash') {
       this.shake = star ? 18 : 12;
       this.flash = star ? 3 : 2;
@@ -389,11 +434,12 @@ export class Game {
       this.hitstop = Math.min(this.hitstop, 2);
       sfx.volley();
     } else sfx.hit(pw);
+    if (sweet && p.side === NEAR) this.msg('NICE!', '#f8d048', 0.7);
     const sx = px(b.x, b.y), sy = py(b.y, b.z);
-    const n = 4 + Math.round(pw * 10);
+    const n = 4 + Math.round(pw * 10) + (sweet ? 8 : 0);
     for (let i = 0; i < n; i++) {
       const a = Math.random() * Math.PI * 2, v = rand(20, 50 + pw * 50);
-      this.spawn(sx, sy, Math.cos(a) * v, Math.sin(a) * v, rand(0.15, 0.35), SHOT_COLORS[kind], 0);
+      this.spawn(sx, sy, Math.cos(a) * v, Math.sin(a) * v, rand(0.15, 0.35), sweet && i % 3 === 0 ? '#ffffff' : SHOT_COLORS[kind], 0);
     }
 
     p.setState('swing');
@@ -405,10 +451,10 @@ export class Game {
     this.ai.pressed = false;
   }
 
-  toss(p: Player, shot: Shot) {
+  toss(p: Player) {
     const b = this.ball;
     p.setState('serveToss');
-    p.shot = shot;
+    p.serveWait = 0;
     b.held = false;
     b.rolling = false;
     b.g = TUNE.gravity;
@@ -418,27 +464,35 @@ export class Game {
     if (p.side === NEAR) sfx.toss();
   }
 
-  serveHit(p: Player, c: Ctrl) {
+  /** Serve (ticket 07): A topspin (kicks), B slice (curves wide, low), A+B flat (fastest). D-pad picks T / body / wide. */
+  serveHit(p: Player, c: Ctrl, type: 'top' | 'slice' | 'flat') {
     const b = this.ball;
     const q = clamp(1 - Math.abs(b.z - SERVE_APEX) / 1.4, 0, 1); // timing quality: hit at the top!
     const perfect = q > 0.88;
-    const boxSign = -this.serveXSign;
-    const aim = p.side === FAR ? rand(-1, 1) : c.mx;
-    const xt = clamp(boxSign * SW * 0.5 + aim * SW * 0.4, boxSign > 0 ? 0.3 : -SW + 0.3, boxSign > 0 ? SW - 0.3 : -0.3);
-    const yt = p.side === NEAR ? HALF - SERVICE + 1.0 : HALF + SERVICE - 1.0;
-    const slice = p.shot === 'slice';
-    b.kind = slice ? 'slice' : 'serve';
-    b.g = TUNE.gravity * (slice ? 1.0 : 1.3);
-    b.curve = slice ? boxSign * 2.0 : 0;
+    const boxSign = -this.serveXSign; // which side of the center line the target box is on
+    const aim = p.side === FAR ? this.ai.aimX : c.mx;
+    const zone = aim * boxSign > 0.3 ? 'wide' : aim * boxSign < -0.3 ? 'T' : 'body';
+    let xt = boxSign * (zone === 'wide' ? SW - 0.45 : zone === 'T' ? 0.45 : SW * 0.5);
+    let yt = HALF - SERVICE + (type === 'flat' ? 0.6 : 1.0);
+    if (type === 'flat') { xt += rand(-1, 1) * (0.25 + 0.4 * (1 - q)); yt += rand(-0.5, 0.4); }
+    if (p.side === FAR) yt = L - yt;
+    const G = TUNE.gravity;
+    b.kind = type;
+    b.g = G * (type === 'top' ? 1.6 : type === 'flat' ? 1.25 : 1.0);
+    b.curve = type === 'slice' ? boxSign * 2.4 : 0;
     b.power = perfect ? 1 : q * 0.55;
-    b.trailMax = perfect ? 7 : slice ? 2 + Math.round(b.power * 4) : 0;
+    b.trailMax = 2 + Math.round(b.power * 6);
     b.spinActive = true;
     b.isServe = true;
     b.inPlay = true;
+    b.cord = false;
     b.lastHitter = p.side;
     b.trail = [];
     this.bounces = 0;
-    solveShot(b, xt, yt, lerp(TUNE.serveSpeedMin, TUNE.serveSpeedMax, q * q) * (slice ? 0.85 : 1));
+    const speed = lerp(TUNE.serveSpeedMin, TUNE.serveSpeedMax, q * q) * (type === 'flat' ? 1.08 : 0.85);
+    solveShot(b, xt, yt, speed, type === 'flat' ? 0.1 : 0.25);
+    this.serveKmh = Math.round(Math.hypot(b.vx, b.vy, b.vz) * 3.6 * 1.6); // "game" km/h
+    this.serveKmhT = 1.8;
     this.phase = 'rally';
     p.setState('swing');
     p.swingKind = 'serve';
@@ -448,10 +502,20 @@ export class Game {
     if (p.side === NEAR) this.showServeHint = false;
   }
 
+  /** Serve clipped the net but landed in: replay it. */
+  let() {
+    this.ball.inPlay = false;
+    this.msg('LET', '#f8f8f8');
+    this.phase = 'dead';
+    this.deadT = 1.0;
+    this.next = () => this.startPoint();
+  }
+
   handleEvents() {
     const b = this.ball;
     for (const ev of this.events) {
       if (ev.type === 'net') { sfx.net(); continue; }
+      if (ev.type === 'cord') { sfx.cord(); continue; }
       sfx.bounce();
       for (let i = 0; i < 3; i++) this.spawn(px(ev.x, ev.y), py(ev.y), rand(-15, 15), rand(-10, -2), 0.25, '#a8c8f8', 10);
       if (this.phase !== 'rally') continue;
@@ -463,11 +527,12 @@ export class Game {
           const inBox = side === other && Math.abs(ev.x) <= SW + 0.05 && ev.x * -this.serveXSign >= -0.05 &&
             Math.abs(ev.y - HALF) <= SERVICE + 0.05;
           if (!inBox) { this.fault(); continue; }
+          if (b.cord) { this.let(); continue; }
         } else if (side === hitter) { this.pointTo(other, ''); continue; }
         else if (Math.abs(ev.x) > SW + 0.04 || ev.y < -0.04 || ev.y > L + 0.04) { this.pointTo(other, 'OUT!'); continue; }
         this.bounces = 1;
       } else {
-        this.pointTo(hitter, hitter === NEAR ? 'NICE!' : '');
+        this.pointTo(hitter, b.isServe ? 'ACE!' : hitter === NEAR ? 'WINNER!' : '');
       }
     }
   }
@@ -483,7 +548,12 @@ export class Game {
       if (p.state === 'serveReady') {
         a.serveT += dt;
         if (a.serveT > 1.0) { c.aPressed = true; a.serveT = 0; a.tossHitZ = SERVE_APEX - rand(0, 0.6); }
-      } else if (p.state === 'serveToss' && b.vz < 0 && b.z <= a.tossHitZ) c.aPressed = true;
+      } else if (p.state === 'serveToss' && p.serveWait <= 0 && b.vz < 0 && b.z <= a.tossHitZ) {
+        const r = Math.random();
+        c.aPressed = r < 0.75;
+        c.bPressed = r > 0.45;
+        a.aimX = [-1, 0, 1][Math.floor(Math.random() * 3)];
+      }
       return c;
     }
     if (this.phase === 'rally' && b.inPlay && b.lastHitter === NEAR) {
@@ -576,6 +646,7 @@ export class Game {
     this.parts = this.parts.filter((p) => p.life > 0);
     for (const m of this.msgs) m.t += dt;
     this.msgs = this.msgs.filter((m) => m.t < m.dur);
+    if (this.serveKmhT > 0) this.serveKmhT -= dt;
     if (this.shake > 0) this.shake--;
     if (this.flash > 0) this.flash--;
   }

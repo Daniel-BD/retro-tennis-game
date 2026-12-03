@@ -1,6 +1,6 @@
 # 06 — Shot angle by timing, spin curve, incoming spin
 
-Status: todo
+Status: done
 Depends on: 05
 
 ## Original
@@ -15,3 +15,9 @@ D-pad sets direction. A GameFAQs guide notes slice curves the ball inward and to
 ## Acceptance
 - Two shots with the same d-pad input land in noticeably different places depending on contact timing.
 - Slice and topspin bend in opposite directions.
+
+## Implemented
+- Timing = ball depth relative to the body at contact. Early pulls cross-court and late pushes down the line, by up to `timingAngle` (1.6 m), always kept inside the lines.
+- Curve: topspin bends toward the sideline (`topCurve`), slice toward the middle (`sliceCurve`), both scaled by charge. `solveShot` compensates, so the landing point still matches the aim.
+- Incoming spin: a low slice (contact < 0.6 m) costs 15 % speed. A heavy kicking topspin (power > 0.5, contact > 1.3 m) adds ±0.7 m of aim scatter.
+- Measured: the same input lands at x = -1.35 (early), 0.21 (on time) and 1.81 (late).

@@ -2,7 +2,7 @@ import { TUNE, HALF, DW, NEAR, Side, netHeightAt } from './config';
 
 export type ShotKind = 'top' | 'slice' | 'lob' | 'drop' | 'smash' | 'serve' | 'flat' | 'volley';
 export interface BallEvent {
-  type: 'bounce' | 'net';
+  type: 'bounce' | 'net' | 'cord';
   x: number;
   y: number;
 }
@@ -18,6 +18,7 @@ export class Ball {
   lastHitter: Side = NEAR;
   inPlay = false;
   isServe = false;
+  cord = false; // clipped the top of the net since the last hit
   held = false;
   visible = false;
   rolling = false;
@@ -46,12 +47,23 @@ export class Ball {
     this.z += this.vz * dt;
 
     // Net
-    if ((y0 - HALF) * (this.y - HALF) < 0 && this.z < netHeightAt(this.x) && Math.abs(this.x) < DW + 0.4) {
-      this.y = HALF + Math.sign(y0 - HALF) * 0.06;
-      this.vy = -this.vy * 0.12;
-      this.vx *= 0.3;
-      this.vz = Math.min(this.vz * 0.3, 1);
-      ev?.push({ type: 'net', x: this.x, y: this.y });
+    const nh = netHeightAt(this.x);
+    if ((y0 - HALF) * (this.y - HALF) < 0 && this.z < nh && Math.abs(this.x) < DW + 0.4) {
+      if (this.z > nh - 0.1) {
+        // Clipped the tape: dribbles over, slowed and popped up.
+        this.z = nh + 0.02;
+        this.vy *= 0.45;
+        this.vx *= 0.6;
+        this.vz = Math.abs(this.vz) * 0.3 + 1.2;
+        this.cord = true;
+        ev?.push({ type: 'cord', x: this.x, y: this.y });
+      } else {
+        this.y = HALF + Math.sign(y0 - HALF) * 0.06;
+        this.vy = -this.vy * 0.12;
+        this.vx *= 0.3;
+        this.vz = Math.min(this.vz * 0.3, 1);
+        ev?.push({ type: 'net', x: this.x, y: this.y });
+      }
     }
 
     // Bounce

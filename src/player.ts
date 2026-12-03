@@ -15,7 +15,11 @@ export class Player {
   sliding = false;
   bufA = 0; // input buffers (seconds left)
   bufB = 0;
-  firstT = 0; // seconds since the first shot button press (A+B "together" window)
+  firstT = 0;
+  lunge = false; // last hit was a stretch: draw a lunge
+  serveWait = 0; // seconds left before the serve goes off (A+B grace)
+  serveA = false;
+  serveB = false; // seconds since the first shot button press (A+B "together" window)
 
   constructor(public side: Side) {}
 

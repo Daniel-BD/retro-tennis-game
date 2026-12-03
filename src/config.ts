@@ -31,16 +31,21 @@ export const DEFAULT_TUNE = {
   readyMoveMul: 0.8, // speed multiplier with a shot readied but not charging
   readyChargeCap: 0.25, // most power a readied (single press) shot can build
   reach: 1.5, // racket reach in meters
+  stretchExtra: 0.45, // last-ditch lunge beyond reach: weak floater
+  sweetMin: 0.6, // sweet spot: sideways ball distance from the body (m)
+  sweetMax: 1.0,
+  timingAngle: 1.6, // meters of cross-court pull (early) / down-the-line push (late)
   gravity: 9.8,
   topSpeedMin: 15,
   topSpeedMax: 27,
   topGravMul: 1.75, // topspin dips harder
+  topCurve: 1.5, // topspin bends outward
   topBounceRest: 0.82,
   topBounceKeep: 1.0, // speed kept on bounce: topspin kicks
   sliceSpeedMin: 12,
   sliceSpeedMax: 19,
   sliceGravMul: 0.75, // slice floats
-  sliceCurve: 3,
+  sliceCurve: 3, // slice bends inward
   sliceBounceRest: 0.42, // slice stays low
   sliceBounceKeep: 0.62,
   flatSpeedMin: 21,

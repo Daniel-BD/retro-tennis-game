@@ -1,5 +1,5 @@
 import { Game, SHOT_COLORS, TRAIL_COLORS } from './game';
-import { VIEW, WORLD_H, L, HALF, SW, DW, SERVICE, NET_POST_H, NEAR, TUNE, netHeightAt, rand } from './config';
+import { VIEW, WORLD_H, L, HALF, SW, DW, SERVICE, SERVE_APEX, NET_POST_H, NEAR, TUNE, netHeightAt, rand } from './config';
 import { CX, PXM, TOP_Y, ZPX, sAt, px, py, rowToY, yToRow } from './projection';
 import { BACK, FRONT, PALS, Pal, spriteCanvas } from './sprites';
 import { drawText, drawTextOutlined, textWidth } from './font';
@@ -195,6 +195,14 @@ function drawBall(g: CanvasRenderingContext2D, game: Game, cam: number) {
     g.fillRect(Math.round(px(t.x, t.y) + rand(-3, 3)), Math.round(py(t.y, t.z) + rand(-3, 3)) - cam, 1, 1);
   }
   const x = Math.round(px(b.x, b.y)), y = Math.round(py(b.y, b.z)) - cam;
+  if (game.near.state === 'serveToss' && Math.abs(b.z - SERVE_APEX) < 0.168) {
+    // serve timing cue: the ball glints at the perfect height
+    g.fillStyle = '#f8f8f8';
+    g.fillRect(x - 3, y, 1, 1);
+    g.fillRect(x + 3, y, 1, 1);
+    g.fillRect(x, y - 3, 1, 1);
+    g.fillRect(x, y + 3, 1, 1);
+  }
   g.fillStyle = P.ball;
   g.fillRect(x - 1, y - 1, 3, 3);
   g.fillStyle = P.ballLo;
@@ -284,14 +292,16 @@ function drawPlayer(g: CanvasRenderingContext2D, p: Player, cam: number, game: G
   const bob = running && (f === 1 || f === 3) ? -1 : 0;
   const left = fx - 6;
   const top = fy - legH - spr.length + bob;
-  const spread = p.sliding || crouch ? 1 : 0;
+  const lunging = p.lunge && p.state === 'swing';
+  const spread = lunging ? 2 : p.sliding || crouch ? 1 : 0;
   const legTop = top + spr.length;
   drawLeg(g, left + 3 - spread, legTop, fy, f === 1 ? 1 : 0, -1, pal);
   drawLeg(g, left + 7 + spread, legTop, fy, f === 3 ? 1 : 0, 1, pal);
   g.drawImage(spriteCanvas(spr, pal), left, top);
 
   const pose = racketPose(p, game);
-  drawRacket(g, left + pose.hx, top + pose.hy, pose.a);
+  const reachOut = lunging ? (pose.hx > 5 ? 2 : -2) : 0;
+  drawRacket(g, left + pose.hx + reachOut, top + pose.hy + (lunging ? 1 : 0), pose.a);
 }
 
 function drawLeg(g: CanvasRenderingContext2D, x: number, legTop: number, footY: number, lift: number, outer: number, pal: Pal) {
@@ -336,11 +346,15 @@ function drawHud(g: CanvasRenderingContext2D, game: Game) {
   const pl = pointLabel(game.pts[NEAR], game.pts[0]);
   drawTextOutlined(g, pl, Math.round((VIEW - textWidth(pl)) / 2), 3, '#f8f8f8', ink);
   if (game.faults === 1 && game.phase !== 'dead') drawTextOutlined(g, '2ND', 72, 11, '#f86060', ink);
+  if (game.serveKmhT > 0) {
+    const t = `${game.serveKmh} KM/H`;
+    drawTextOutlined(g, t, VIEW - 3 - textWidth(t), 11, '#c8e8f8', ink);
+  }
 
   const near = game.near;
   if (game.showServeHint && game.server === NEAR && (near.state === 'serveReady' || near.state === 'serveToss') &&
     Math.floor(game.time * 3) % 3 !== 0) {
-    const t = near.state === 'serveReady' ? 'X OR Z: TOSS' : 'AGAIN AT THE TOP!';
+    const t = near.state === 'serveReady' ? 'X OR Z: TOSS' : 'A/B/A+B AT THE TOP!';
     drawTextOutlined(g, t, Math.round((VIEW - textWidth(t)) / 2), 112, '#f8f8f8', ink);
   }
 
@@ -356,6 +370,13 @@ function drawHud(g: CanvasRenderingContext2D, game: Game) {
 
 function drawDebug(g: CanvasRenderingContext2D, game: Game, cam: number) {
   for (const p of game.players) {
+    // sweet spot on both sides of the body, at the ideal contact depth
+    g.fillStyle = 'rgba(80,255,80,0.8)';
+    const sy = Math.round(py(p.y + 0.12 * p.front)) - cam;
+    for (const s of [-1, 1]) {
+      const a = Math.round(px(p.x + s * TUNE.sweetMin, p.y)), c = Math.round(px(p.x + s * TUNE.sweetMax, p.y));
+      g.fillRect(Math.min(a, c), sy, Math.abs(c - a) + 1, 1);
+    }
     g.fillStyle = 'rgba(255,80,80,0.5)';
     for (const rel of [-0.55, 0.8]) {
       const y = p.y + rel * p.front;
