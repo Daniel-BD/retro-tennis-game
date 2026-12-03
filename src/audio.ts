@@ -56,9 +56,9 @@ function tone(f0: number, f1: number, dur: number, type: OscillatorType = 'squar
   o.stop(t + dur + 0.02);
 }
 
-function noise(dur: number, vol: number, freq = 1200) {
+function noise(dur: number, vol: number, freq = 1200, delay = 0) {
   if (!ac || !master || !noiseBuf) return;
-  const t = ac.currentTime;
+  const t = ac.currentTime + delay;
   const s = ac.createBufferSource();
   s.buffer = noiseBuf;
   const f = ac.createBiquadFilter();
@@ -72,11 +72,93 @@ function noise(dur: number, vol: number, freq = 1200) {
   s.stop(t + dur + 0.02);
 }
 
+/** A crowd: a swell of filtered noise plus scattered claps (cheer) or a falling murmur (groan). */
+function crowd(cheer: boolean, size: number) {
+  if (!ac || !noiseBuf || !sfxBus) return;
+  const t = ac.currentTime;
+  const dur = cheer ? 0.9 + size * 0.8 : 0.9;
+  const s = ac.createBufferSource();
+  s.buffer = noiseBuf;
+  s.loop = true;
+  const f = ac.createBiquadFilter();
+  f.type = cheer ? 'bandpass' : 'lowpass';
+  f.Q.value = cheer ? 0.8 : 1;
+  f.frequency.setValueAtTime(cheer ? 900 : 700, t);
+  f.frequency.exponentialRampToValueAtTime(cheer ? 1400 : 220, t + dur);
+  const g = ac.createGain();
+  const vol = (cheer ? 0.25 : 0.3) * (0.6 + size * 0.4);
+  g.gain.setValueAtTime(0.001, t);
+  g.gain.exponentialRampToValueAtTime(vol, t + 0.15);
+  g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  s.connect(f).connect(g).connect(sfxBus);
+  s.start(t);
+  s.stop(t + dur + 0.05);
+  if (cheer) for (let i = 0; i < 6 + size * 10; i++) noise(0.025, 0.25, 2200 + Math.random() * 1500, Math.random() * dur * 0.8);
+}
+
+/** Formants (F1, F2) of the vowels the umpire needs. */
+const VOWELS: Record<string, [number, number]> = { a: [730, 1090], o: [570, 840], u: [300, 870], e: [530, 1840], i: [390, 1990], au: [650, 1000] };
+
+/** A crude synthesized voice: a buzzy source through two formant filters, one syllable at a time. */
+function voice(parts: { v: string; dur: number; pitch: number; fric?: number; stop?: boolean }[]) {
+  if (!ac || !sfxBus) return;
+  let t = ac.currentTime;
+  for (const p of parts) {
+    if (p.fric) { noise(p.fric, 0.35, 4500, t - ac.currentTime); t += p.fric * 0.8; }
+    const o = ac.createOscillator();
+    o.type = 'sawtooth';
+    o.frequency.setValueAtTime(p.pitch, t);
+    o.frequency.linearRampToValueAtTime(p.pitch * 0.8, t + p.dur);
+    const g = ac.createGain();
+    g.gain.setValueAtTime(0.001, t);
+    g.gain.exponentialRampToValueAtTime(0.5, t + 0.03);
+    g.gain.setValueAtTime(0.5, t + p.dur - 0.05);
+    g.gain.exponentialRampToValueAtTime(0.001, t + p.dur);
+    const [f1, f2] = VOWELS[p.v];
+    for (const [fq, amp] of [[f1, 1], [f2, 0.6]] as const) {
+      const bp = ac.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.value = fq;
+      bp.Q.value = 9;
+      const a = ac.createGain();
+      a.gain.value = amp * 2.2;
+      o.connect(bp).connect(a).connect(g);
+    }
+    g.connect(sfxBus);
+    o.start(t);
+    o.stop(t + p.dur + 0.02);
+    if (p.stop) noise(0.03, 0.3, 2500, t + p.dur - ac.currentTime);
+    t += p.dur;
+  }
+}
+
+export type Call = 'out' | 'fault' | 'let' | 'game' | 'deuce';
+const CALLS: Record<Call, Parameters<typeof voice>[0]> = {
+  out: [{ v: 'au', dur: 0.12, pitch: 150 }, { v: 'u', dur: 0.14, pitch: 125, stop: true }],
+  fault: [{ v: 'o', dur: 0.22, pitch: 140, fric: 0.07, stop: true }],
+  let: [{ v: 'e', dur: 0.18, pitch: 145, stop: true }],
+  game: [{ v: 'e', dur: 0.12, pitch: 150 }, { v: 'i', dur: 0.14, pitch: 125 }],
+  deuce: [{ v: 'u', dur: 0.24, pitch: 140, fric: 0.04 }],
+};
+
 export const sfx = {
   hit(p: number) {
     tone(420 + p * 520, 200, 0.07 + p * 0.07, 'square', 0.45);
     noise(0.05, 0.5, 2500);
   },
+  /** Each shot type has its own sound, scaled by power 0..1. */
+  shot(kind: string, p: number) {
+    switch (kind) {
+      case 'slice': tone(360 + p * 260, 150, 0.09 + p * 0.05, 'square', 0.4); noise(0.07, 0.45, 1400); break;
+      case 'flat': tone(700 + p * 600, 260, 0.05 + p * 0.06, 'square', 0.5); noise(0.04, 0.7, 4000); break;
+      case 'lob': tone(520, 760, 0.1, 'triangle', 0.5); noise(0.03, 0.3, 2000); break;
+      case 'drop': tone(300, 200, 0.06, 'triangle', 0.55); noise(0.03, 0.25, 1200); break;
+      default: sfx.hit(p);
+    }
+  },
+  cheer(size = 0.5) { crowd(true, size); },
+  groan() { crowd(false, 0.5); },
+  call(c: Call) { voice(CALLS[c]); },
   smash() {
     tone(1100, 110, 0.28, 'sawtooth', 0.45);
     noise(0.22, 0.8, 900);

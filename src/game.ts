@@ -183,6 +183,10 @@ export class Game {
     const r = this.score.point(w);
     if (text) this.msg(text, text === 'OUT!' ? '#f86060' : '#f8f8f8');
     sfx.point(this.teamHuman(w));
+    // Umpire and crowd: calls on errors, applause for winners and long rallies, a groan when one is thrown away.
+    if (text === 'OUT!') sfx.call('out');
+    if (reason === 'winner' || reason === 'ace' || this.rally >= 8) sfx.cheer(Math.min(1, 0.3 + this.rally / 16 + (reason === 'ace' ? 0.3 : 0)));
+    else if (this.rally >= 5) sfx.groan();
     this.next = () => this.startPoint();
     this.deadT = 1.5;
     if (r.match !== null) {
@@ -196,8 +200,9 @@ export class Game {
       this.deadT = 2.4;
     } else if (r.game !== null) {
       this.msg(wasTb ? 'TIE-BREAK WON' : 'GAME', '#f8d048');
+      sfx.call('game');
       this.deadT = 2.2;
-    }
+    } else if (this.score.label(0) === 'DEUCE') sfx.call('deuce');
     if (this.score.tiebreak && !wasTb) this.msg('TIE-BREAK', '#58b8f8', 1.6);
   }
 
@@ -210,6 +215,7 @@ export class Game {
     }
     this.msg('FAULT', '#f86060');
     sfx.fault();
+    sfx.call('fault');
     this.phase = 'dead';
     this.deadT = 1.0;
     this.next = () => this.startPoint();
@@ -581,7 +587,7 @@ export class Game {
     } else if (kind === 'volley' || dropVolley) {
       this.hitstop = Math.min(this.hitstop, 2);
       sfx.volley();
-    } else sfx.hit(pw);
+    } else sfx.shot(kind, pw);
     if (sweet && p.side === NEAR) this.msg('NICE!', '#f8d048', 0.7);
     const sx = px(b.x, b.y), sy = py(b.y, b.z);
     const n = 4 + Math.round(pw * 10) + (sweet ? 8 : 0);
@@ -659,6 +665,7 @@ export class Game {
   let() {
     this.ball.inPlay = false;
     this.msg('LET', '#f8f8f8');
+    sfx.call('let');
     this.phase = 'dead';
     this.deadT = 1.0;
     this.next = () => this.startPoint();

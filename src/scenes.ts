@@ -12,6 +12,7 @@ import { Scene, Menu, Item, center, panel, backdrop, cycle, UI, INK } from './ui
 import { drawText, drawTextOutlined, textWidth } from './font';
 import { InputFrame, input, keyName, Binding, Action, SOLO_KEYS, P1_KEYS, P2_KEYS } from './input';
 import { sfx } from './audio';
+import { music } from './music';
 import { ROSTER, charById } from './characters';
 import { CharSelectScene, isUnlocked } from './charselect';
 
@@ -27,6 +28,7 @@ export const GAME_NAME = 'PIXEL ACE';
 
 export class TitleScene implements Scene {
   t = 0;
+  music = 'title';
   update(dt: number, inp: InputFrame) {
     this.t += dt;
     if (inp.nav.a || inp.nav.start) {
@@ -164,6 +166,7 @@ export class ExhibitionScene implements Scene {
 
 export class MatchScene implements Scene {
   game: Game;
+  music = 'match';
   /**
    * @param onOver called when the match ends instead of showing the default results screen
    * @param setup optional hook to configure the new Game (training, mini-games)
@@ -190,6 +193,7 @@ export class MatchScene implements Scene {
     const g = this.game;
     g.debug = app.debug;
     g.update(dt, inp.p[0], inp.p[1]);
+    music.duck(g.phase === 'rally');
     if (g.phase === 'over' && g.deadT <= 0) {
       if (this.onOver) this.onOver(g);
       else app.stack.replace(new ResultsScene(g, this.opts));
@@ -236,7 +240,10 @@ export class PauseScene implements Scene {
 export class ResultsScene implements Scene {
   t = 0;
   menu: Menu;
+  music: string;
   constructor(public game: Game, opts: Partial<MatchOptions>, items?: Item[]) {
+    const w = game.score.winner ?? NEAR;
+    this.music = game.teamHuman(w) ? 'victory' : 'defeat';
     this.menu = new Menu(items ?? [
       { label: 'REMATCH', a: () => app.stack.replace(new MatchScene(opts)) },
       { label: 'MENU', a: () => app.stack.pop() },
