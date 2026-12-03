@@ -1,4 +1,4 @@
-import { TUNE, HALF, DW, NEAR, Side, netHeightAt } from './config';
+import { TUNE, HALF, DW, NEAR, Side, netHeightAt, random } from './config';
 import type { Surface } from './courts';
 
 const NEUTRAL_SURFACE: Surface = { speed: 1, bounce: 1, slide: 1, marks: false };
@@ -97,7 +97,7 @@ export class Ball {
         // Spin stat exaggerates the difference from a neutral bounce.
         rest = 0.72 + (rest - 0.72) * this.spinMul;
         keep = 0.86 + (keep - 0.86) * this.spinMul;
-        if (this.tricky) this.vx += (Math.random() - 0.5) * 3;
+        if (this.tricky) this.vx += (random() - 0.5) * 3;
       }
       this.vz = -this.vz * rest * this.surf.bounce;
       this.vx *= keep * this.surf.speed;

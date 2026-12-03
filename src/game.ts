@@ -1,5 +1,5 @@
 import {
-  TUNE, L, HALF, SW, DW, SERVICE, SERVE_APEX, NEAR, FAR, Side, VIEW, WORLD_H, clamp, lerp, rand,
+  TUNE, L, HALF, SW, DW, SERVICE, SERVE_APEX, NEAR, FAR, Side, VIEW, WORLD_H, clamp, lerp, rand, random,
 } from './config';
 import { Ball, BallEvent, ShotKind, solveShot, solveApex } from './ball';
 import { Player, Shot, PState } from './player';
@@ -746,7 +746,7 @@ export class Game {
     const sx = px(b.x, b.y), sy = py(b.y, b.z);
     const n = 4 + Math.round(pw * 10) + (sweet ? 8 : 0);
     for (let i = 0; i < n; i++) {
-      const a = Math.random() * Math.PI * 2, v = rand(20, 50 + pw * 50);
+      const a = random() * Math.PI * 2, v = rand(20, 50 + pw * 50);
       this.spawn(sx, sy, Math.cos(a) * v, Math.sin(a) * v, rand(0.15, 0.35), sweet && i % 3 === 0 ? '#ffffff' : SHOT_COLORS[kind], 0);
     }
 

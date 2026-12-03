@@ -1,6 +1,6 @@
 // Computer opponent. It plays through a virtual controller (the same Ctrl a human produces),
 // so it obeys the same movement, timing and shot rules.
-import { TUNE, HALF, L, SERVE_APEX, NEAR, Side, clamp, rand } from './config';
+import { TUNE, HALF, L, SERVE_APEX, NEAR, Side, clamp, rand, random } from './config';
 import { Ctrl, emptyCtrl } from './ctrl';
 import type { Game } from './game';
 import type { Player } from './player';
@@ -32,7 +32,7 @@ export interface Plan { x: number; y: number; z: number; t: number; kind: PlanKi
 type Choice = 'top' | 'slice' | 'flat' | 'smash' | 'lob' | 'drop';
 interface Press { at: number; a: boolean; b: boolean; needPos: boolean }
 
-const gauss = () => (Math.random() + Math.random() + Math.random() - 1.5) / 0.5;
+const gauss = () => (random() + random() + random() - 1.5) / 0.5;
 
 export class AI {
   plan: Plan | null = null;
@@ -81,7 +81,7 @@ export class AI {
       // Next to a human partner, call the ball once so they know to leave it.
       if (mine && this.called !== g.hitCount && g.teamHuman(this.side) && g.ball.lastHitter !== this.side) {
         this.called = g.hitCount;
-        if (Math.random() < 0.25) g.msg('MINE!', '#f8d048', 0.5);
+        if (random() < 0.25) g.msg('MINE!', '#f8d048', 0.5);
       }
     }
     if (!mine) {
@@ -203,17 +203,17 @@ export class AI {
     const oppDeep = opps.every((o) => Math.abs(o.y - HALF) > HALF - 0.8);
     const short = Math.abs(plan.y - HALF) < 9.5; // contact well inside the baseline: attackable
     const stretched = plan.slack < 0.05;
-    const away = Math.abs(opp.x) > 0.6 ? -Math.sign(opp.x) : Math.random() < 0.5 ? -1 : 1;
-    const r = Math.random();
+    const away = Math.abs(opp.x) > 0.6 ? -Math.sign(opp.x) : random() < 0.5 ? -1 : 1;
+    const r = random();
     let choice: Choice;
     let charge = false;
-    this.aimX = [-1, 0, 1][Math.floor(Math.random() * 3)];
-    this.push = [-1, 0, 0, 1][Math.floor(Math.random() * 4)];
+    this.aimX = [-1, 0, 1][Math.floor(random() * 3)];
+    this.push = [-1, 0, 0, 1][Math.floor(random() * 4)];
 
     if (plan.kind === 'smash') {
-      choice = Math.random() < L_.smash ? 'smash' : 'top';
+      choice = random() < L_.smash ? 'smash' : 'top';
       this.aimX = away;
-      this.push = Math.random() < 0.5 ? 1 : 0;
+      this.push = random() < 0.5 ? 1 : 0;
     } else if (plan.kind === 'volley') {
       choice = oppDeep && r < 0.2 + L_.aggression * 0.2 ? 'drop' : r < 0.6 ? 'top' : 'slice';
       this.aimX = away;
@@ -222,26 +222,26 @@ export class AI {
       this.push = 1;
     } else if (oppAtNet) {
       if (r < 0.3) { choice = 'lob'; this.push = 1; }
-      else { choice = Math.random() < L_.flatUse * 2 ? 'flat' : 'top'; this.aimX = away; charge = Math.random() < L_.chargeUse; }
+      else { choice = random() < L_.flatUse * 2 ? 'flat' : 'top'; this.aimX = away; charge = random() < L_.chargeUse; }
     } else if (short && oppDeep && r < L_.aggression * 0.3) {
       choice = 'drop';
       this.aimX = away;
     } else if (short && r < L_.aggression) {
-      choice = Math.random() < L_.flatUse * 2.5 ? 'flat' : 'top';
-      charge = Math.random() < L_.chargeUse + 0.2;
+      choice = random() < L_.flatUse * 2.5 ? 'flat' : 'top';
+      charge = random() < L_.chargeUse + 0.2;
       this.aimX = away;
-      this.push = Math.random() < 0.6 ? 1 : 0;
-      if (Math.random() < L_.netRush * 2) this.netMode = true;
+      this.push = random() < 0.6 ? 1 : 0;
+      if (random() < L_.netRush * 2) this.netMode = true;
     } else {
       choice = r < L_.flatUse ? 'flat' : r < 0.6 ? 'top' : 'slice';
-      charge = Math.random() < L_.chargeUse;
-      if (Math.random() < L_.aggression * 0.6) this.aimX = away;
-      if (short && Math.random() < L_.netRush * 1.5) this.netMode = true;
+      charge = random() < L_.chargeUse;
+      if (random() < L_.aggression * 0.6) this.aimX = away;
+      if (short && random() < L_.netRush * 1.5) this.netMode = true;
     }
     this.choice = choice;
 
     let lead = rand(0.45, 0.8);
-    if (Math.random() < L_.late) lead = rand(0.03, 0.14);
+    if (random() < L_.late) lead = rand(0.03, 0.14);
     lead = Math.min(lead, Math.max(0.03, plan.t - 0.02));
     const q = (at: number, a: boolean, b: boolean, needPos = false) => this.queue.push({ at, a, b, needPos });
     switch (choice) {
@@ -273,9 +273,9 @@ export class AI {
         this.serveT = 0;
         c.aPressed = true;
         const second = g.faults === 1;
-        const r = Math.random();
+        const r = random();
         this.serveType = second ? (r < 0.6 ? 'top' : 'slice') : r < 0.35 ? 'flat' : r < 0.7 ? 'top' : 'slice';
-        this.aimX = [-1, 0, 1][Math.floor(Math.random() * 3)];
+        this.aimX = [-1, 0, 1][Math.floor(random() * 3)];
         this.hitZ = Math.max(1.6, SERVE_APEX - Math.abs(gauss()) * this.level.serveErr * (second ? 0.6 : 1));
         this.tossed = true;
       }

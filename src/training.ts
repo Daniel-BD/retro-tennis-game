@@ -1,5 +1,5 @@
 // Training mode: a ball machine on the far side feeds shots; hit the target zones.
-import { HALF, SW, L, FAR, NEAR } from './config';
+import { HALF, SW, L, FAR, NEAR, random } from './config';
 import { emptyCtrl } from './ctrl';
 import type { Game } from './game';
 import type { BallEvent } from './ball';
@@ -58,9 +58,9 @@ export class Training {
   /** The next ball: shot kind and the machine's aim (far side: +my = deeper, -my = shorter). */
   protected nextFeed(): { kind: ShotKind; mx: number; my: number } {
     let name = FEEDS[this.feed] as string;
-    if (name === 'MIX') name = FEEDS[Math.floor(Math.random() * (FEEDS.length - 1))];
+    if (name === 'MIX') name = FEEDS[Math.floor(random() * (FEEDS.length - 1))];
     const kind: ShotKind = name === 'SLICE' ? 'slice' : name === 'FLAT' ? 'flat' : name === 'LOB' ? 'lob' : 'top';
-    const mx = name === 'WIDE' ? (Math.random() < 0.5 ? -1 : 1) : [-1, 0, 0, 1][Math.floor(Math.random() * 4)] * 0.5;
+    const mx = name === 'WIDE' ? (random() < 0.5 ? -1 : 1) : [-1, 0, 0, 1][Math.floor(random() * 4)] * 0.5;
     return { kind, mx, my: name === 'SHORT' ? -1 : 0 };
   }
 

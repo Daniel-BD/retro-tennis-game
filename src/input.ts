@@ -41,7 +41,7 @@ const NO_DEFAULT = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 
 
 if (typeof window !== 'undefined') {
   window.addEventListener('keydown', (e) => {
-    if ((e.target as HTMLElement)?.tagName === 'INPUT') return;
+    if (['INPUT', 'TEXTAREA'].includes((e.target as HTMLElement)?.tagName)) return;
     if (NO_DEFAULT.includes(e.code)) e.preventDefault();
     if (input.capture) {
       const cb = input.capture;

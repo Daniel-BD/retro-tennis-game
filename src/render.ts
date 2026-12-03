@@ -1,5 +1,7 @@
 import { Game, SHOT_COLORS, TRAIL_COLORS } from './game';
-import { VIEW, WORLD_H, L, HALF, SW, DW, SERVICE, SERVE_APEX, NET_POST_H, NEAR, TUNE, netHeightAt, rand } from './config';
+import { VIEW, WORLD_H, L, HALF, SW, DW, SERVICE, SERVE_APEX, NET_POST_H, NEAR, TUNE, netHeightAt } from './config';
+/** Cosmetic randomness only: never touch the simulation's generator from rendering. */
+const rand = (a: number, b: number) => a + Math.random() * (b - a);
 import { CX, PXM, TOP_Y, ZPX, sAt, px, py, rowToY, yToRow } from './projection';
 import { SHEET, frameCanvas } from './spritesheet';
 import { drawText, drawTextOutlined, textWidth } from './font';

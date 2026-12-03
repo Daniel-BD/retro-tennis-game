@@ -91,7 +91,27 @@ export function resetTune() {
 
 export const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 export const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
-export const rand = (a: number, b: number) => a + Math.random() * (b - a);
+/** Simulation randomness. Normally Math.random; online play (ticket 29) swaps in a seeded generator so
+ *  both peers roll the same numbers. Rendering and audio keep using Math.random so they never consume it. */
+export const rng = { next: (): number => Math.random(), state: 0, seeded: false };
+export function seedRng(seed: number) {
+  rng.state = seed >>> 0;
+  rng.seeded = true;
+  rng.next = () => {
+    // mulberry32
+    rng.state = (rng.state + 0x6d2b79f5) >>> 0;
+    let t = rng.state;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+export function unseedRng() {
+  rng.seeded = false;
+  rng.next = () => Math.random();
+}
+export const random = () => rng.next();
+export const rand = (a: number, b: number) => a + rng.next() * (b - a);
 
 export function netHeightAt(x: number) {
   const t = Math.min(1, Math.abs(x) / DW);
