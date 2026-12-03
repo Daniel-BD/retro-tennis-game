@@ -1,0 +1,843 @@
+{
+ "frameW": 16,
+ "frameH": 24,
+ "anchor": {
+  "x": 8,
+  "y": 23
+ },
+ "keys": {
+  "k": "#101010",
+  "c": "#ff0000",
+  "h": "#00ff00",
+  "s": "#ffcc99",
+  "w": "#ffffff",
+  "d": "#0000ff",
+  "p": "#ff00ff",
+  "e": "#ffff00",
+  "l": "#cc9966"
+ },
+ "anims": {
+  "idle": {
+   "frames": [
+    "idle"
+   ],
+   "fps": 1
+  },
+  "run": {
+   "frames": [
+    "run0",
+    "run1",
+    "run2",
+    "run3"
+   ],
+   "fps": 0
+  },
+  "slide": {
+   "frames": [
+    "slide"
+   ],
+   "fps": 1
+  },
+  "charge": {
+   "frames": [
+    "crouch"
+   ],
+   "fps": 1
+  },
+  "lunge": {
+   "frames": [
+    "lunge"
+   ],
+   "fps": 1
+  },
+  "smash": {
+   "frames": [
+    "jump"
+   ],
+   "fps": 1
+  },
+  "victory": {
+   "frames": [
+    "victory0",
+    "victory1"
+   ],
+   "fps": 4
+  },
+  "defeat": {
+   "frames": [
+    "defeat"
+   ],
+   "fps": 1
+  }
+ },
+ "frames": {
+  "back/cap/idle": {
+   "x": 0,
+   "y": 0,
+   "bodyX": 2,
+   "bodyY": 5,
+   "hand": 9,
+   "shoulder": 7
+  },
+  "back/cap/run0": {
+   "x": 16,
+   "y": 0,
+   "bodyX": 2,
+   "bodyY": 5,
+   "hand": 9,
+   "shoulder": 7
+  },
+  "back/cap/run1": {
+   "x": 32,
+   "y": 0,
+   "bodyX": 2,
+   "bodyY": 4,
+   "hand": 9,
+   "shoulder": 7
+  },
+  "back/cap/run2": {
+   "x": 48,
+   "y": 0,
+   "bodyX": 2,
+   "bodyY": 5,
+   "hand": 9,
+   "shoulder": 7
+  },
+  "back/cap/run3": {
+   "x": 64,
+   "y": 0,
+   "bodyX": 2,
+   "bodyY": 4,
+   "hand": 9,
+   "shoulder": 7
+  },
+  "back/cap/slide": {
+   "x": 80,
+   "y": 0,
+   "bodyX": 2,
+   "bodyY": 5,
+   "hand": 9,
+   "shoulder": 7
+  },
+  "back/cap/crouch": {
+   "x": 96,
+   "y": 0,
+   "bodyX": 2,
+   "bodyY": 6,
+   "hand": 9,
+   "shoulder": 7
+  },
+  "back/cap/lunge": {
+   "x": 112,
+   "y": 0,
+   "bodyX": 2,
+   "bodyY": 6,
+   "hand": 9,
+   "shoulder": 7
+  },
+  "back/cap/jump": {
+   "x": 128,
+   "y": 0,
+   "bodyX": 2,
+   "bodyY": 3,
+   "hand": 9,
+   "shoulder": 7
+  },
+  "back/cap/victory0": {
+   "x": 144,
+   "y": 0,
+   "bodyX": 2,
+   "bodyY": 5,
+   "hand": 9,
+   "shoulder": 7
+  },
+  "back/cap/victory1": {
+   "x": 160,
+   "y": 0,
+   "bodyX": 2,
+   "bodyY": 3,
+   "hand": 9,
+   "shoulder": 7
+  },
+  "back/cap/defeat": {
+   "x": 176,
+   "y": 0,
+   "bodyX": 2,
+   "bodyY": 6,
+   "hand": 9,
+   "shoulder": 7
+  },
+  "back/spiky/idle": {
+   "x": 0,
+   "y": 24,
+   "bodyX": 2,
+   "bodyY": 5,
+   "hand": 9,
+   "shoulder": 7
+  },
+  "back/spiky/run0": {
+   "x": 16,
+   "y": 24,
+   "bodyX": 2,
+   "bodyY": 5,
+   "hand": 9,
+   "shoulder": 7
+  },
+  "back/spiky/run1": {
+   "x": 32,
+   "y": 24,
+   "bodyX": 2,
+   "bodyY": 4,
+   "hand": 9,
+   "shoulder": 7
+  },
+  "back/spiky/run2": {
+   "x": 48,
+   "y": 24,
+   "bodyX": 2,
+   "bodyY": 5,
+   "hand": 9,
+   "shoulder": 7
+  },
+  "back/spiky/run3": {
+   "x": 64,
+   "y": 24,
+   "bodyX": 2,
+   "bodyY": 4,
+   "hand": 9,
+   "shoulder": 7
+  },
+  "back/spiky/slide": {
+   "x": 80,
+   "y": 24,
+   "bodyX": 2,
+   "bodyY": 5,
+   "hand": 9,
+   "shoulder": 7
+  },
+  "back/spiky/crouch": {
+   "x": 96,
+   "y": 24,
+   "bodyX": 2,
+   "bodyY": 6,
+   "hand": 9,
+   "shoulder": 7
+  },
+  "back/spiky/lunge": {
+   "x": 112,
+   "y": 24,
+   "bodyX": 2,
+   "bodyY": 6,
+   "hand": 9,
+   "shoulder": 7
+  },
+  "back/spiky/jump": {
+   "x": 128,
+   "y": 24,
+   "bodyX": 2,
+   "bodyY": 3,
+   "hand": 9,
+   "shoulder": 7
+  },
+  "back/spiky/victory0": {
+   "x": 144,
+   "y": 24,
+   "bodyX": 2,
+   "bodyY": 5,
+   "hand": 9,
+   "shoulder": 7
+  },
+  "back/spiky/victory1": {
+   "x": 160,
+   "y": 24,
+   "bodyX": 2,
+   "bodyY": 3,
+   "hand": 9,
+   "shoulder": 7
+  },
+  "back/spiky/defeat": {
+   "x": 176,
+   "y": 24,
+   "bodyX": 2,
+   "bodyY": 6,
+   "hand": 9,
+   "shoulder": 7
+  },
+  "back/bun/idle": {
+   "x": 0,
+   "y": 48,
+   "bodyX": 2,
+   "bodyY": 5,
+   "hand": 9,
+   "shoulder": 7
+  },
+  "back/bun/run0": {
+   "x": 16,
+   "y": 48,
+   "bodyX": 2,
+   "bodyY": 5,
+   "hand": 9,
+   "shoulder": 7
+  },
+  "back/bun/run1": {
+   "x": 32,
+   "y": 48,
+   "bodyX": 2,
+   "bodyY": 4,
+   "hand": 9,
+   "shoulder": 7
+  },
+  "back/bun/run2": {
+   "x": 48,
+   "y": 48,
+   "bodyX": 2,
+   "bodyY": 5,
+   "hand": 9,
+   "shoulder": 7
+  },
+  "back/bun/run3": {
+   "x": 64,
+   "y": 48,
+   "bodyX": 2,
+   "bodyY": 4,
+   "hand": 9,
+   "shoulder": 7
+  },
+  "back/bun/slide": {
+   "x": 80,
+   "y": 48,
+   "bodyX": 2,
+   "bodyY": 5,
+   "hand": 9,
+   "shoulder": 7
+  },
+  "back/bun/crouch": {
+   "x": 96,
+   "y": 48,
+   "bodyX": 2,
+   "bodyY": 6,
+   "hand": 9,
+   "shoulder": 7
+  },
+  "back/bun/lunge": {
+   "x": 112,
+   "y": 48,
+   "bodyX": 2,
+   "bodyY": 6,
+   "hand": 9,
+   "shoulder": 7
+  },
+  "back/bun/jump": {
+   "x": 128,
+   "y": 48,
+   "bodyX": 2,
+   "bodyY": 3,
+   "hand": 9,
+   "shoulder": 7
+  },
+  "back/bun/victory0": {
+   "x": 144,
+   "y": 48,
+   "bodyX": 2,
+   "bodyY": 5,
+   "hand": 9,
+   "shoulder": 7
+  },
+  "back/bun/victory1": {
+   "x": 160,
+   "y": 48,
+   "bodyX": 2,
+   "bodyY": 3,
+   "hand": 9,
+   "shoulder": 7
+  },
+  "back/bun/defeat": {
+   "x": 176,
+   "y": 48,
+   "bodyX": 2,
+   "bodyY": 6,
+   "hand": 9,
+   "shoulder": 7
+  },
+  "back/band/idle": {
+   "x": 0,
+   "y": 72,
+   "bodyX": 2,
+   "bodyY": 5,
+   "hand": 9,
+   "shoulder": 7
+  },
+  "back/band/run0": {
+   "x": 16,
+   "y": 72,
+   "bodyX": 2,
+   "bodyY": 5,
+   "hand": 9,
+   "shoulder": 7
+  },
+  "back/band/run1": {
+   "x": 32,
+   "y": 72,
+   "bodyX": 2,
+   "bodyY": 4,
+   "hand": 9,
+   "shoulder": 7
+  },
+  "back/band/run2": {
+   "x": 48,
+   "y": 72,
+   "bodyX": 2,
+   "bodyY": 5,
+   "hand": 9,
+   "shoulder": 7
+  },
+  "back/band/run3": {
+   "x": 64,
+   "y": 72,
+   "bodyX": 2,
+   "bodyY": 4,
+   "hand": 9,
+   "shoulder": 7
+  },
+  "back/band/slide": {
+   "x": 80,
+   "y": 72,
+   "bodyX": 2,
+   "bodyY": 5,
+   "hand": 9,
+   "shoulder": 7
+  },
+  "back/band/crouch": {
+   "x": 96,
+   "y": 72,
+   "bodyX": 2,
+   "bodyY": 6,
+   "hand": 9,
+   "shoulder": 7
+  },
+  "back/band/lunge": {
+   "x": 112,
+   "y": 72,
+   "bodyX": 2,
+   "bodyY": 6,
+   "hand": 9,
+   "shoulder": 7
+  },
+  "back/band/jump": {
+   "x": 128,
+   "y": 72,
+   "bodyX": 2,
+   "bodyY": 3,
+   "hand": 9,
+   "shoulder": 7
+  },
+  "back/band/victory0": {
+   "x": 144,
+   "y": 72,
+   "bodyX": 2,
+   "bodyY": 5,
+   "hand": 9,
+   "shoulder": 7
+  },
+  "back/band/victory1": {
+   "x": 160,
+   "y": 72,
+   "bodyX": 2,
+   "bodyY": 3,
+   "hand": 9,
+   "shoulder": 7
+  },
+  "back/band/defeat": {
+   "x": 176,
+   "y": 72,
+   "bodyX": 2,
+   "bodyY": 6,
+   "hand": 9,
+   "shoulder": 7
+  },
+  "front/cap/idle": {
+   "x": 0,
+   "y": 96,
+   "bodyX": 2,
+   "bodyY": 4,
+   "hand": 10,
+   "shoulder": 8
+  },
+  "front/cap/run0": {
+   "x": 16,
+   "y": 96,
+   "bodyX": 2,
+   "bodyY": 4,
+   "hand": 10,
+   "shoulder": 8
+  },
+  "front/cap/run1": {
+   "x": 32,
+   "y": 96,
+   "bodyX": 2,
+   "bodyY": 3,
+   "hand": 10,
+   "shoulder": 8
+  },
+  "front/cap/run2": {
+   "x": 48,
+   "y": 96,
+   "bodyX": 2,
+   "bodyY": 4,
+   "hand": 10,
+   "shoulder": 8
+  },
+  "front/cap/run3": {
+   "x": 64,
+   "y": 96,
+   "bodyX": 2,
+   "bodyY": 3,
+   "hand": 10,
+   "shoulder": 8
+  },
+  "front/cap/slide": {
+   "x": 80,
+   "y": 96,
+   "bodyX": 2,
+   "bodyY": 4,
+   "hand": 10,
+   "shoulder": 8
+  },
+  "front/cap/crouch": {
+   "x": 96,
+   "y": 96,
+   "bodyX": 2,
+   "bodyY": 5,
+   "hand": 10,
+   "shoulder": 8
+  },
+  "front/cap/lunge": {
+   "x": 112,
+   "y": 96,
+   "bodyX": 2,
+   "bodyY": 5,
+   "hand": 10,
+   "shoulder": 8
+  },
+  "front/cap/jump": {
+   "x": 128,
+   "y": 96,
+   "bodyX": 2,
+   "bodyY": 2,
+   "hand": 10,
+   "shoulder": 8
+  },
+  "front/cap/victory0": {
+   "x": 144,
+   "y": 96,
+   "bodyX": 2,
+   "bodyY": 4,
+   "hand": 10,
+   "shoulder": 8
+  },
+  "front/cap/victory1": {
+   "x": 160,
+   "y": 96,
+   "bodyX": 2,
+   "bodyY": 2,
+   "hand": 10,
+   "shoulder": 8
+  },
+  "front/cap/defeat": {
+   "x": 176,
+   "y": 96,
+   "bodyX": 2,
+   "bodyY": 5,
+   "hand": 10,
+   "shoulder": 8
+  },
+  "front/spiky/idle": {
+   "x": 0,
+   "y": 120,
+   "bodyX": 2,
+   "bodyY": 4,
+   "hand": 10,
+   "shoulder": 8
+  },
+  "front/spiky/run0": {
+   "x": 16,
+   "y": 120,
+   "bodyX": 2,
+   "bodyY": 4,
+   "hand": 10,
+   "shoulder": 8
+  },
+  "front/spiky/run1": {
+   "x": 32,
+   "y": 120,
+   "bodyX": 2,
+   "bodyY": 3,
+   "hand": 10,
+   "shoulder": 8
+  },
+  "front/spiky/run2": {
+   "x": 48,
+   "y": 120,
+   "bodyX": 2,
+   "bodyY": 4,
+   "hand": 10,
+   "shoulder": 8
+  },
+  "front/spiky/run3": {
+   "x": 64,
+   "y": 120,
+   "bodyX": 2,
+   "bodyY": 3,
+   "hand": 10,
+   "shoulder": 8
+  },
+  "front/spiky/slide": {
+   "x": 80,
+   "y": 120,
+   "bodyX": 2,
+   "bodyY": 4,
+   "hand": 10,
+   "shoulder": 8
+  },
+  "front/spiky/crouch": {
+   "x": 96,
+   "y": 120,
+   "bodyX": 2,
+   "bodyY": 5,
+   "hand": 10,
+   "shoulder": 8
+  },
+  "front/spiky/lunge": {
+   "x": 112,
+   "y": 120,
+   "bodyX": 2,
+   "bodyY": 5,
+   "hand": 10,
+   "shoulder": 8
+  },
+  "front/spiky/jump": {
+   "x": 128,
+   "y": 120,
+   "bodyX": 2,
+   "bodyY": 2,
+   "hand": 10,
+   "shoulder": 8
+  },
+  "front/spiky/victory0": {
+   "x": 144,
+   "y": 120,
+   "bodyX": 2,
+   "bodyY": 4,
+   "hand": 10,
+   "shoulder": 8
+  },
+  "front/spiky/victory1": {
+   "x": 160,
+   "y": 120,
+   "bodyX": 2,
+   "bodyY": 2,
+   "hand": 10,
+   "shoulder": 8
+  },
+  "front/spiky/defeat": {
+   "x": 176,
+   "y": 120,
+   "bodyX": 2,
+   "bodyY": 5,
+   "hand": 10,
+   "shoulder": 8
+  },
+  "front/bun/idle": {
+   "x": 0,
+   "y": 144,
+   "bodyX": 2,
+   "bodyY": 4,
+   "hand": 10,
+   "shoulder": 8
+  },
+  "front/bun/run0": {
+   "x": 16,
+   "y": 144,
+   "bodyX": 2,
+   "bodyY": 4,
+   "hand": 10,
+   "shoulder": 8
+  },
+  "front/bun/run1": {
+   "x": 32,
+   "y": 144,
+   "bodyX": 2,
+   "bodyY": 3,
+   "hand": 10,
+   "shoulder": 8
+  },
+  "front/bun/run2": {
+   "x": 48,
+   "y": 144,
+   "bodyX": 2,
+   "bodyY": 4,
+   "hand": 10,
+   "shoulder": 8
+  },
+  "front/bun/run3": {
+   "x": 64,
+   "y": 144,
+   "bodyX": 2,
+   "bodyY": 3,
+   "hand": 10,
+   "shoulder": 8
+  },
+  "front/bun/slide": {
+   "x": 80,
+   "y": 144,
+   "bodyX": 2,
+   "bodyY": 4,
+   "hand": 10,
+   "shoulder": 8
+  },
+  "front/bun/crouch": {
+   "x": 96,
+   "y": 144,
+   "bodyX": 2,
+   "bodyY": 5,
+   "hand": 10,
+   "shoulder": 8
+  },
+  "front/bun/lunge": {
+   "x": 112,
+   "y": 144,
+   "bodyX": 2,
+   "bodyY": 5,
+   "hand": 10,
+   "shoulder": 8
+  },
+  "front/bun/jump": {
+   "x": 128,
+   "y": 144,
+   "bodyX": 2,
+   "bodyY": 2,
+   "hand": 10,
+   "shoulder": 8
+  },
+  "front/bun/victory0": {
+   "x": 144,
+   "y": 144,
+   "bodyX": 2,
+   "bodyY": 4,
+   "hand": 10,
+   "shoulder": 8
+  },
+  "front/bun/victory1": {
+   "x": 160,
+   "y": 144,
+   "bodyX": 2,
+   "bodyY": 2,
+   "hand": 10,
+   "shoulder": 8
+  },
+  "front/bun/defeat": {
+   "x": 176,
+   "y": 144,
+   "bodyX": 2,
+   "bodyY": 5,
+   "hand": 10,
+   "shoulder": 8
+  },
+  "front/band/idle": {
+   "x": 0,
+   "y": 168,
+   "bodyX": 2,
+   "bodyY": 4,
+   "hand": 10,
+   "shoulder": 8
+  },
+  "front/band/run0": {
+   "x": 16,
+   "y": 168,
+   "bodyX": 2,
+   "bodyY": 4,
+   "hand": 10,
+   "shoulder": 8
+  },
+  "front/band/run1": {
+   "x": 32,
+   "y": 168,
+   "bodyX": 2,
+   "bodyY": 3,
+   "hand": 10,
+   "shoulder": 8
+  },
+  "front/band/run2": {
+   "x": 48,
+   "y": 168,
+   "bodyX": 2,
+   "bodyY": 4,
+   "hand": 10,
+   "shoulder": 8
+  },
+  "front/band/run3": {
+   "x": 64,
+   "y": 168,
+   "bodyX": 2,
+   "bodyY": 3,
+   "hand": 10,
+   "shoulder": 8
+  },
+  "front/band/slide": {
+   "x": 80,
+   "y": 168,
+   "bodyX": 2,
+   "bodyY": 4,
+   "hand": 10,
+   "shoulder": 8
+  },
+  "front/band/crouch": {
+   "x": 96,
+   "y": 168,
+   "bodyX": 2,
+   "bodyY": 5,
+   "hand": 10,
+   "shoulder": 8
+  },
+  "front/band/lunge": {
+   "x": 112,
+   "y": 168,
+   "bodyX": 2,
+   "bodyY": 5,
+   "hand": 10,
+   "shoulder": 8
+  },
+  "front/band/jump": {
+   "x": 128,
+   "y": 168,
+   "bodyX": 2,
+   "bodyY": 2,
+   "hand": 10,
+   "shoulder": 8
+  },
+  "front/band/victory0": {
+   "x": 144,
+   "y": 168,
+   "bodyX": 2,
+   "bodyY": 4,
+   "hand": 10,
+   "shoulder": 8
+  },
+  "front/band/victory1": {
+   "x": 160,
+   "y": 168,
+   "bodyX": 2,
+   "bodyY": 2,
+   "hand": 10,
+   "shoulder": 8
+  },
+  "front/band/defeat": {
+   "x": 176,
+   "y": 168,
+   "bodyX": 2,
+   "bodyY": 5,
+   "hand": 10,
+   "shoulder": 8
+  }
+ }
+}

@@ -5,12 +5,15 @@ import { Ball, BallEvent, ShotKind, solveShot, solveApex } from './ball';
 import { Player, Shot } from './player';
 import { AI, AILevel, LEVELS } from './ai';
 import { Score, MatchFormat, FORMATS } from './score';
+import { CharDef, ROSTER } from './characters';
 
 export interface MatchOptions {
   format: MatchFormat;
   level: AILevel | null; // CPU difficulty
   humans: [boolean, boolean]; // which sides a person controls [far, near]
   names: [string, string];
+  chars: [CharDef, CharDef];
+  lefty: [boolean, boolean];
 }
 export interface SideStats { points: number; winners: number; errors: number; aces: number; doubleFaults: number; fastestServe: number }
 const newStats = (): SideStats => ({ points: 0, winners: 0, errors: 0, aces: 0, doubleFaults: 0, fastestServe: 0 });
@@ -72,7 +75,11 @@ export class Game {
   get server() { return this.score.server; }
 
   constructor(opts: Partial<MatchOptions> = {}) {
-    this.opts = { format: FORMATS[2], level: LEVELS[1], humans: [false, true], names: ['CPU', 'YOU'], ...opts };
+    this.opts = {
+      format: FORMATS[2], level: LEVELS[1], humans: [false, true], names: ['CPU', 'YOU'],
+      chars: [ROSTER[5], ROSTER[0]], lefty: [false, false], ...opts,
+    };
+    for (const p of this.players) p.setChar(this.opts.chars[p.side], this.opts.lefty[p.side]);
     this.score = new Score(this.opts.format, NEAR);
     this.brains = this.players.map((p) => (this.opts.humans[p.side] ? null : new AI(p.side, this.opts.level ?? LEVELS[1])));
     this.startPoint();
@@ -129,6 +136,7 @@ export class Game {
     this.deadT = 1.5;
     if (r.match !== null) {
       this.msg('GAME SET MATCH', '#f8d048', 2.4);
+      sfx.jingle(this.players[w].char.jingle);
       this.phase = 'over';
       this.next = null;
       this.deadT = 2.6;
@@ -350,8 +358,8 @@ export class Game {
    * How clean the contact is from the ball's sideways distance to the body (ticket 05):
    * 1 in the sweet spot, less when cramped or stretched, ~0.2 for a last-ditch lunge past normal reach.
    */
-  contactQuality(d: number, reach: number) {
-    const lo = TUNE.sweetMin, hi = TUNE.sweetMax;
+  contactQuality(d: number, reach: number, control = 1) {
+    const lo = TUNE.sweetMin - (control - 1), hi = TUNE.sweetMax + (control - 1) * 1.5;
     if (d < lo) return lerp(0.55, 1, d / lo);
     if (d <= hi) return 1;
     if (d <= reach) return lerp(1, 0.4, (d - hi) / Math.max(0.01, reach - hi));
@@ -365,7 +373,8 @@ export class Game {
     const inKind = b.kind, inPow = b.power, inZ = b.z; // incoming spin (ticket 06)
     const net = this.atNet(p);
     const dxBody = b.x - p.x;
-    const q = this.contactQuality(Math.abs(dxBody), TUNE.reach * (net ? TUNE.volleyReachMul : 1));
+    const m = p.mod;
+    const q = this.contactQuality(Math.abs(dxBody), TUNE.reach * (net ? TUNE.volleyReachMul : 1), m.control);
     p.lunge = q < 0.6 && Math.abs(dxBody) > TUNE.sweetMax;
     if (q <= 0.25 && kind !== 'smash') kind = 'lob'; // lunging: just get it back
     if ((kind === 'top' || kind === 'slice' || kind === 'flat') && net) kind = 'volley';
@@ -389,14 +398,15 @@ export class Game {
     if (kind !== 'smash' && kind !== 'lob') {
       xt = clamp(xt - Math.sign(dxBody || p.fhSign) * timing * TUNE.timingAngle, -SW + 0.35, SW - 0.35);
     }
-    if (ch < 0.15 && kind !== 'smash') xt += rand(-0.9, 0.9); // rushed shots are sloppy
-    xt += rand(-1, 1) * (1 - q) * 1.6; // poor contact sprays
-    if (inKind === 'top' && inPow > 0.5 && inZ > 1.3) xt += rand(-0.7, 0.7); // heavy kick is hard to control
+    const err = 2 - m.control; // Control stat: less scatter
+    if (ch < 0.15 && kind !== 'smash') xt += rand(-0.9, 0.9) * err; // rushed shots are sloppy
+    xt += rand(-1, 1) * (1 - q) * 1.6 * err; // poor contact sprays
+    if (inKind === 'top' && inPow > 0.5 && inZ > 1.3) xt += rand(-0.7, 0.7) * err; // heavy kick is hard to control
     if (kind === 'flat') { // fast and flat, so less room for error
-      xt += rand(-1, 1) * TUNE.flatErr;
-      depth += rand(-0.6, 1) * TUNE.flatErr;
+      xt += rand(-1, 1) * TUNE.flatErr * err;
+      depth += rand(-0.6, 1) * TUNE.flatErr * err;
     }
-    if (kind === 'volley') xt += rand(-0.5, 0.5);
+    if (kind === 'volley') xt += rand(-0.5, 0.5) * err;
     xt = clamp(xt, -SW - 1, SW + 1);
     const yt = p.side === NEAR ? depth : L - depth;
 
@@ -410,18 +420,20 @@ export class Game {
     b.curve = 0;
     b.trail = [];
     b.trailMax = TRAIL_COLORS[kind] ? 2 + Math.round(b.power * 6) : 0;
+    b.spinMul = m.spin;
+    b.tricky = m.tricky;
     b.z = Math.max(b.z, 0.25);
     this.bounces = 0;
     const G = TUNE.gravity;
-    let mul = lerp(0.55, 1, q); // contact quality
+    let mul = lerp(0.55, 1, q) * m.power; // contact quality, Power stat
     if (highBall && kind !== 'smash') mul *= 0.8; // overheads without A+B are tamer
     if (inKind === 'slice' && inZ < 0.6) mul *= 0.85; // low skidding slice is hard to hit hard
     const float = q < 0.5 ? 0.85 : 1; // stretched shots float
-    const spin = 0.5 + 0.5 * ch;
+    const spin = (0.5 + 0.5 * ch) * m.spin * (m.tricky ? 1.3 : 1);
     const dir = Math.sign(xt) || Math.sign(xt - b.x) || 1; // + = toward the sideline
     switch (kind) {
       case 'top': // dips and bends outward
-        b.g = G * TUNE.topGravMul * float;
+        b.g = G * (1 + (TUNE.topGravMul - 1) * m.spin) * float;
         b.curve = dir * TUNE.topCurve * spin;
         solveShot(b, xt, yt, lerp(TUNE.topSpeedMin, TUNE.topSpeedMax, ch) * mul);
         break;
@@ -448,7 +460,7 @@ export class Game {
         break;
       default: // smash
         b.g = G;
-        solveShot(b, xt, yt, (TUNE.smashSpeed + ch * TUNE.smashChargeBonus + (star ? TUNE.smashStarBonus : 0)) * lerp(0.8, 1, q));
+        solveShot(b, xt, yt, (TUNE.smashSpeed + ch * TUNE.smashChargeBonus + (star ? TUNE.smashStarBonus : 0)) * lerp(0.8, 1, q) * m.power);
     }
     if (kind === 'smash') b.trailMax = star ? 10 : 7;
 
@@ -521,7 +533,9 @@ export class Game {
     b.lastHitter = p.side;
     b.trail = [];
     this.bounces = 0;
-    const speed = lerp(TUNE.serveSpeedMin, TUNE.serveSpeedMax, q * q) * (type === 'flat' ? 1.08 : 0.85);
+    const speed = lerp(TUNE.serveSpeedMin, TUNE.serveSpeedMax, q * q) * (type === 'flat' ? 1.08 : 0.85) * p.mod.power;
+    b.spinMul = p.mod.spin;
+    b.tricky = p.mod.tricky;
     solveShot(b, xt, yt, speed, type === 'flat' ? 0.1 : 0.25);
     this.serveKmh = Math.round(Math.hypot(b.vx, b.vy, b.vz) * 3.6 * 1.6); // "game" km/h
     this.serveKmhT = 1.8;

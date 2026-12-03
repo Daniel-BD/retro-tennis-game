@@ -95,6 +95,10 @@ export const sfx = {
     tone(880, 880, 0.05, 'square', 0.25);
     tone(1320, 1320, 0.08, 'square', 0.25, 0.05);
   },
+  /** A short tune: each note a quick square blip (character victory jingles). */
+  jingle(notes: number[], step = 0.11) {
+    notes.forEach((f, i) => tone(f, f, step * (i === notes.length - 1 ? 2.5 : 0.9), 'square', 0.3, i * step));
+  },
   combo() { tone(660, 1100, 0.07, 'square', 0.3); },
   whiff() { noise(0.09, 0.3, 3000); },
   fault() { tone(320, 140, 0.25, 'square', 0.35); },

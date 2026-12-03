@@ -28,9 +28,9 @@ Update `Status` when work starts and when it's done, and reference the ticket nu
 | 12 | [Scene system, title, menus, pause, results](12-scenes-and-menus.md) | done |
 | 13 | [Match format: sets, tie-breaks, side changes](13-match-format.md) | done |
 | 14 | [Save data and settings](14-save-and-settings.md) | done |
-| 15 | [Stats and archetypes](15-stats-and-archetypes.md) | todo |
-| 16 | [Sprite sheet pipeline](16-sprite-pipeline.md) | todo |
-| 17 | [Character roster and select screen](17-character-roster.md) | todo |
+| 15 | [Stats and archetypes](15-stats-and-archetypes.md) | done |
+| 16 | [Sprite sheet pipeline](16-sprite-pipeline.md) | done |
+| 17 | [Character roster and select screen](17-character-roster.md) | done |
 | 18 | [Court surfaces](18-court-surfaces.md) | todo |
 | 19 | [Exhibition mode](19-exhibition-mode.md) | todo |
 | 20 | [Local two-player](20-local-2p.md) | todo |

@@ -1,5 +1,6 @@
 import { VIEW } from './config';
 import { initRender } from './render';
+import { loadSprites } from './spritesheet';
 import { readInput } from './input';
 import { unlockAudio, toggleMute } from './audio';
 import { buildTuning } from './tuning';
@@ -40,8 +41,6 @@ window.addEventListener('resize', fit);
 applyAll();
 if (!app.dev) document.getElementById('devkeys')!.hidden = true;
 
-app.stack.reset(new TitleScene());
-
 // Fixed 60 Hz simulation, rendered every animation frame.
 const STEP = 1 / 60;
 let acc = 0;
@@ -57,4 +56,9 @@ function frame(now: number) {
   app.stack.render(g);
   requestAnimationFrame(frame);
 }
-requestAnimationFrame(frame);
+
+loadSprites().then(() => {
+  app.stack.reset(new TitleScene());
+  last = performance.now();
+  requestAnimationFrame(frame);
+});

@@ -24,6 +24,8 @@ export class Ball {
   rolling = false;
   trail: { x: number; y: number; z: number }[] = [];
   trailMax = 0; // trail length for this shot (0 = uncoloured shot)
+  spinMul = 1; // hitter's Spin stat: stronger kick / skid
+  tricky = false; // hitter is a Tricky type: odd bounces
 
   reset() {
     Object.assign(this, new Ball());
@@ -81,6 +83,12 @@ export class Ball {
           case 'flat': rest = TUNE.flatBounceRest; keep = TUNE.flatBounceKeep; break;
           case 'volley': rest = 0.66; keep = 0.8; break;
         }
+      }
+      if (this.spinActive) {
+        // Spin stat exaggerates the difference from a neutral bounce.
+        rest = 0.72 + (rest - 0.72) * this.spinMul;
+        keep = 0.86 + (keep - 0.86) * this.spinMul;
+        if (this.tricky) this.vx += (Math.random() - 0.5) * 3;
       }
       this.vz = -this.vz * rest;
       this.vx *= keep;

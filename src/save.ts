@@ -20,6 +20,8 @@ export interface SaveData {
   settings: Settings;
   cpuLevel: number;
   lastFormat: number;
+  lastChar: string;
+  lastLefty: boolean;
   unlocks: string[]; // ids of unlocked characters / courts / mini-games
   tour: { stage: number; best: number; char: string | null };
   records: Record<string, number>; // mini-game high scores etc.
@@ -35,6 +37,8 @@ export const defaultSave = (): SaveData => ({
   },
   cpuLevel: 1,
   lastFormat: 2,
+  lastChar: 'rosa',
+  lastLefty: false,
   unlocks: [],
   tour: { stage: 0, best: 0, char: null },
   records: {},

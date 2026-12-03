@@ -9,6 +9,14 @@ import { Scene, Menu, Item, center, panel, backdrop, cycle, UI, INK } from './ui
 import { drawText, drawTextOutlined, textWidth } from './font';
 import { InputFrame, input, keyName, Binding, Action, SOLO_KEYS, P1_KEYS, P2_KEYS } from './input';
 import { sfx } from './audio';
+import { ROSTER, charById } from './characters';
+import { CharSelectScene, isUnlocked } from './charselect';
+
+/** A CPU opponent different from the player's character. */
+export function cpuChar(not: string) {
+  const pool = ROSTER.filter((c) => c.id !== not && isUnlocked(c));
+  return pool[Math.floor(Math.random() * pool.length)];
+}
 
 export const GAME_NAME = 'PIXEL ACE';
 
@@ -79,9 +87,15 @@ export class MatchSetupScene implements Scene {
   constructor() {
     const s = app.save;
     this.menu = new Menu([
+      { label: 'PLAYER', value: () => charById(s.lastChar).name + (s.lastLefty ? ' (L)' : ''), a: () => app.stack.push(new CharSelectScene(1, ([p]) => {
+        s.lastChar = p.char.id; s.lastLefty = p.lefty; persist(); app.stack.pop();
+      })) },
       { label: 'FORMAT', value: () => FORMATS[s.lastFormat].name, change: (d) => { s.lastFormat = cycle(s.lastFormat, d, FORMATS.length); persist(); } },
       { label: 'CPU', value: () => LEVELS[s.cpuLevel].name, change: (d) => { s.cpuLevel = cycle(s.cpuLevel, d, LEVELS.length); persist(); } },
-      { label: 'START', a: () => app.stack.push(new MatchScene({ format: FORMATS[s.lastFormat], level: LEVELS[s.cpuLevel] })) },
+      { label: 'START', a: () => app.stack.push(new MatchScene({
+        format: FORMATS[s.lastFormat], level: LEVELS[s.cpuLevel],
+        chars: [cpuChar(s.lastChar), charById(s.lastChar)], lefty: [Math.random() < 0.15, s.lastLefty],
+      })) },
       { label: 'BACK', a: () => app.stack.pop() },
     ], 120);
   }

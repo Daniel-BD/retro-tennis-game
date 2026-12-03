@@ -1,7 +1,7 @@
 import { Game, SHOT_COLORS, TRAIL_COLORS } from './game';
 import { VIEW, WORLD_H, L, HALF, SW, DW, SERVICE, SERVE_APEX, NET_POST_H, NEAR, TUNE, netHeightAt, rand } from './config';
 import { CX, PXM, TOP_Y, ZPX, sAt, px, py, rowToY, yToRow } from './projection';
-import { BACK, FRONT, PALS, Pal, spriteCanvas } from './sprites';
+import { SHEET, frameCanvas } from './spritesheet';
 import { drawText, drawTextOutlined, textWidth } from './font';
 import { Player } from './player';
 
@@ -280,38 +280,39 @@ function racketPose(p: Player, game: Game): { hx: number; hy: number; a: number 
   }
 }
 
-function drawPlayer(g: CanvasRenderingContext2D, p: Player, cam: number, game: Game) {
-  const near = p.side === NEAR;
-  const spr = near ? BACK : FRONT;
-  const pal = PALS[p.side];
-  const fx = Math.round(px(p.x, p.y)), fy = Math.round(py(p.y)) - cam;
-  const crouch = p.state === 'charging' || (p.state === 'swing' && p.stateT < 0.08) ? 1 : 0;
-  const legH = 4 - crouch;
-  const running = Math.hypot(p.vx, p.vy) > 0.6 && !p.sliding;
-  const f = running ? Math.floor(p.animDist / 0.42) % 4 : 0;
-  const bob = running && (f === 1 || f === 3) ? -1 : 0;
-  const left = fx - 6;
-  const top = fy - legH - spr.length + bob;
-  const lunging = p.lunge && p.state === 'swing';
-  const spread = lunging ? 2 : p.sliding || crouch ? 1 : 0;
-  const legTop = top + spr.length;
-  drawLeg(g, left + 3 - spread, legTop, fy, f === 1 ? 1 : 0, -1, pal);
-  drawLeg(g, left + 7 + spread, legTop, fy, f === 3 ? 1 : 0, 1, pal);
-  g.drawImage(spriteCanvas(spr, pal), left, top);
-
-  const pose = racketPose(p, game);
-  const reachOut = lunging ? (pose.hx > 5 ? 2 : -2) : 0;
-  drawRacket(g, left + pose.hx + reachOut, top + pose.hy + (lunging ? 1 : 0), pose.a);
+/** Which sheet frame a player shows right now. */
+function animPose(p: Player, game: Game) {
+  const sc = game.score;
+  if (game.phase === 'over' && sc.winner !== null) {
+    return sc.winner === p.side ? (Math.floor(game.time * 4) % 2 ? 'victory1' : 'victory0') : 'defeat';
+  }
+  if (p.state === 'swing' && p.swingKind === 'smash' && p.stateT < 0.2) return 'jump';
+  if (p.lunge && p.state === 'swing') return 'lunge';
+  if (p.sliding) return 'slide';
+  if (p.state === 'charging' || (p.state === 'swing' && p.stateT < 0.08)) return 'crouch';
+  if (Math.hypot(p.vx, p.vy) > 0.6) return `run${Math.floor(p.animDist / 0.42) % 4}`;
+  return 'idle';
 }
 
-function drawLeg(g: CanvasRenderingContext2D, x: number, legTop: number, footY: number, lift: number, outer: number, pal: Pal) {
-  const shoeY = footY - 1 - lift;
-  g.fillStyle = pal.l;
-  g.fillRect(x, legTop, 2, Math.max(0, shoeY - legTop));
-  g.fillStyle = pal.k;
-  g.fillRect(outer < 0 ? x - 1 : x, shoeY, 3, 1);
-  g.fillStyle = pal.e;
-  g.fillRect(outer < 0 ? x - 1 : x + 1, shoeY, 2, 1);
+function drawPlayer(g: CanvasRenderingContext2D, p: Player, cam: number, game: Game) {
+  const near = p.side === NEAR;
+  const facing = near ? 'back' : 'front';
+  const pose = animPose(p, game);
+  const f = SHEET.frames[`${facing}/${p.char.style}/${pose}`];
+  const fx = Math.round(px(p.x, p.y)), fy = Math.round(py(p.y)) - cam;
+  const ox = fx - SHEET.anchor.x, oy = fy - SHEET.anchor.y;
+  g.drawImage(frameCanvas(facing, p.char.style, pose, p.char.pal, p.lefty), ox, oy);
+  if (!f || pose === 'defeat') return;
+  if (pose.startsWith('victory')) { // racket held up high
+    drawRacket(g, ox + f.bodyX + (p.lefty ? 0 : 11), oy + f.bodyY + 1, p.lefty ? -15 : 15);
+    return;
+  }
+  const rp = racketPose(p, game);
+  let hx = rp.hx, a = rp.a;
+  if (p.lefty) { hx = 11 - hx; a = -a; } // the frame is mirrored, so mirror the racket too
+  const lunging = pose === 'lunge';
+  const reachOut = lunging ? (hx > 5 ? 2 : -2) : 0;
+  drawRacket(g, ox + f.bodyX + hx + reachOut, oy + f.bodyY + rp.hy + (lunging ? 1 : 0), a);
 }
 
 function drawRacket(g: CanvasRenderingContext2D, ox: number, oy: number, deg: number) {
