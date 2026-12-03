@@ -1,0 +1,130 @@
+import { TUNE, HALF, DW, NEAR, Side, netHeightAt } from './config';
+
+export type ShotKind = 'top' | 'slice' | 'lob' | 'drop' | 'smash' | 'serve' | 'flat';
+export interface BallEvent {
+  type: 'bounce' | 'net';
+  x: number;
+  y: number;
+}
+
+export class Ball {
+  x = 0; y = 0; z = 0;
+  vx = 0; vy = 0; vz = 0;
+  g = 9.8;
+  curve = 0; // lateral acceleration (slice bend)
+  kind: ShotKind = 'flat';
+  spinActive = false; // spin effects apply until the first bounce
+  power = 0;
+  lastHitter: Side = NEAR;
+  inPlay = false;
+  isServe = false;
+  held = false;
+  visible = false;
+  rolling = false;
+  trail: { x: number; y: number; z: number }[] = [];
+
+  reset() {
+    Object.assign(this, new Ball());
+    this.g = TUNE.gravity;
+  }
+
+  clone(): Ball {
+    const b = new Ball();
+    Object.assign(b, this);
+    b.trail = [];
+    return b;
+  }
+
+  step(dt: number, ev?: BallEvent[]) {
+    if (this.held) return;
+    const y0 = this.y;
+    if (!this.rolling) this.vz -= this.g * dt;
+    this.vx += this.curve * dt;
+    this.x += this.vx * dt;
+    this.y += this.vy * dt;
+    this.z += this.vz * dt;
+
+    // Net
+    if ((y0 - HALF) * (this.y - HALF) < 0 && this.z < netHeightAt(this.x) && Math.abs(this.x) < DW + 0.4) {
+      this.y = HALF + Math.sign(y0 - HALF) * 0.06;
+      this.vy = -this.vy * 0.12;
+      this.vx *= 0.3;
+      this.vz = Math.min(this.vz * 0.3, 1);
+      ev?.push({ type: 'net', x: this.x, y: this.y });
+    }
+
+    // Bounce
+    if (!this.rolling && this.z <= 0 && this.vz < 0) {
+      this.z = 0;
+      let rest = 0.72, keep = 0.86;
+      if (this.spinActive) {
+        switch (this.kind) {
+          case 'top': rest = TUNE.topBounceRest; keep = TUNE.topBounceKeep; break;
+          case 'slice': rest = TUNE.sliceBounceRest; keep = TUNE.sliceBounceKeep; break;
+          case 'lob': rest = 0.65; keep = 0.75; break;
+          case 'drop': rest = 0.42; keep = 0.4; break;
+          case 'smash': rest = 0.85; keep = 0.92; break;
+          case 'serve': rest = 0.75; keep = 0.88; break;
+        }
+      }
+      this.vz = -this.vz * rest;
+      this.vx *= keep;
+      this.vy *= keep;
+      this.spinActive = false;
+      this.g = TUNE.gravity;
+      this.curve = 0;
+      ev?.push({ type: 'bounce', x: this.x, y: this.y });
+      if (this.vz < 0.9) {
+        this.vz = 0;
+        this.rolling = true;
+      }
+    }
+    if (this.rolling) {
+      const f = Math.max(0, 1 - 1.5 * dt);
+      this.vx *= f;
+      this.vy *= f;
+    }
+
+    if (this.spinActive && (this.power >= 0.6 || this.kind === 'smash')) {
+      this.trail.push({ x: this.x, y: this.y, z: this.z });
+      if (this.trail.length > 6) this.trail.shift();
+    } else if (this.trail.length) this.trail.shift();
+  }
+}
+
+/** Aim the ball at (xt, yt) with a given horizontal speed, lowering speed until it clears the net. */
+export function solveShot(b: Ball, xt: number, yt: number, speed: number) {
+  let s = speed;
+  for (let i = 0; i < 24; i++) {
+    const dx = xt - b.x, dy = yt - b.y;
+    const d = Math.hypot(dx, dy) || 0.01;
+    const T = d / s;
+    const vz = (0.5 * b.g * T * T - b.z) / T;
+    const vy = dy / T;
+    let ok = true;
+    if (Math.abs(vy) > 0.01) {
+      const tn = (HALF - b.y) / vy;
+      if (tn > 0 && tn < T) {
+        const zn = b.z + vz * tn - 0.5 * b.g * tn * tn;
+        if (zn < netHeightAt(b.x + (dx * tn) / T) + 0.25) ok = false;
+      }
+    }
+    if (ok || i === 23) {
+      b.vx = (dx - 0.5 * b.curve * T * T) / T;
+      b.vy = vy;
+      b.vz = vz;
+      return;
+    }
+    s *= 0.93;
+  }
+}
+
+/** Aim at (xt, yt) with a given apex height (lobs). */
+export function solveApex(b: Ball, xt: number, yt: number, apex: number) {
+  const h = Math.max(apex, b.z + 0.5);
+  const vz = Math.sqrt(2 * b.g * (h - b.z));
+  const T = (vz + Math.sqrt(vz * vz + 2 * b.g * b.z)) / b.g;
+  b.vx = (xt - b.x) / T;
+  b.vy = (yt - b.y) / T;
+  b.vz = vz;
+}

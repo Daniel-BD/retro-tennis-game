@@ -1,0 +1,356 @@
+import { Game, SHOT_COLORS } from './game';
+import { VIEW, WORLD_H, L, HALF, SW, DW, SERVICE, NET_POST_H, NEAR, TUNE, netHeightAt } from './config';
+import { CX, PXM, TOP_Y, ZPX, sAt, px, py, rowToY, yToRow } from './projection';
+import { BACK, FRONT, PALS, Pal, spriteCanvas } from './sprites';
+import { drawText, drawTextOutlined, textWidth } from './font';
+import { Player } from './player';
+
+const P = {
+  out: '#2f6a34', out2: '#2b6330',
+  apron: '#4f9a46', apron2: '#4a9242',
+  court: '#3a6ec2', line: '#f8f8f8',
+  crowdBg: '#2a2034', wall: '#203048', wallTop: '#f8d048',
+  netMesh: '#141c2c', netTape: '#f8f8f8', post: '#d0d0d8', postDark: '#606070',
+  shadow: 'rgba(8,16,40,0.4)',
+  ball: '#e8f040', ballHi: '#ffffff', ballLo: '#98a018',
+  frame: '#202028', strings: '#d8e0e8', grip: '#c84030',
+};
+
+let courtCv: HTMLCanvasElement;
+let netCv: HTMLCanvasElement;
+
+export function initRender() {
+  courtCv = buildCourt();
+  netCv = buildNet();
+}
+
+function canvas(w: number, h: number): [HTMLCanvasElement, CanvasRenderingContext2D] {
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  return [c, c.getContext('2d')!];
+}
+
+function buildCourt() {
+  const [c, g] = canvas(VIEW, WORLD_H);
+  for (let r = 0; r < WORLD_H; r++) {
+    g.fillStyle = Math.floor(r / 6) % 2 ? P.out : P.out2;
+    g.fillRect(0, r, VIEW, 1);
+    const y = rowToY(r), s = sAt(y);
+    if (y >= -5 && y <= L + 4) {
+      const ax = (DW + 3.4) * PXM * s;
+      g.fillStyle = Math.floor((y + 5) / 2) % 2 ? P.apron : P.apron2;
+      g.fillRect(Math.round(CX - ax), r, Math.round(ax * 2), 1);
+    }
+    if (y >= 0 && y <= L) {
+      const cx = DW * PXM * s;
+      g.fillStyle = P.court;
+      g.fillRect(Math.round(CX - cx), r, Math.round(cx * 2) + 1, 1);
+    }
+  }
+
+  // Stands + crowd at the top
+  const standsBottom = Math.floor(yToRow(-5));
+  g.fillStyle = P.crowdBg;
+  g.fillRect(0, 0, VIEW, standsBottom - 3);
+  const crowd = ['#f8d878', '#e86848', '#68a8f8', '#f8f8f8', '#a8e070', '#f8a8c8'];
+  let seed = 7;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  for (let y = 1; y < standsBottom - 4; y += 3)
+    for (let x = (y % 2) * 2; x < VIEW; x += 4) {
+      g.fillStyle = crowd[Math.floor(rnd() * crowd.length)];
+      g.fillRect(x, y, 2, 2);
+    }
+  g.fillStyle = P.wall;
+  g.fillRect(0, standsBottom - 3, VIEW, 3);
+  g.fillStyle = P.wallTop;
+  g.fillRect(0, standsBottom - 3, VIEW, 1);
+
+  // Lines
+  g.fillStyle = P.line;
+  const hline = (yw: number, xa: number, xb: number) => {
+    const r = Math.round(yToRow(yw)), s = sAt(yw);
+    const x0 = Math.round(CX + xa * PXM * s), x1 = Math.round(CX + xb * PXM * s);
+    g.fillRect(x0, r, x1 - x0 + 1, 1);
+  };
+  const vline = (xw: number, y0: number, y1: number) => {
+    for (let r = Math.round(yToRow(y0)); r <= Math.round(yToRow(y1)); r++)
+      g.fillRect(Math.round(CX + xw * PXM * sAt(rowToY(r))), r, 1, 1);
+  };
+  hline(0, -DW, DW);
+  hline(L, -DW, DW);
+  for (const xw of [-DW, -SW, SW, DW]) vline(xw, 0, L);
+  hline(HALF - SERVICE, -SW, SW);
+  hline(HALF + SERVICE, -SW, SW);
+  vline(0, HALF - SERVICE, HALF + SERVICE);
+  vline(0, 0, 0.5);
+  vline(0, L - 0.5, L);
+  return c;
+}
+
+function buildNet() {
+  const [c, g] = canvas(VIEW, WORLD_H);
+  const r = Math.round(yToRow(HALF)), s = sAt(HALF);
+  const xl = Math.round(CX - (DW + 0.3) * PXM * s), xr = Math.round(CX + (DW + 0.3) * PXM * s);
+  // shadow of the net on the court
+  g.fillStyle = 'rgba(8,16,40,0.25)';
+  g.fillRect(xl, r + 1, xr - xl, 1);
+  for (let x = xl; x <= xr; x++) {
+    const xw = (x - CX) / (PXM * s);
+    const h = Math.round(netHeightAt(Math.min(Math.abs(xw), DW)) * ZPX * s);
+    for (let k = 1; k < h; k++) {
+      g.fillStyle = (x + k) % 2 === 0 ? P.netMesh : 'rgba(20,28,44,0.35)';
+      g.fillRect(x, r - k, 1, 1);
+    }
+    g.fillStyle = P.netTape;
+    g.fillRect(x, r - h, 1, 1);
+    g.fillStyle = P.netMesh;
+    g.fillRect(x, r, 1, 1);
+  }
+  const hp = Math.round(NET_POST_H * ZPX * s) + 1;
+  for (const x0 of [xl - 1, xr]) {
+    g.fillStyle = P.post;
+    g.fillRect(x0, r - hp, 2, hp + 1);
+    g.fillStyle = P.postDark;
+    g.fillRect(x0 + 1, r - hp + 1, 1, hp);
+  }
+  return c;
+}
+
+// ───────────────────────────── frame ─────────────────────────────
+
+export function render(g: CanvasRenderingContext2D, game: Game) {
+  const cam = Math.round(game.camY);
+  const b = game.ball;
+  g.save();
+  if (game.shake > 0) g.translate(Math.round(Math.random() * 4 - 2), Math.round(Math.random() * 4 - 2));
+  g.fillStyle = P.out;
+  g.fillRect(-4, -4, VIEW + 8, VIEW + 8);
+  g.drawImage(courtCv, 0, -cam);
+
+  // Smash star
+  if (game.smashMark && Math.floor(game.time * 10) % 2 === 0) {
+    const sx = Math.round(px(game.smashMark.x, game.smashMark.y)), sy = Math.round(py(game.smashMark.y)) - cam;
+    g.fillStyle = '#f8f848';
+    g.fillRect(sx, sy - 2, 1, 1);
+    g.fillRect(sx - 3, sy - 1, 7, 1);
+    g.fillRect(sx - 1, sy, 3, 1);
+    g.fillRect(sx - 2, sy + 1, 2, 1);
+    g.fillRect(sx + 1, sy + 1, 2, 1);
+  }
+
+  // Ground layer: shadows + charge auras
+  g.fillStyle = P.shadow;
+  for (const p of game.players) {
+    const fx = Math.round(px(p.x, p.y)), fy = Math.round(py(p.y)) - cam;
+    g.fillRect(fx - 3, fy - 1, 7, 1);
+    g.fillRect(fx - 4, fy, 9, 1);
+    g.fillRect(fx - 3, fy + 1, 7, 1);
+  }
+  if (b.visible) {
+    const sx = Math.round(px(b.x, b.y)), sy = Math.round(py(b.y)) - cam;
+    g.fillStyle = P.shadow;
+    g.fillRect(sx - 1, sy, 3, 1);
+  }
+  for (const p of game.players) if (p.state === 'charging') drawAura(g, p, cam, game.time);
+
+  // Depth-sorted: players, ball, net
+  const items: { y: number; draw: () => void }[] = [
+    { y: HALF, draw: () => g.drawImage(netCv, 0, -cam) },
+    ...game.players.map((p) => ({ y: p.y, draw: () => drawPlayer(g, p, cam, game) })),
+  ];
+  if (b.visible) items.push({ y: b.y + 0.01, draw: () => drawBall(g, game, cam) });
+  items.sort((a, c) => a.y - c.y).forEach((i) => i.draw());
+
+  for (const p of game.parts) {
+    if (p.life < p.max * 0.3 && Math.floor(game.time * 30) % 2) continue;
+    g.fillStyle = p.color;
+    g.fillRect(Math.round(p.x), Math.round(p.y) - cam, 1, 1);
+  }
+
+  if (game.debug) drawDebug(g, game, cam);
+  g.restore();
+
+  drawHud(g, game);
+  if (game.flash > 0) {
+    g.fillStyle = 'rgba(255,255,255,0.6)';
+    g.fillRect(0, 0, VIEW, VIEW);
+  }
+}
+
+function drawBall(g: CanvasRenderingContext2D, game: Game, cam: number) {
+  const b = game.ball;
+  const col = SHOT_COLORS[b.kind];
+  b.trail.forEach((t, i) => {
+    g.fillStyle = col;
+    const s = i > 3 ? 2 : 1;
+    g.fillRect(Math.round(px(t.x, t.y)), Math.round(py(t.y, t.z)) - cam, s, s);
+  });
+  const x = Math.round(px(b.x, b.y)), y = Math.round(py(b.y, b.z)) - cam;
+  g.fillStyle = P.ball;
+  g.fillRect(x - 1, y - 1, 3, 3);
+  g.fillStyle = P.ballLo;
+  g.fillRect(x + 1, y + 1, 1, 1);
+  g.fillRect(x + 1, y - 1, 1, 1);
+  g.fillRect(x - 1, y + 1, 1, 1);
+  g.fillStyle = P.ballHi;
+  g.fillRect(x - 1, y - 1, 1, 1);
+}
+
+function drawAura(g: CanvasRenderingContext2D, p: Player, cam: number, time: number) {
+  const ch = p.charge();
+  const full = ch >= 1;
+  const fx = Math.round(px(p.x, p.y)), fy = Math.round(py(p.y)) - cam;
+  const col = full ? (Math.floor(time * 20) % 2 ? '#f8f848' : '#ffffff') : SHOT_COLORS[p.shot];
+  const n = 16, rot = time * 9;
+  const rx = 6 + ch * 3, ry = 2 + ch * 1.5;
+  g.fillStyle = col;
+  for (let i = 0; i < n; i++) {
+    if (!full && i % 2) continue;
+    const a = rot + (i / n) * Math.PI * 2;
+    g.fillRect(fx + Math.round(Math.cos(a) * rx), fy + Math.round(Math.sin(a) * ry), 1, 1);
+  }
+  if (full) {
+    for (let i = 0; i < 3; i++) {
+      const a = Math.random() * Math.PI * 2;
+      g.fillRect(fx + Math.round(Math.cos(a) * 7), fy - 4 - Math.round(Math.random() * 16), 1, 1);
+    }
+  }
+}
+
+// ───────────────────────────── players ─────────────────────────────
+
+const easeOut = (u: number) => 1 - (1 - u) * (1 - u);
+
+/** Racket pose: hand position in sprite coords + angle in degrees (0 = up, clockwise). */
+function racketPose(p: Player, game: Game): { hx: number; hy: number; a: number } {
+  const near = p.side === NEAR;
+  const handRow = near ? 9 : 10;
+  const fhX = near ? 11 : 0, bhX = near ? 0 : 11;
+  const shoulder = near ? 7 : 8;
+  const ballFore = (game.ball.x - p.x) * p.fhSign >= 0;
+  switch (p.state) {
+    case 'charging': {
+      const wob = p.charge() >= 1 ? Math.sin(game.time * 40) * 6 : 0;
+      if (game.ball.z > 2.3) return { hx: fhX, hy: shoulder, a: (near ? 175 : -15) + wob };
+      if (ballFore) return { hx: fhX, hy: handRow, a: (near ? 135 : -55) + wob };
+      return { hx: bhX, hy: handRow, a: (near ? -135 : 55) + wob };
+    }
+    case 'swing': {
+      const u = easeOut(Math.min(1, p.stateT / (TUNE.swingTime * 0.75)));
+      const tbl = near
+        ? { fore: [135, -60], back: [-135, 60], smash: [180, -150], serve: [180, -150] }
+        : { fore: [-55, -220], back: [55, 220], smash: [-15, 160], serve: [-15, 160] };
+      const [a0, a1] = tbl[p.swingKind];
+      const over = p.swingKind === 'smash' || p.swingKind === 'serve';
+      const hx = p.swingKind === 'back' ? bhX : fhX;
+      return { hx, hy: over ? shoulder : handRow, a: a0 + (a1 - a0) * u };
+    }
+    case 'serveToss':
+      return { hx: fhX, hy: shoulder, a: near ? 160 : -20 };
+    case 'serveReady':
+      return { hx: fhX, hy: handRow, a: near ? 150 : -150 };
+    default:
+      return { hx: fhX, hy: handRow, a: near ? 40 : -40 };
+  }
+}
+
+function drawPlayer(g: CanvasRenderingContext2D, p: Player, cam: number, game: Game) {
+  const near = p.side === NEAR;
+  const spr = near ? BACK : FRONT;
+  const pal = PALS[p.side];
+  const fx = Math.round(px(p.x, p.y)), fy = Math.round(py(p.y)) - cam;
+  const crouch = p.state === 'charging' || (p.state === 'swing' && p.stateT < 0.08) ? 1 : 0;
+  const legH = 4 - crouch;
+  const running = Math.hypot(p.vx, p.vy) > 0.6 && !p.sliding;
+  const f = running ? Math.floor(p.animDist / 0.42) % 4 : 0;
+  const bob = running && (f === 1 || f === 3) ? -1 : 0;
+  const left = fx - 6;
+  const top = fy - legH - spr.length + bob;
+  const spread = p.sliding || crouch ? 1 : 0;
+  const legTop = top + spr.length;
+  drawLeg(g, left + 3 - spread, legTop, fy, f === 1 ? 1 : 0, -1, pal);
+  drawLeg(g, left + 7 + spread, legTop, fy, f === 3 ? 1 : 0, 1, pal);
+  g.drawImage(spriteCanvas(spr, pal), left, top);
+
+  const pose = racketPose(p, game);
+  drawRacket(g, left + pose.hx, top + pose.hy, pose.a);
+}
+
+function drawLeg(g: CanvasRenderingContext2D, x: number, legTop: number, footY: number, lift: number, outer: number, pal: Pal) {
+  const shoeY = footY - 1 - lift;
+  g.fillStyle = pal.l;
+  g.fillRect(x, legTop, 2, Math.max(0, shoeY - legTop));
+  g.fillStyle = pal.k;
+  g.fillRect(outer < 0 ? x - 1 : x, shoeY, 3, 1);
+  g.fillStyle = pal.e;
+  g.fillRect(outer < 0 ? x - 1 : x + 1, shoeY, 2, 1);
+}
+
+function drawRacket(g: CanvasRenderingContext2D, ox: number, oy: number, deg: number) {
+  const a = (deg * Math.PI) / 180;
+  const dx = Math.sin(a), dy = -Math.cos(a);
+  g.fillStyle = P.grip;
+  for (let t = 1; t <= 3; t++) g.fillRect(Math.round(ox + dx * t), Math.round(oy + dy * t), 1, 1);
+  const cx = Math.round(ox + dx * 6.2), cy = Math.round(oy + dy * 6.2);
+  for (let yy = -4; yy <= 4; yy++)
+    for (let xx = -4; xx <= 4; xx++) {
+      const u = xx * dx + yy * dy, v = -xx * dy + yy * dx;
+      const e = (u * u) / (2.7 * 2.7) + (v * v) / (2.0 * 2.0);
+      if (e > 1) continue;
+      g.fillStyle = e > 0.42 ? P.frame : P.strings;
+      g.fillRect(cx + xx, cy + yy, 1, 1);
+    }
+}
+
+// ───────────────────────────── HUD ─────────────────────────────
+
+function pointLabel(pn: number, pf: number) {
+  const names = ['0', '15', '30', '40'];
+  if (pn >= 3 && pf >= 3) return pn === pf ? 'DEUCE' : pn > pf ? 'AD YOU' : 'AD CPU';
+  return `${names[pn]}-${names[pf]}`;
+}
+
+function drawHud(g: CanvasRenderingContext2D, game: Game) {
+  const ink = '#101018';
+  drawTextOutlined(g, `YOU ${game.games[NEAR]}`, 3, 3, '#f8b848', ink);
+  const cpu = `${game.games[0]} CPU`;
+  drawTextOutlined(g, cpu, VIEW - 3 - textWidth(cpu), 3, '#b888f8', ink);
+  const pl = pointLabel(game.pts[NEAR], game.pts[0]);
+  drawTextOutlined(g, pl, Math.round((VIEW - textWidth(pl)) / 2), 3, '#f8f8f8', ink);
+  if (game.faults === 1 && game.phase !== 'dead') drawTextOutlined(g, '2ND', 72, 11, '#f86060', ink);
+
+  const near = game.near;
+  if (game.showServeHint && game.server === NEAR && (near.state === 'serveReady' || near.state === 'serveToss') &&
+    Math.floor(game.time * 3) % 3 !== 0) {
+    const t = near.state === 'serveReady' ? 'X OR Z: TOSS' : 'AGAIN AT THE TOP!';
+    drawTextOutlined(g, t, Math.round((VIEW - textWidth(t)) / 2), 112, '#f8f8f8', ink);
+  }
+
+  let y = 60;
+  for (const m of game.msgs) {
+    if (m.t > m.dur - 0.25 && Math.floor(m.t * 20) % 2) continue;
+    const scale = m.text.length > 8 ? 1 : 2;
+    const pop = m.t < 0.08 ? -2 : 0;
+    drawTextOutlined(g, m.text, Math.round((VIEW - textWidth(m.text, scale)) / 2), y + pop, m.color, ink, scale);
+    y += 14;
+  }
+}
+
+function drawDebug(g: CanvasRenderingContext2D, game: Game, cam: number) {
+  for (const p of game.players) {
+    g.fillStyle = 'rgba(255,80,80,0.5)';
+    for (const rel of [-0.55, 0.8]) {
+      const y = p.y + rel * p.front;
+      const x0 = Math.round(px(p.x - TUNE.reach, y)), x1 = Math.round(px(p.x + TUNE.reach, y));
+      g.fillRect(x0, Math.round(py(y)) - cam, x1 - x0, 1);
+    }
+  }
+  const plan = game.ai.plan;
+  if (plan) {
+    g.fillStyle = '#ff00ff';
+    g.fillRect(Math.round(px(plan.x, plan.y)) - 1, Math.round(py(plan.y)) - cam - 1, 3, 3);
+  }
+  const b = game.ball;
+  drawText(g, `Z${b.z.toFixed(1)} V${Math.hypot(b.vx, b.vy).toFixed(0)}`, 2, 150 + cam - cam, '#ffffff');
+}

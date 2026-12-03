@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Pixel Tennis</title>
+  <style>
+    html, body { margin: 0; height: 100%; background: #14141c; color: #c8c8d8; font: 13px/1.5 ui-monospace, Menlo, monospace; }
+    body { display: flex; align-items: center; justify-content: center; gap: 24px; }
+    #wrap { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+    #bezel { padding: 18px; background: #2a2a3a; border-radius: 14px 14px 40px 14px; box-shadow: 0 8px 30px #0008, inset 0 0 0 2px #3a3a50; }
+    canvas#screen { display: block; image-rendering: pixelated; image-rendering: crisp-edges; background: #000; }
+    #legend { text-align: center; color: #8888a0; }
+    #legend b { color: #e8e8f0; font-weight: normal; background: #2a2a3a; padding: 0 5px; border-radius: 3px; }
+    #tune { width: 280px; max-height: 90vh; overflow: auto; background: #1e1e2a; border: 1px solid #3a3a50; border-radius: 8px; padding: 10px 12px; }
+    #tune[hidden] { display: none; }
+    #tune h3 { margin: 0 0 8px; font-size: 13px; color: #f8c060; }
+    #tune .row { display: grid; grid-template-columns: 1fr 90px 44px; gap: 6px; align-items: center; font-size: 11px; }
+    #tune input { width: 100%; }
+    #tune .val { text-align: right; color: #f0f0f0; }
+    #tune button { margin: 8px 6px 0 0; background: #3a3a50; color: #eee; border: 0; padding: 4px 10px; border-radius: 4px; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <div id="wrap">
+    <div id="bezel"><canvas id="screen" width="160" height="160"></canvas></div>
+    <div id="legend">
+      <b>Arrows/WASD</b> move &amp; aim &nbsp; <b>X/K</b> A: topspin &nbsp; <b>Z/J</b> B: slice<br>
+      A→B lob &nbsp; B→A drop shot &nbsp; press early to charge &nbsp; stand on <b>★</b> for smash<br>
+      <b>T</b> tuning &nbsp; <b>H</b> hitboxes &nbsp; <b>M</b> mute &nbsp; <b>R</b> restart &nbsp; gamepad supported
+    </div>
+  </div>
+  <div id="tune" hidden></div>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>
