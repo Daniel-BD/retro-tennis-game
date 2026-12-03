@@ -3,7 +3,7 @@ import {
 } from './config';
 import { Ball, BallEvent, ShotKind, solveShot, solveApex } from './ball';
 import { Player, Shot } from './player';
-import { Ctrl, emptyCtrl } from './input';
+import { Ctrl, emptyCtrl } from './ctrl';
 import { px, py } from './projection';
 import { sfx } from './audio';
 

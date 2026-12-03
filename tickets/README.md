@@ -3,7 +3,7 @@
 One markdown file per ticket, numbered in the suggested build order. Each ticket starts with a small header:
 
 ```
-Status: todo | doing | done
+Status: todo | doing | done | blocked
 Depends on: (ticket numbers)
 ```
 
@@ -21,8 +21,8 @@ Update `Status` when work starts and when it's done, and reference the ticket nu
 | 05 | [Stretch shots and sweet spot](05-stretch-and-sweet-spot.md) | done |
 | 06 | [Shot angle by timing, spin curve, incoming spin](06-angle-and-spin.md) | done |
 | 07 | [Serve variety, aim, speed readout, lets](07-serve-variety.md) | done |
-| 08 | [Automated tests for physics and rules](08-rules-tests.md) | todo |
-| 09 | [Deploy to GitHub Pages](09-deploy-github-pages.md) | todo |
+| 08 | [Automated tests for physics and rules](08-rules-tests.md) | done |
+| 09 | [Deploy to GitHub Pages](09-deploy-github-pages.md) | blocked |
 | 10 | [Real rally AI](10-rally-ai.md) | todo |
 | 11 | [AI difficulty levels](11-ai-difficulty.md) | todo |
 | 12 | [Scene system, title, menus, pause, results](12-scenes-and-menus.md) | todo |

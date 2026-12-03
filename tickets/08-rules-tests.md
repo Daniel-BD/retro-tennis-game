@@ -1,6 +1,6 @@
 # 08 — Automated tests for physics and rules
 
-Status: todo
+Status: done
 Depends on: —
 
 ## Goal
@@ -14,3 +14,9 @@ Lock down behaviour before the AI and modes build on top of it.
 
 ## Acceptance
 - `npm test` passes and covers all point-ending rules.
+
+## Implemented
+- `npm test` runs Vitest. `src/ctrl.ts` holds the DOM-free controller type, and `localStorage` access is guarded, so `Game` runs headless in Node.
+- `test/helpers.ts`: a seeded `Math.random` (`seed(n)`), `run(game, frames, ctrlFn)`, and `bot(game)`, a scripted near-side player.
+- `test/rules.test.ts`: game, deuce/advantage, no double scoring, out, on-the-line, own-side bounce, double bounce, net, service box and wrong box, long serve, double fault, let, side alternation, ace, and a 4-minute seeded bot match.
+- `test/physics.test.ts`: `solveShot` accuracy and net clearance for every shot family, curve compensation, `solveApex`, the smash star prediction, and the shot input grammar (single press, double tap, A+B, A..B, B..A, cancel).

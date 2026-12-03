@@ -77,16 +77,16 @@ export const TUNE_TOGGLES = new Set<keyof Tune>(['doubleTapCharge']);
 const KEY = 'pixel-tennis-tune';
 function loadTune(): Partial<Tune> {
   try {
-    return JSON.parse(localStorage.getItem(KEY) || '{}');
+    return JSON.parse(globalThis.localStorage?.getItem(KEY) || '{}');
   } catch {
     return {};
   }
 }
 export const TUNE: Tune = { ...DEFAULT_TUNE, ...loadTune() };
-export const saveTune = () => localStorage.setItem(KEY, JSON.stringify(TUNE));
+export const saveTune = () => globalThis.localStorage?.setItem(KEY, JSON.stringify(TUNE));
 export function resetTune() {
   Object.assign(TUNE, DEFAULT_TUNE);
-  localStorage.removeItem(KEY);
+  globalThis.localStorage?.removeItem(KEY);
 }
 
 export const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
