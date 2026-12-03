@@ -26,6 +26,8 @@ export class Player {
   mod: Mods = NEUTRAL;
   lefty = false;
   slideMul = 1; // court surface: braking friction multiplier
+  idx = 0; // index in Game.players
+  slot = 0; // 0 or 1 within the team (doubles)
 
   constructor(public side: Side) {}
 
@@ -38,6 +40,8 @@ export class Player {
   /** y direction toward the net / opponent. */
   get front() { return this.side === NEAR ? -1 : 1; }
   /** World x side of the forehand (mirrored for left-handers). */
+  /** Which half (x sign) this player covers in doubles; slot 0 takes the deuce court. */
+  get halfSign() { return (this.side === NEAR ? 1 : -1) * (this.slot ? -1 : 1); }
   get fhSign() { return (this.side === NEAR ? 1 : -1) * (this.lefty ? -1 : 1); }
   /** 0..1 shot power. A readied (single press) shot only builds a little. */
   charge() {

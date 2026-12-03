@@ -52,19 +52,39 @@ export class AI {
   private hitZ = SERVE_APEX;
   private tossed = false;
 
-  constructor(public side: Side, public level: AILevel) {}
+  private called = -1;
+
+  constructor(public side: Side, public level: AILevel, public idx: number = side) {}
+
+  /** A new point is about to be served. */
+  onPoint(g: Game) {
+    // Doubles: the server's partner starts at the net and stays there.
+    const sv = g.players[g.serverIdx];
+    this.netMode = g.opts.doubles && sv.side === this.side && sv.idx !== this.idx;
+    this.plan = null;
+    this.choice = null;
+    this.queue = [];
+  }
 
   think(g: Game, dt: number): Ctrl {
     const c = emptyCtrl();
-    const p = g.players[this.side];
+    const p = g.players[this.idx];
     if (g.phase === 'serve') {
-      this.netMode = false;
       this.plan = null;
       return this.serve(g, p, dt, c);
     }
     if (g.phase !== 'rally') return c;
     this.tossed = false;
-    if (!g.incoming(p)) {
+    let mine = g.incoming(p);
+    if (mine && g.opts.doubles) {
+      mine = g.shotOwner(this.side) === p;
+      // Next to a human partner, call the ball once so they know to leave it.
+      if (mine && this.called !== g.hitCount && g.teamHuman(this.side) && g.ball.lastHitter !== this.side) {
+        this.called = g.hitCount;
+        if (Math.random() < 0.25) g.msg('MINE!', '#f8d048', 0.5);
+      }
+    }
+    if (!mine) {
       this.plan = null;
       this.choice = null;
       this.recover(g, p, c);
@@ -177,9 +197,10 @@ export class AI {
   private decide(g: Game, p: Player) {
     const plan = this.plan!;
     const L_ = this.level;
-    const opp = g.players[1 - this.side];
-    const oppAtNet = Math.abs(opp.y - HALF) < 5.5;
-    const oppDeep = Math.abs(opp.y - HALF) > HALF - 0.8;
+    const opps = g.team((1 - this.side) as Side);
+    const opp = opps.length > 1 ? { x: (opps[0].x + opps[1].x) / 2, y: 0 } : opps[0];
+    const oppAtNet = opps.some((o) => Math.abs(o.y - HALF) < 5.5);
+    const oppDeep = opps.every((o) => Math.abs(o.y - HALF) > HALF - 0.8);
     const short = Math.abs(plan.y - HALF) < 9.5; // contact well inside the baseline: attackable
     const stretched = plan.slack < 0.05;
     const away = Math.abs(opp.x) > 0.6 ? -Math.sign(opp.x) : Math.random() < 0.5 ? -1 : 1;
@@ -238,11 +259,13 @@ export class AI {
     const b = g.ball;
     const baseY = this.side === NEAR ? L + 0.8 : -0.8;
     const ty = this.netMode ? HALF - p.front * 3.2 : baseY;
-    steer(c, p, clamp(b.x * 0.35, -2.2, 2.2), ty, this.level.speedMul);
+    // Doubles: hold your half of the court, shading toward the ball.
+    const tx = g.opts.doubles ? p.halfSign * 2.4 + clamp(b.x * 0.2, -1, 1) : clamp(b.x * 0.35, -2.2, 2.2);
+    steer(c, p, tx, ty, this.level.speedMul);
   }
 
   private serve(g: Game, p: Player, dt: number, c: Ctrl): Ctrl {
-    if (g.server !== this.side) return c;
+    if (g.serverIdx !== this.idx) return c;
     const b = g.ball;
     if (p.state === 'serveReady') {
       this.serveT += dt;

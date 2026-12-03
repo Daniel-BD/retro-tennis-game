@@ -12,11 +12,13 @@ import type { Training } from './training';
 export interface MatchOptions {
   format: MatchFormat;
   level: AILevel | null; // CPU difficulty
-  humans: [boolean, boolean]; // which sides a person controls [far, near]
-  names: [string, string];
-  chars: [CharDef, CharDef];
-  lefty: [boolean, boolean];
+  /** Per player, in Game.players order [far0, near0, far1, near1]: is it a person? */
+  humans: boolean[];
+  names: [string, string]; // per side [far, near]
+  chars: CharDef[]; // per player
+  lefty: boolean[]; // per player
   court: Court;
+  doubles: boolean;
 }
 export interface SideStats { points: number; winners: number; errors: number; aces: number; doubleFaults: number; fastestServe: number }
 const newStats = (): SideStats => ({ points: 0, winners: 0, errors: 0, aces: 0, doubleFaults: 0, fastestServe: 0 });
@@ -40,7 +42,13 @@ export const TOGETHER = 0.06;
 
 export class Game {
   ball = new Ball();
-  players: [Player, Player] = [new Player(FAR), new Player(NEAR)];
+  /** [far0, near0] in singles; [far0, near0, far1, near1] in doubles. */
+  players: Player[] = [];
+  serverIdx = 1; // which player serves this game
+  private nextSlot = [0, 0]; // per team: which player serves the team's next service game
+  private gameKey = '';
+  /** For each player: 0 = first human controller, 1 = second, -1 = CPU. */
+  humanSlot: number[] = [];
   score: Score;
   stats: [SideStats, SideStats] = [newStats(), newStats()];
   rally = 0; // hits in the current point
@@ -78,19 +86,33 @@ export class Game {
   get pts() { return this.score.pts; }
   get games() { return this.score.games; }
   get server() { return this.score.server; }
+  /** Sideline for rally shots: doubles alleys count once there are four players. */
+  get width() { return this.opts.doubles ? DW : SW; }
+  team(side: Side) { return this.players.filter((p) => p.side === side); }
+  teamHuman(side: Side) { return this.team(side).some((p) => this.brains[p.idx] === null); }
 
   constructor(opts: Partial<MatchOptions> = {}) {
     this.opts = {
       format: FORMATS[2], level: LEVELS[1], humans: [false, true], names: ['CPU', 'YOU'],
-      chars: [ROSTER[5], ROSTER[0]], lefty: [false, false], court: COURTS[0], ...opts,
+      chars: [ROSTER[5], ROSTER[0]], lefty: [false, false], court: COURTS[0], doubles: false, ...opts,
     };
-    for (const p of this.players) {
-      p.setChar(this.opts.chars[p.side], this.opts.lefty[p.side]);
-      p.slideMul = this.opts.court.surface.slide;
+    const o = this.opts;
+    const n = o.doubles ? 4 : 2;
+    for (let i = 0; i < n; i++) {
+      const p = new Player(i % 2 === 0 ? FAR : NEAR);
+      p.idx = i;
+      p.slot = i < 2 ? 0 : 1;
+      p.setChar(o.chars[i] ?? ROSTER[(i * 3 + 2) % ROSTER.length], o.lefty[i] ?? false);
+      p.slideMul = o.court.surface.slide;
+      this.players.push(p);
     }
+    // Humans get controllers near side first: P1 is always at the bottom.
+    let hk = 0;
+    this.humanSlot = this.players.map(() => -1);
+    for (const i of [1, 3, 0, 2]) if (i < n && o.humans[i]) this.humanSlot[i] = hk++;
     this.ball.surf = this.opts.court.surface;
     this.score = new Score(this.opts.format, NEAR);
-    this.brains = this.players.map((p) => (this.opts.humans[p.side] ? null : new AI(p.side, this.opts.level ?? LEVELS[1])));
+    this.brains = this.players.map((p) => (this.humanSlot[p.idx] >= 0 ? null : new AI(p.side, this.opts.level ?? LEVELS[1], p.idx)));
     this.startPoint();
   }
 
@@ -104,15 +126,34 @@ export class Game {
     this.rally = 0;
     this.marks.length = 0;
     const deuce = this.score.deuceSide;
-    const sv = this.players[this.server];
-    const rc = this.players[1 - this.server];
-    this.serveXSign = (this.server === NEAR ? 1 : -1) * (deuce ? 1 : -1);
-    sv.reset(this.serveXSign * 0.9, this.server === NEAR ? L + 0.6 : -0.6, 'serveReady');
-    rc.reset(-this.serveXSign * 2.6, this.server === NEAR ? -0.9 : L + 0.9, 'idle');
+    const srv = this.server, rcv = (1 - srv) as Side;
+    // New service game (or tie-break server change): the team's other player serves next time.
+    const key = `${this.score.sets}|${this.score.games}|${srv}`;
+    if (key !== this.gameKey) {
+      this.gameKey = key;
+      const team = this.team(srv);
+      this.serverIdx = team[this.nextSlot[srv] % team.length].idx;
+      this.nextSlot[srv]++;
+    }
+    this.serveXSign = (srv === NEAR ? 1 : -1) * (deuce ? 1 : -1);
+    const sv = this.players[this.serverIdx];
+    // Receiver: in doubles, whoever covers the half the serve goes to.
+    const rc = this.team(rcv).find((p) => !this.opts.doubles || p.halfSign === -this.serveXSign) ?? this.team(rcv)[0];
+    const dbl = this.opts.doubles;
+    sv.reset(this.serveXSign * (dbl ? 1.6 : 0.9), srv === NEAR ? L + 0.6 : -0.6, 'serveReady');
+    rc.reset(-this.serveXSign * 2.6, srv === NEAR ? -0.9 : L + 0.9, 'idle');
+    if (dbl) {
+      // Server's partner up at the net, receiver's partner on the service line, each on the other half.
+      const sp = this.team(srv).find((p) => p !== sv)!;
+      const rp = this.team(rcv).find((p) => p !== rc)!;
+      sp.reset(-this.serveXSign * 2.4, srv === NEAR ? HALF + 3 : HALF - 3, 'idle');
+      rp.reset(this.serveXSign * 2.4, srv === NEAR ? HALF - SERVICE : HALF + SERVICE, 'idle');
+    }
     b.reset();
     b.held = true;
     b.visible = true;
     this.holdBall(sv);
+    for (const ai of this.brains) ai?.onPoint(this);
   }
 
   holdBall(p: Player) {
@@ -141,7 +182,7 @@ export class Game {
     const wasTb = this.score.tiebreak;
     const r = this.score.point(w);
     if (text) this.msg(text, text === 'OUT!' ? '#f86060' : '#f8f8f8');
-    sfx.point(this.brains[w] === null);
+    sfx.point(this.teamHuman(w));
     this.next = () => this.startPoint();
     this.deadT = 1.5;
     if (r.match !== null) {
@@ -186,8 +227,11 @@ export class Game {
     this.updateFx(dt);
     if (this.hitstop > 0) {
       this.hitstop--;
-      if (human.aPressed) this.near.bufA = 0.12;
-      if (human.bPressed) this.near.bufB = 0.12;
+      for (const p of this.players) {
+        const c = this.humanSlot[p.idx] === 0 ? human : this.humanSlot[p.idx] === 1 ? human2 : null;
+        if (c?.aPressed) p.bufA = 0.12;
+        if (c?.bPressed) p.bufB = 0.12;
+      }
       return;
     }
 
@@ -203,15 +247,16 @@ export class Game {
 
     this.training?.update(this, dt);
     const ctrls = this.players.map((p) =>
-      this.brains[p.side]?.think(this, dt) ?? (p.side === NEAR ? human : human2 ?? emptyCtrl()));
-    for (const p of this.players) this.updatePlayer(p, ctrls[p.side], dt);
+      this.brains[p.idx]?.think(this, dt) ?? (this.humanSlot[p.idx] === 0 ? human : human2 ?? emptyCtrl()));
+    for (const p of this.players) this.updatePlayer(p, ctrls[p.idx], dt);
+    if (this.opts.doubles) this.separate();
 
     const b = this.ball;
     this.events.length = 0;
     b.step(dt, this.events);
-    if (b.held) this.holdBall(this.players[this.server]);
+    if (b.held) this.holdBall(this.players[this.serverIdx]);
     this.handleEvents();
-    for (const p of this.players) this.checkHit(p, ctrls[p.side]);
+    for (const p of this.players) this.checkHit(p, ctrls[p.idx]);
 
     // Safety net: ball wandered off the world
     if (this.phase === 'rally' && (b.y < -12 || b.y > L + 12 || Math.abs(b.x) > 14)) {
@@ -221,6 +266,53 @@ export class Game {
     }
 
     this.updateCamera(dt);
+  }
+
+  /** Teammates never overlap: push them apart sideways. */
+  separate() {
+    for (const side of [FAR, NEAR] as Side[]) {
+      const [a, b] = this.team(side);
+      if (!b) continue;
+      const dx = b.x - a.x, dy = b.y - a.y;
+      if (Math.abs(dx) < 0.9 && Math.abs(dy) < 0.9) {
+        const push = (0.9 - Math.abs(dx)) / 2 * (dx >= 0 ? 1 : -1);
+        a.x -= push;
+        b.x += push;
+      }
+    }
+  }
+
+  private ownerKey = -1;
+  private ownerIdx = -1;
+  /** Doubles: which player of the receiving team takes the current shot.
+   *  Next to a human, the CPU partner covers its own half; two CPUs take whoever is closer. */
+  shotOwner(side: Side): Player {
+    const team = this.team(side);
+    if (team.length < 2) return team[0];
+    if (this.ownerKey !== this.hitCount) {
+      this.ownerKey = this.hitCount;
+      // Where the ball will be when it reaches this side at a playable height.
+      const sim = this.ball.clone();
+      const ev: BallEvent[] = [];
+      let x = sim.x, y = sim.y;
+      for (let i = 0; i < 180; i++) {
+        sim.step(1 / 60, ev);
+        x = sim.x; y = sim.y;
+        const inHalf = side === NEAR ? sim.y > HALF + 1 : sim.y < HALF - 1;
+        if (inHalf && sim.z < 2.6) break;
+      }
+      const [a, b] = team;
+      const human = team.find((p) => this.brains[p.idx] === null);
+      let pick: Player;
+      if (human && team.every((p) => this.brains[p.idx] === null)) pick = Math.hypot(a.x - x, a.y - y) <= Math.hypot(b.x - x, b.y - y) ? a : b;
+      else if (human) {
+        const cpu = team.find((p) => p !== human)!;
+        // The human can always play it; the CPU only claims balls on its own half.
+        pick = x * cpu.halfSign > 0.4 ? cpu : human;
+      } else pick = Math.hypot(a.x - x, a.y - y) <= Math.hypot(b.x - x, b.y - y) ? a : b;
+      this.ownerIdx = pick.idx;
+    }
+    return this.players[this.ownerIdx];
   }
 
   incoming(p: Player) {
@@ -591,10 +683,10 @@ export class Game {
           if (!inBox) { this.fault(); continue; }
           if (b.cord) { this.let(); continue; }
         } else if (side === hitter) { this.pointTo(other, '', 'error'); continue; }
-        else if (Math.abs(ev.x) > SW + 0.04 || ev.y < -0.04 || ev.y > L + 0.04) { this.pointTo(other, 'OUT!', 'error'); continue; }
+        else if (Math.abs(ev.x) > this.width + 0.04 || ev.y < -0.04 || ev.y > L + 0.04) { this.pointTo(other, 'OUT!', 'error'); continue; }
         this.bounces = 1;
       } else {
-        this.pointTo(hitter, b.isServe ? 'ACE!' : this.brains[hitter] === null ? 'WINNER!' : '', b.isServe ? 'ace' : 'winner');
+        this.pointTo(hitter, b.isServe ? 'ACE!' : this.teamHuman(hitter) ? 'WINNER!' : '', b.isServe ? 'ace' : 'winner');
       }
     }
     if (this.training) this.training.events(this, this.events);

@@ -84,14 +84,17 @@ export class MainMenuScene implements Scene {
 
 // ───────────────────────────── exhibition ─────────────────────────────
 
-export const EXH_MODES = ['1P VS CPU', '2P VS'];
+export const EXH_MODES = ['1P VS CPU', '2P VS', 'DOUBLES 1P', 'DOUBLES CO-OP', 'DOUBLES 2P VS'];
+/** Who a person controls in each mode, by player index [far0, near0, far1, near1]. */
+const EXH_HUMANS: boolean[][] = [[false, true], [true, true], [false, true, false, false], [false, true, false, true], [true, true, false, false]];
+const EXH_NAMES: [string, string][] = [['CPU', 'YOU'], ['P2', 'P1'], ['CPU', 'YOU'], ['CPU', 'P1+P2'], ['P2', 'P1']];
 
 export class ExhibitionScene implements Scene {
   t = 0;
   menu: Menu;
   constructor() {
     const s = app.save, e = s.exh;
-    const twoP = () => EXH_MODES[e.mode] === '2P VS';
+    const twoP = () => e.mode === 1 || e.mode === 4;
     const courts = () => COURTS.filter(courtUnlocked);
     const court = () => courtById(e.court);
     const pick = (onPick: (c: string, l: boolean) => void, title: string) => () =>
@@ -108,7 +111,7 @@ export class ExhibitionScene implements Scene {
         e.court = list[cycle(Math.max(0, list.indexOf(court())), d, list.length)].id;
         persist();
       } },
-      { label: 'CPU', value: () => LEVELS[s.cpuLevel].name, change: (d) => { s.cpuLevel = cycle(s.cpuLevel, d, LEVELS.length); persist(); }, disabled: twoP },
+      { label: 'CPU', value: () => LEVELS[s.cpuLevel].name, change: (d) => { s.cpuLevel = cycle(s.cpuLevel, d, LEVELS.length); persist(); }, disabled: () => app.save.exh.mode === 1 },
       { label: 'FORMAT', value: () => FORMATS[s.lastFormat].name, change: (d) => { s.lastFormat = cycle(s.lastFormat, d, FORMATS.length); persist(); } },
       { label: 'PLAY!', a: () => app.stack.push(new MatchScene(this.options())) },
       { label: 'BACK', a: () => app.stack.pop() },
@@ -116,12 +119,23 @@ export class ExhibitionScene implements Scene {
   }
   options(): Partial<MatchOptions> {
     const s = app.save, e = s.exh;
-    const twoP = EXH_MODES[e.mode] === '2P VS';
+    const mode = e.mode % EXH_MODES.length;
     const p2 = e.p2 === 'random' ? cpuChar(s.lastChar) : charById(e.p2);
+    const chars = [p2, charById(s.lastChar)];
+    const lefty = [e.p2 === 'random' ? Math.random() < 0.15 : e.p2Lefty, s.lastLefty];
+    const doubles = mode >= 2;
+    if (doubles) {
+      // Partners: random CPU characters not already on court.
+      for (let i = 0; i < 2; i++) {
+        let c = cpuChar(s.lastChar);
+        for (let k = 0; k < 8 && chars.includes(c); k++) c = cpuChar(s.lastChar);
+        chars.push(c);
+        lefty.push(Math.random() < 0.15);
+      }
+    }
     return {
       format: FORMATS[s.lastFormat], level: LEVELS[s.cpuLevel], court: courtById(e.court),
-      humans: [twoP, true], names: twoP ? ['P2', 'P1'] : ['CPU', 'YOU'],
-      chars: [p2, charById(s.lastChar)], lefty: [e.p2 === 'random' ? Math.random() < 0.15 : e.p2Lefty, s.lastLefty],
+      humans: EXH_HUMANS[mode], names: EXH_NAMES[mode], chars, lefty, doubles,
     };
   }
   update(dt: number, inp: InputFrame) {
@@ -159,7 +173,7 @@ export class MatchScene implements Scene {
   pauseItems: () => Item[] = () => [];
   constructor(public opts: Partial<MatchOptions>, public onOver?: (g: Game) => void, public setup?: (g: Game) => void) {
     this.game = this.create();
-    this.twoPlayer = this.game.brains.every((b) => b === null);
+    this.twoPlayer = this.game.humanSlot.filter((h) => h >= 0).length >= 2;
   }
   create() {
     const g = new Game(this.opts);
@@ -237,8 +251,8 @@ export class ResultsScene implements Scene {
     const game = this.game, sc = game.score;
     const w = sc.winner ?? NEAR;
     const names = game.opts.names;
-    const human = game.brains[w] === null;
-    const title = human && game.brains[(1 - w) as Side] !== null ? 'YOU WIN!' : `${names[w]} WINS`;
+    const human = game.teamHuman(w);
+    const title = human && !game.teamHuman((1 - w) as Side) ? 'YOU WIN!' : `${names[w]} WINS`;
     center(g, title, 8, human ? '#f8d048' : '#f86060', 2);
     const sets = sc.history.map(([f, n]) => `${n}-${f}`).join('  ') || '-';
     center(g, sets, 24, UI.text);

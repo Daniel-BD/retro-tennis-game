@@ -260,7 +260,8 @@ function drawBall(g: CanvasRenderingContext2D, game: Game, cam: number) {
     g.fillRect(Math.round(px(t.x, t.y) + rand(-3, 3)), Math.round(py(t.y, t.z) + rand(-3, 3)) - cam, 1, 1);
   }
   const x = Math.round(px(b.x, b.y)), y = Math.round(py(b.y, b.z)) - cam;
-  if (game.near.state === 'serveToss' && Math.abs(b.z - SERVE_APEX) < 0.168) {
+  const sv = game.players[game.serverIdx];
+  if (sv.state === 'serveToss' && game.brains[sv.idx] === null && Math.abs(b.z - SERVE_APEX) < 0.168) {
     // serve timing cue: the ball glints at the perfect height
     g.fillStyle = '#f8f8f8';
     g.fillRect(x - 3, y, 1, 1);
@@ -457,8 +458,8 @@ function drawHud(g: CanvasRenderingContext2D, game: Game) {
     drawTextOutlined(g, t, VIEW - 3 - textWidth(t), 11, '#c8e8f8', ink);
   }
 
-  const near = game.near;
-  if (game.showServeHint && game.server === NEAR && game.brains[NEAR] === null && (near.state === 'serveReady' || near.state === 'serveToss') &&
+  const near = game.players[game.serverIdx];
+  if (game.showServeHint && near.side === NEAR && game.brains[near.idx] === null && (near.state === 'serveReady' || near.state === 'serveToss') &&
     Math.floor(game.time * 3) % 3 !== 0) {
     const t = near.state === 'serveReady' ? 'X OR Z: TOSS' : 'A/B/A+B AT THE TOP!';
     drawTextOutlined(g, t, Math.round((VIEW - textWidth(t)) / 2), 112, '#f8f8f8', ink);
@@ -486,7 +487,7 @@ function drawDebug(g: CanvasRenderingContext2D, game: Game, cam: number) {
   // AI intent: contact point (magenta), body target (cyan), chosen shot
   for (const ai of game.brains) {
     if (!ai) continue;
-    const p = game.players[ai.side];
+    const p = game.players[ai.idx];
     const fy = Math.round(py(p.y)) - cam;
     const tag = `${ai.level.name[0]}${ai.netMode ? ' NET' : ''}${ai.choice ? ' ' + ai.choice.toUpperCase() : ''}`;
     drawText(g, tag, Math.round(px(p.x, p.y)) - 8, fy + 3, '#ff80ff');
