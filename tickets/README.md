@@ -22,7 +22,7 @@ Update `Status` when work starts and when it's done, and reference the ticket nu
 | 06 | [Shot angle by timing, spin curve, incoming spin](06-angle-and-spin.md) | done |
 | 07 | [Serve variety, aim, speed readout, lets](07-serve-variety.md) | done |
 | 08 | [Automated tests for physics and rules](08-rules-tests.md) | done |
-| 09 | [Deploy to GitHub Pages](09-deploy-github-pages.md) | blocked |
+| 09 | [Deploy to GitHub Pages](09-deploy-github-pages.md) | done |
 | 10 | [Real rally AI](10-rally-ai.md) | done |
 | 11 | [AI difficulty levels](11-ai-difficulty.md) | done |
 | 12 | [Scene system, title, menus, pause, results](12-scenes-and-menus.md) | done |

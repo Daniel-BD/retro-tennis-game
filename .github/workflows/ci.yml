@@ -22,19 +22,22 @@ jobs:
       - run: npm test
       - run: npm run build
       - uses: actions/upload-pages-artifact@v3
-        if: github.ref == 'refs/heads/main' && vars.DEPLOY_PAGES == 'true'
+        if: github.ref == 'refs/heads/main'
         with:
           path: dist
 
-  # Publishing is opt-in: GitHub Pages on a private repo needs a paid plan (or a public repo).
-  # Enable Pages (Settings → Pages → Source: GitHub Actions) and set the repository variable DEPLOY_PAGES=true.
+  # Publishes main to GitHub Pages: https://daniel-bd.github.io/retro-tennis-game/
+  # Requires Settings → Pages → Source: GitHub Actions.
   deploy:
     needs: build
-    if: github.ref == 'refs/heads/main' && vars.DEPLOY_PAGES == 'true'
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       pages: write
       id-token: write
+    concurrency:
+      group: pages
+      cancel-in-progress: false
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
