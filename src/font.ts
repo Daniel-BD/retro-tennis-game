@@ -20,6 +20,9 @@ const F: Record<string, number[]> = {
 export const textWidth = (s: string, scale = 1) => Math.max(0, s.length * 4 * scale - scale);
 
 export function drawText(g: CanvasRenderingContext2D, s: string, x: number, y: number, col: string, scale = 1) {
+  // Snap to whole pixels: a fractional origin (e.g. centring an odd-width string) antialiases every glyph into a smear.
+  x = Math.round(x);
+  y = Math.round(y);
   g.fillStyle = col;
   for (const ch of s.toUpperCase()) {
     const rows = F[ch] ?? F[' '];
