@@ -342,7 +342,7 @@ function drawAura(g: CanvasRenderingContext2D, p: Player, cam: number, time: num
 const easeOut = (u: number) => 1 - (1 - u) * (1 - u);
 
 /** Racket pose: hand position in sprite coords + angle in degrees (0 = up, clockwise). */
-function racketPose(p: Player, game: Game): { hx: number; hy: number; a: number } {
+function racketPose(p: Player, game: Game): { hx: number; hy: number; a: number; side?: number } {
   const near = p.side === NEAR;
   const handRow = near ? 9 : 10;
   const fhX = near ? 11 : 0, bhX = near ? 0 : 11;
@@ -364,7 +364,16 @@ function racketPose(p: Player, game: Game): { hx: number; hy: number; a: number 
       const [a0, a1] = tbl[p.swingKind];
       const over = p.swingKind === 'smash' || p.swingKind === 'serve';
       const hx = p.swingKind === 'back' ? bhX : fhX;
-      return { hx, hy: over ? shoulder : handRow, a: a0 + (a1 - a0) * u };
+      const hy = over ? shoulder : handRow;
+      const a = a0 + (a1 - a0) * u;
+      if (!near || p.swingKind === 'volley') return { hx, hy, a };
+      const side = hx > 5 ? 1 : -1; // the hand the swing started on; hx itself crosses the middle below
+      // Near player (seen from behind): the follow-through carries the hand across the body, so the racket
+      // (drawn under the sprite by then) wraps over the opposite shoulder, or to the opposite hip on an
+      // overhead, instead of disappearing behind the back.
+      const w = Math.max(0, Math.min(1, (u - 0.45) / 0.55));
+      const crossX = hx > 5 ? 4 : 7, crossY = over ? handRow + 1 : shoulder - 2;
+      return { hx: hx + (crossX - hx) * w, hy: hy + (crossY - hy) * w, a, side };
     }
     case 'serveToss':
       return { hx: fhX, hy: shoulder, a: near ? 160 : -20 };
@@ -396,18 +405,34 @@ function drawPlayer(g: CanvasRenderingContext2D, p: Player, cam: number, game: G
   const f = SHEET.frames[`${facing}/${p.char.style}/${pose}`];
   const fx = Math.round(px(p.x, p.y)), fy = Math.round(py(p.y)) - cam;
   const ox = fx - SHEET.anchor.x, oy = fy - SHEET.anchor.y;
-  g.drawImage(frameCanvas(facing, p.char.style, pose, p.char.pal, p.lefty), ox, oy);
-  if (!f || pose === 'defeat') return;
+  const body = () => g.drawImage(frameCanvas(facing, p.char.style, pose, p.char.pal, p.lefty), ox, oy);
+  if (!f || pose === 'defeat') { body(); return; }
   if (pose.startsWith('victory')) { // racket held up high
+    body();
     drawRacket(g, ox + f.bodyX + (p.lefty ? 0 : 11), oy + f.bodyY + 1, p.lefty ? -15 : 15);
     return;
   }
   const rp = racketPose(p, game);
-  let hx = rp.hx, a = rp.a;
-  if (p.lefty) { hx = 11 - hx; a = -a; } // the frame is mirrored, so mirror the racket too
+  let hx = rp.hx, a = rp.a, side = rp.side ?? (hx > 5 ? 1 : -1);
+  if (p.lefty) { hx = 11 - hx; a = -a; side = -side; } // the frame is mirrored, so mirror the racket too
   const lunging = pose === 'lunge';
-  const reachOut = lunging ? (hx > 5 ? 2 : -2) : 0;
-  drawRacket(g, ox + f.bodyX + hx + reachOut, oy + f.bodyY + rp.hy + (lunging ? 1 : 0), a);
+  const reachOut = lunging ? side * 2 : 0;
+  const racket = () => drawRacket(g, ox + f.bodyX + hx + reachOut, oy + f.bodyY + rp.hy + (lunging ? 1 : 0), a);
+  // A racket on the far side of the body from the camera goes under the sprite, so the body hides it.
+  if (racketBehind(near, side, a)) { racket(); body(); } else { body(); racket(); }
+}
+
+/**
+ * Is the racket on the far side of the player's body, as seen by the camera?
+ * Screen-up is toward the far baseline, so a racket pointing up is away from the camera for both players:
+ * in front of the near player (who shows us their back) and behind the far player (who faces us).
+ * The near player's follow-through also wraps across the front of the body to the other hip, which points
+ * down-screen but is still in front of them, so it goes under the sprite too.
+ */
+function racketBehind(near: boolean, handSide: number, deg: number) {
+  const a = (deg * Math.PI) / 180;
+  if (Math.cos(a) > 0.2) return true;
+  return near && handSide * Math.sin(a) < -0.2;
 }
 
 function drawRacket(g: CanvasRenderingContext2D, ox: number, oy: number, deg: number) {
