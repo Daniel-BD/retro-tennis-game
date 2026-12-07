@@ -48,6 +48,16 @@ describe('solveShot', () => {
     expect(Math.hypot(r.x - 3, r.y - 3)).toBeLessThan(0.35);
   });
 
+  it('hooked slice bananas wide, then bends back onto the target', () => {
+    const b = new Ball();
+    Object.assign(b, { x: 0, y: L - 1, z: 1, g: 9.8 * 0.6, curve: -13, spinActive: true, kind: 'slice' });
+    solveShot(b, 3.4, 3, 16, 0.25, true);
+    let widest = 0;
+    while (b.z > 0 || b.y > HALF) { b.step(1 / 60); widest = Math.max(widest, b.x); }
+    expect(widest).toBeGreaterThan(4.3); // flies outside the singles line on the way
+    expect(Math.hypot(b.x - 3.4, b.y - 3)).toBeLessThan(0.4);
+  });
+
   it('solveApex lob reaches the target', () => {
     const b = new Ball();
     Object.assign(b, { x: 0, y: L - 1, z: 1, g: 9.8 });
