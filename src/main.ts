@@ -35,7 +35,13 @@ function fit() {
     const avail = land ? Math.min(window.innerHeight - 50, window.innerWidth - 360) : Math.min(window.innerWidth - 40, window.innerHeight - 300);
     s = Math.max(1, avail / VIEW);
   } else {
-    const avail = Math.min(window.innerWidth - 80, window.innerHeight - 140);
+    // Controls panel beside the screen on wide windows, below it otherwise; size the screen around it.
+    const legend = document.getElementById('legend')!;
+    const W = window.innerWidth, H = window.innerHeight;
+    document.body.classList.toggle('side', W - H > 220);
+    const avail = document.body.classList.contains('side')
+      ? Math.min(W - legend.offsetWidth - 120, H - 60)
+      : Math.min(W - 60, H - legend.offsetHeight - 80);
     const auto = Math.max(1, Math.floor(avail / VIEW));
     s = app.save.settings.scale || auto;
   }
@@ -48,8 +54,8 @@ function fit() {
 if (wantsTouch()) initTouch();
 app.refreshDisplay = fit;
 window.addEventListener('resize', fit);
+if (!app.dev) for (const id of ['devkeys', 'devkeys2']) document.getElementById(id)!.hidden = true;
 applyAll();
-if (!app.dev) document.getElementById('devkeys')!.hidden = true;
 
 // Fixed 60 Hz simulation, rendered every animation frame.
 const STEP = 1 / 60;

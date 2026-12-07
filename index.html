@@ -14,8 +14,23 @@
     #lcd { position: absolute; left: 18px; top: 18px; pointer-events: none;
       background-image: linear-gradient(to right, rgba(0,0,0,.22) 1px, transparent 1px), linear-gradient(to bottom, rgba(0,0,0,.22) 1px, transparent 1px); }
     canvas.lcd { filter: saturate(0.85) contrast(0.95) brightness(1.04); }
-    #legend { text-align: center; color: #8888a0; }
-    #legend b { color: #e8e8f0; font-weight: normal; background: #2a2a3a; padding: 0 5px; border-radius: 3px; }
+    /* ── Controls panel: grouped, key caps, beside the screen when there is room ── */
+    body.side #wrap { flex-direction: row; align-items: center; gap: 28px; }
+    #legend { display: grid; grid-template-columns: repeat(2, auto); gap: 14px 32px; padding: 14px 18px; background: #1c1c28; border: 1px solid #2e2e42; border-radius: 10px;
+      font: 14px/1.3 system-ui, -apple-system, "Segoe UI", sans-serif; color: #b8b8cc; }
+    body.side #legend { grid-template-columns: auto; gap: 14px; }
+    #legend section { display: grid; grid-template-columns: 9.5em auto; gap: 6px 12px; align-content: start; align-items: center; }
+    #legend h4 { grid-column: 1 / -1; margin: 0 0 2px; font-size: 11px; font-weight: 700; letter-spacing: .08em; color: #f8c060; }
+    #legend .k { display: flex; gap: 4px; align-items: center; justify-content: flex-end; white-space: nowrap; }
+    #legend kbd { display: inline-block; min-width: 22px; padding: 2px 6px; text-align: center; font: 600 12px/16px ui-monospace, Menlo, monospace; color: #f0f0f8;
+      background: #34344a; border-radius: 5px; box-shadow: inset 0 -2px 0 #1e1e2c, 0 0 0 1px #46465e; }
+    #legend .btn { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: #b83050; color: #fff; font: 700 11px system-ui, sans-serif; box-shadow: 0 2px 0 #701830; }
+    #legend .then { color: #707088; font-size: 12px; }
+    #legend .note { grid-column: 1 / -1; color: #707088; font-size: 12px; }
+    #legend[hidden], #legend [hidden] { display: none; }
+    #legend section > span { white-space: nowrap; }
+    @media (min-width: 1180px) { body:not(.side) #legend { grid-template-columns: repeat(4, auto); } }
+    @media (max-width: 520px) { #legend { grid-template-columns: auto; } }
     #tune { width: 280px; max-height: 90vh; overflow: auto; background: #1e1e2a; border: 1px solid #3a3a50; border-radius: 8px; padding: 10px 12px; }
     #tune[hidden] { display: none; }
     #tune h3 { margin: 0 0 8px; font-size: 13px; color: #f8c060; }
@@ -72,10 +87,31 @@
   <div id="wrap">
     <div id="bezel"><canvas id="screen" width="160" height="160"></canvas><div id="lcd" hidden></div></div>
     <div id="legend">
-      <b>Arrows/WASD</b> move &amp; aim &nbsp; <b>X/K</b> A: topspin &nbsp; <b>Z/J</b> B: slice &nbsp; <b>A+B</b> flat / smash<br>
-      tap twice to charge &nbsp; <b>C/Shift</b> cancel &nbsp; A→B lob &nbsp; B→A drop &nbsp; A+B on the <b>★</b> = mega smash<br>
-      <b>Enter/Esc</b> start / pause &nbsp; <b>M</b> mute &nbsp; gamepad supported
-      <span id="devkeys"><br>dev: <b>T</b> tuning &nbsp; <b>H</b> hitboxes</span>
+      <section>
+        <h4>MOVE</h4>
+        <span class="k"><kbd>Arrows</kbd><kbd>WASD</kbd></span><span>Move and aim</span>
+      </section>
+      <section>
+        <h4>SHOTS</h4>
+        <span class="k"><i class="btn">A</i><kbd>X</kbd><kbd>K</kbd></span><span>Topspin</span>
+        <span class="k"><i class="btn">B</i><kbd>Z</kbd><kbd>J</kbd></span><span>Slice</span>
+        <span class="k"><i class="btn">A</i>+<i class="btn">B</i></span><span>Flat / smash</span>
+      </section>
+      <section>
+        <h4>SPECIALS</h4>
+        <span class="k"><i class="btn">A</i><span class="then">then</span><i class="btn">B</i></span><span>Lob</span>
+        <span class="k"><i class="btn">B</i><span class="then">then</span><i class="btn">A</i></span><span>Drop shot</span>
+        <span class="k"><span class="then">tap twice</span></span><span>Charge</span>
+        <span class="k"><kbd>C</kbd><kbd>Shift</kbd></span><span>Cancel charge</span>
+        <span class="k"><i class="btn">A</i>+<i class="btn">B</i><span class="then">on</span><kbd>★</kbd></span><span>Mega smash</span>
+      </section>
+      <section>
+        <h4>GAME</h4>
+        <span class="k"><kbd>Enter</kbd><kbd>Esc</kbd></span><span>Start / pause</span>
+        <span class="k"><kbd>M</kbd></span><span>Mute</span>
+        <span class="note">Gamepads work too.</span>
+        <span id="devkeys" class="k"><kbd>T</kbd><kbd>H</kbd></span><span id="devkeys2">Dev: tuning, hitboxes</span>
+      </section>
     </div>
   </div>
   <div id="tune" hidden></div>
