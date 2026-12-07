@@ -681,10 +681,8 @@ export class Game {
     b.lastHitter = p.side;
     b.isServe = false;
     b.curve = 0;
-    b.jerk = 0;
-    b.bounceKick = 0;
     b.trail = [];
-    b.trailMax = TRAIL_COLORS[kind] ? (kind === 'top' || kind === 'slice' ? 8 + Math.round(b.power * 10) : 3 + Math.round(b.power * 7)) : 0;
+    b.trailMax = TRAIL_COLORS[kind] ? 2 + Math.round(b.power * 6) : 0;
     b.spinMul = m.spin;
     b.tricky = m.tricky;
     b.z = Math.max(b.z, 0.25);
@@ -700,14 +698,12 @@ export class Game {
       case 'top': // dips and bends outward
         b.g = G * (1 + (TUNE.topGravMul - 1) * m.spin) * float;
         b.curve = dir * TUNE.topCurve * spin;
-        b.bounceKick = dir * TUNE.topKick * spin;
-        solveShot(b, xt, yt, lerp(TUNE.topSpeedMin, TUNE.topSpeedMax, ch) * mul, 0.25, true);
+        solveShot(b, xt, yt, lerp(TUNE.topSpeedMin, TUNE.topSpeedMax, ch) * mul);
         break;
       case 'slice': // floats and bends inward
         b.g = G * TUNE.sliceGravMul * float;
         b.curve = -dir * TUNE.sliceCurve * spin;
-        b.bounceKick = -dir * TUNE.sliceKick * spin;
-        solveShot(b, xt, yt, lerp(TUNE.sliceSpeedMin, TUNE.sliceSpeedMax, ch) * mul, 0.25, true);
+        solveShot(b, xt, yt, lerp(TUNE.sliceSpeedMin, TUNE.sliceSpeedMax, ch) * mul);
         break;
       case 'flat':
         b.g = G * TUNE.flatGravMul * float;
@@ -744,10 +740,7 @@ export class Game {
     } else if (kind === 'volley' || dropVolley) {
       this.hitstop = Math.min(this.hitstop, 2);
       sfx.volley();
-    } else {
-      sfx.shot(kind, pw);
-      if (pw >= 0.8) this.shake = Math.max(this.shake, sweet ? 6 : 3); // big hits rattle the screen
-    }
+    } else sfx.shot(kind, pw);
     if (sweet && p.side === NEAR) this.msg('NICE!', '#f8d048', 0.7);
     const sx = px(b.x, b.y), sy = py(b.y, b.z);
     const n = 4 + Math.round(pw * 10) + (sweet ? 8 : 0);
@@ -793,9 +786,7 @@ export class Game {
     const G = TUNE.gravity;
     b.kind = type;
     b.g = G * (type === 'top' ? 1.6 : type === 'flat' ? 1.25 : 1.0);
-    b.curve = type === 'slice' ? boxSign * TUNE.serveCurve : 0;
-    b.jerk = 0;
-    b.bounceKick = type === 'slice' ? boxSign * 2 : 0;
+    b.curve = type === 'slice' ? boxSign * 2.4 : 0;
     b.power = perfect ? 1 : q * 0.55;
     b.trailMax = 2 + Math.round(b.power * 6);
     b.spinActive = true;
@@ -808,7 +799,7 @@ export class Game {
     const speed = lerp(TUNE.serveSpeedMin, TUNE.serveSpeedMax, q * q) * (type === 'flat' ? 1.08 : 0.85) * p.mod.power;
     b.spinMul = p.mod.spin;
     b.tricky = p.mod.tricky;
-    solveShot(b, xt, yt, speed, type === 'flat' ? 0.1 : 0.25, type === 'slice');
+    solveShot(b, xt, yt, speed, type === 'flat' ? 0.1 : 0.25);
     this.serveKmh = Math.round(Math.hypot(b.vx, b.vy, b.vz) * 3.6 * 1.6); // "game" km/h
     this.serveKmhT = 1.8;
     this.hitCount++;

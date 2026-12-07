@@ -37,22 +37,19 @@ export const DEFAULT_TUNE = {
   timingAngle: 1.6, // meters of cross-court pull (early) / down-the-line push (late)
   gravity: 9.8,
   topSpeedMin: 15,
-  topSpeedMax: 28,
-  topGravMul: 2.4, // topspin loops up and dips hard
-  topCurve: 7, // topspin hooks outward late
-  topBounceRest: 0.98,
-  topBounceKeep: 1.08, // speed kept on bounce: topspin leaps forward
+  topSpeedMax: 27,
+  topGravMul: 1.75, // topspin dips harder
+  topCurve: 1.5, // topspin bends outward
+  topBounceRest: 0.82,
+  topBounceKeep: 1.0, // speed kept on bounce: topspin kicks
   sliceSpeedMin: 12,
   sliceSpeedMax: 19,
-  sliceGravMul: 0.6, // slice floats
-  sliceCurve: 13, // slice bananas: flies wide, then hooks back in
-  sliceBounceRest: 0.32, // slice skids low
-  sliceBounceKeep: 0.8,
-  sliceKick: 4, // m/s the slice keeps skidding sideways (inward) off the bounce
-  topKick: 2.5, // m/s the topspin jumps sideways (outward) off the bounce
-  serveCurve: 8, // slice serve bend
-  flatSpeedMin: 23,
-  flatSpeedMax: 38,
+  sliceGravMul: 0.75, // slice floats
+  sliceCurve: 3, // slice bends inward
+  sliceBounceRest: 0.42, // slice stays low
+  sliceBounceKeep: 0.62,
+  flatSpeedMin: 21,
+  flatSpeedMax: 33,
   flatGravMul: 1.45, // a touch of drop so a fast flat ball can still clear the net and land in
   flatBounceRest: 0.68,
   flatBounceKeep: 0.95,
@@ -61,15 +58,15 @@ export const DEFAULT_TUNE = {
   volleyReachMul: 1.25,
   volleySpeedMin: 14,
   volleySpeedMax: 21,
-  lobApex: 9,
+  lobApex: 7.5,
   dropSpeed: 7,
-  smashSpeed: 34,
-  smashChargeBonus: 10,
-  smashStarBonus: 12, // extra speed for smashing from the star
+  smashSpeed: 30,
+  smashChargeBonus: 8,
+  smashStarBonus: 8, // extra speed for smashing from the star
   starRadius: 1.6, // meters from the star that count as "on it"
   serveSpeedMin: 16,
   serveSpeedMax: 30,
-  hitstopMax: 8, // frames of freeze on a full power hit
+  hitstopMax: 6, // frames of freeze on a full power hit
   aiSpeed: 6,
   camFollow: 5,
 };

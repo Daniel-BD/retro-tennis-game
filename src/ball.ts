@@ -15,9 +15,6 @@ export class Ball {
   vx = 0; vy = 0; vz = 0;
   g = 9.8;
   curve = 0; // lateral acceleration (slice bend)
-  jerk = 0; // growth of the lateral acceleration per second: a late, hooking bend
-  age = 0; // seconds since the last hit
-  bounceKick = 0; // sideways m/s added on the first bounce: the spin grabs the court
   kind: ShotKind = 'flat';
   spinActive = false; // spin effects apply until the first bounce
   power = 0;
@@ -54,8 +51,7 @@ export class Ball {
     if (this.held) return;
     const y0 = this.y;
     if (!this.rolling) this.vz -= this.g * dt;
-    this.age += dt;
-    this.vx += (this.curve + this.jerk * this.age) * dt;
+    this.vx += this.curve * dt;
     if (this.wind && !this.rolling && this.z > 0.02) this.vx += this.wind * dt;
     this.x += this.vx * dt;
     this.y += this.vy * dt;
@@ -102,7 +98,6 @@ export class Ball {
         rest = 0.72 + (rest - 0.72) * this.spinMul;
         keep = 0.86 + (keep - 0.86) * this.spinMul;
         if (this.tricky) this.vx += (random() - 0.5) * 3;
-        this.vx += this.bounceKick;
       }
       this.vz = -this.vz * rest * this.surf.bounce;
       this.vx *= keep * this.surf.speed;
@@ -110,8 +105,6 @@ export class Ball {
       this.spinActive = false;
       this.g = TUNE.gravity;
       this.curve = 0;
-      this.jerk = 0;
-      this.bounceKick = 0;
       ev?.push({ type: 'bounce', x: this.x, y: this.y });
       if (this.vz < 0.9) {
         this.vz = 0;
@@ -131,12 +124,8 @@ export class Ball {
   }
 }
 
-/**
- * Aim the ball at (xt, yt) with a given horizontal speed, lowering speed until it clears the net.
- * The ball's `curve` is the average sideways acceleration; with `hook` it starts at zero and grows
- * through the flight, so the ball flies nearly straight and then bends hard late.
- */
-export function solveShot(b: Ball, xt: number, yt: number, speed: number, margin = 0.25, hook = false) {
+/** Aim the ball at (xt, yt) with a given horizontal speed, lowering speed until it clears the net. */
+export function solveShot(b: Ball, xt: number, yt: number, speed: number, margin = 0.25) {
   let s = speed;
   for (let i = 0; i < 24; i++) {
     const dx = xt - b.x, dy = yt - b.y;
@@ -153,12 +142,7 @@ export function solveShot(b: Ball, xt: number, yt: number, speed: number, margin
       }
     }
     if (ok || i === 23) {
-      b.age = 0;
-      if (hook) {
-        b.jerk = (2 * b.curve) / T;
-        b.curve = 0;
-        b.vx = (dx - (b.jerk * T * T * T) / 6) / T;
-      } else b.vx = (dx - 0.5 * b.curve * T * T) / T;
+      b.vx = (dx - 0.5 * b.curve * T * T) / T;
       b.vy = vy;
       b.vz = vz;
       return;
