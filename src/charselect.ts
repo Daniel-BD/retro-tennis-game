@@ -1,14 +1,12 @@
 // Character select: portrait grid, stat bars, handedness. Supports 1 or 2 players choosing in turn.
 import { VIEW } from './config';
 import { ROSTER, CharDef } from './characters';
-import { frameCanvas } from './spritesheet';
 import { app } from './app';
+import { frameCanvas } from './spritesheet';
 import { Scene, backdrop, center, panel, UI } from './ui';
 import { drawText, textWidth } from './font';
 import type { InputFrame } from './input';
 import { sfx } from './audio';
-
-export const isUnlocked = (c: CharDef) => !c.unlock || app.save.unlocks.includes(c.unlock);
 
 export interface Pick { char: CharDef; lefty: boolean }
 
@@ -41,7 +39,7 @@ export class CharSelectScene implements Scene {
     if (n.left) move(-1);
     if (n.right) move(1);
     if (n.up || n.down) move(cols);
-    if (n.a && isUnlocked(ROSTER[this.cur])) { this.hand = false; sfx.chargeStart(); }
+    if (n.a) { this.hand = false; sfx.chargeStart(); }
     if (n.b) {
       if (this.picks.length) { this.picks.pop(); this.who--; }
       else app.stack.pop();
@@ -60,34 +58,28 @@ export class CharSelectScene implements Scene {
         g.fillStyle = Math.floor(this.t * 6) % 2 ? UI.hi : '#ffffff';
         g.fillRect(x, y, 34, 1); g.fillRect(x, y + 33, 34, 1); g.fillRect(x, y, 1, 34); g.fillRect(x + 33, y, 1, 34);
       }
-      const unlocked = isUnlocked(c);
-      const cv = frameCanvas('front', c.style, sel && this.hand !== null ? 'victory0' : 'idle', unlocked ? c.pal : SILHOUETTE);
+      const cv = frameCanvas('front', c.style, sel && this.hand !== null ? 'victory0' : 'idle', c.pal);
       g.drawImage(cv, 0, 0, 16, 16, x + 1, y + 1, 32, 32); // head and shoulders, 2x
-      if (!unlocked) drawText(g, '?', x + 15, y + 14, '#f8f8f8');
       for (const [pi, p] of this.picks.entries()) if (p.char === c) drawText(g, `P${pi + 1}`, x + 2, y + 27, UI.hi);
     });
     // info panel
     const c = ROSTER[this.cur];
-    const unlocked = isUnlocked(c);
     panel(g, 8, 88, VIEW - 16, 66);
-    drawText(g, unlocked ? c.name : '???', 14, 93, UI.text, 2);
-    const arch = unlocked ? c.arch : 'LOCKED';
+    drawText(g, c.name, 14, 93, UI.text, 2);
+    const arch = c.arch;
     drawText(g, arch, VIEW - 14 - textWidth(arch), 96, UI.dim);
     const stats: [string, number][] = [['SPEED', c.stats.speed], ['POWER', c.stats.power], ['SPIN', c.stats.spin], ['CONTROL', c.stats.control]];
     stats.forEach(([label, v], i) => {
       const y = 108 + i * 8;
       drawText(g, label, 14, y, UI.dim);
       for (let k = 0; k < 5; k++) {
-        g.fillStyle = unlocked && k < v ? ['#58b8f8', '#f87838', '#c890f8', '#88f088'][i] : '#303850';
+        g.fillStyle = k < v ? ['#58b8f8', '#f87838', '#c890f8', '#88f088'][i] : '#303850';
         g.fillRect(52 + k * 10, y, 8, 5);
       }
     });
     if (this.hand !== null) {
       const h = `HAND: < ${this.hand ? 'LEFT' : 'RIGHT'} >`;
       drawText(g, h, VIEW - 14 - textWidth(h), 146, UI.hi);
-    } else if (!unlocked) drawText(g, 'WIN TOUR STAGES TO UNLOCK', 14, 146, '#f86060');
-    else drawText(g, 'A: CHOOSE  B: BACK', 14, 146, '#505878');
+    } else drawText(g, 'A: CHOOSE  B: BACK', 14, 146, '#505878');
   }
 }
-
-const SILHOUETTE: Record<string, string> = { k: '#101018', c: '#303850', h: '#303850', s: '#303850', w: '#303850', d: '#303850', p: '#303850', e: '#303850', l: '#303850' };

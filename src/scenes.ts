@@ -2,26 +2,24 @@
 import { VIEW, FAR, NEAR, Side } from './config';
 import { Game, MatchOptions, Snap } from './game';
 import { render, courtImage } from './render';
-import { COURTS, Court, courtById } from './courts';
+import { COURTS, courtById } from './courts';
 
-export const courtUnlocked = (c: Court) => !c.unlock || app.save.unlocks.includes(c.unlock);
-/** The court picked in Exhibition, or the default one if that court is still locked. */
-export const playableCourt = () => { const c = courtById(app.save.exh.court); return courtUnlocked(c) ? c : COURTS[0]; };
+/** The court picked on the offline screen (also used online). */
+export const playableCourt = () => courtById(app.save.exh.court);
 import { LEVELS } from './ai';
 import { FORMATS } from './score';
 import { app, persist, applyAll } from './app';
 import { Scene, Menu, Item, center, panel, backdrop, cycle, UI, INK } from './ui';
 import { drawText, drawTextOutlined, textWidth } from './font';
-import { InputFrame, input, keyName, Binding, Action, SOLO_KEYS, P1_KEYS, P2_KEYS } from './input';
+import { InputFrame, input, keyName, Binding, Action, SOLO_KEYS } from './input';
 import { sfx } from './audio';
 import { music } from './music';
 import { ROSTER, charById } from './characters';
-import { CharSelectScene, isUnlocked } from './charselect';
-import { checkUnlocks, hintFor } from './unlocks';
+import { CharSelectScene } from './charselect';
 
 /** A CPU opponent different from the player's character. */
 export function cpuChar(not: string) {
-  const pool = ROSTER.filter((c) => c.id !== not && isUnlocked(c));
+  const pool = ROSTER.filter((c) => c.id !== not);
   return pool[Math.floor(Math.random() * pool.length)];
 }
 
@@ -63,7 +61,7 @@ export class TitleScene implements Scene {
 
 // ───────────────────────────── main menu ─────────────────────────────
 
-/** Extra main menu entries registered by game modes (tickets 19-27). */
+/** Main menu entries: OFFLINE (here) and ONLINE (registered by online.ts). */
 export const MODES: { label: string; open: () => Scene; order: number }[] = [];
 
 export class MainMenuScene implements Scene {
@@ -71,7 +69,6 @@ export class MainMenuScene implements Scene {
   menu: Menu;
   constructor() {
     const items: Item[] = [...MODES].sort((a, b) => a.order - b.order).map((m) => ({ label: m.label, a: () => app.stack.push(m.open()) }));
-    if (!items.length) items.push({ label: 'EXHIBITION', a: () => app.stack.push(new ExhibitionScene()) });
     items.push({ label: 'SETTINGS', a: () => app.stack.push(new SettingsScene()) });
     this.menu = new Menu(items, 96);
   }
@@ -87,37 +84,34 @@ export class MainMenuScene implements Scene {
   }
 }
 
-// ───────────────────────────── exhibition ─────────────────────────────
+// ───────────────────────────── offline vs CPU ─────────────────────────────
 
-export const EXH_MODES = ['1P VS CPU', '2P VS', 'DOUBLES 1P', 'DOUBLES CO-OP', 'DOUBLES 2P VS'];
-/** Who a person controls in each mode, by player index [far0, near0, far1, near1]. */
-const EXH_HUMANS: boolean[][] = [[false, true], [true, true], [false, true, false, false], [false, true, false, true], [true, true, false, false]];
-const EXH_NAMES: [string, string][] = [['CPU', 'YOU'], ['P2', 'P1'], ['CPU', 'YOU'], ['CPU', 'P1+P2'], ['P2', 'P1']];
+export const EXH_MODES = ['1V1', '2V2'];
+/** Who a person controls, by player index [far0, near0, far1, near1]. In 2v2 a CPU partner plays beside you. */
+const EXH_HUMANS: boolean[][] = [[false, true], [false, true, false, false]];
 
-export class ExhibitionScene implements Scene {
+export class OfflineScene implements Scene {
   t = 0;
   menu: Menu;
   constructor() {
     const s = app.save, e = s.exh;
-    const twoP = () => e.mode === 1 || e.mode === 4;
     const court = () => courtById(e.court);
     const pick = (onPick: (c: string, l: boolean) => void, title: string) => () =>
       app.stack.push(new CharSelectScene(1, ([p]) => { onPick(p.char.id, p.lefty); persist(); app.stack.pop(); }, title));
     this.menu = new Menu([
       { label: 'MODE', value: () => EXH_MODES[e.mode], change: (d) => { e.mode = cycle(e.mode, d, EXH_MODES.length); persist(); } },
-      { label: () => (twoP() ? 'P1' : 'YOU'), value: () => charById(s.lastChar).name + (s.lastLefty ? ' (L)' : ''),
-        a: pick((c, l) => { s.lastChar = c; s.lastLefty = l; }, twoP() ? 'P1: CHOOSE' : 'CHOOSE PLAYER') },
-      { label: () => (twoP() ? 'P2' : 'OPPONENT'), value: () => (e.p2 === 'random' ? 'RANDOM' : charById(e.p2).name + (e.p2Lefty ? ' (L)' : '')),
+      { label: 'YOU', value: () => charById(s.lastChar).name + (s.lastLefty ? ' (L)' : ''),
+        a: pick((c, l) => { s.lastChar = c; s.lastLefty = l; }, 'CHOOSE PLAYER') },
+      { label: 'OPPONENT', value: () => (e.p2 === 'random' ? 'RANDOM' : charById(e.p2).name + (e.p2Lefty ? ' (L)' : '')),
         a: pick((c, l) => { e.p2 = c; e.p2Lefty = l; }, 'CHOOSE OPPONENT'),
         change: () => { e.p2 = e.p2 === 'random' ? s.lastChar : 'random'; persist(); } },
-      // Locked courts are listed too (as ???) so players know there is more to find.
-      { label: 'COURT', value: () => (courtUnlocked(court()) ? court().name : '???'), change: (d) => {
+      { label: 'COURT', value: () => court().name, change: (d) => {
         e.court = COURTS[cycle(Math.max(0, COURTS.indexOf(court())), d, COURTS.length)].id;
         persist();
       } },
-      { label: 'CPU', value: () => LEVELS[s.cpuLevel].name, change: (d) => { s.cpuLevel = cycle(s.cpuLevel, d, LEVELS.length); persist(); }, disabled: () => app.save.exh.mode === 1 },
+      { label: 'CPU', value: () => LEVELS[s.cpuLevel].name, change: (d) => { s.cpuLevel = cycle(s.cpuLevel, d, LEVELS.length); persist(); } },
       { label: 'FORMAT', value: () => FORMATS[s.lastFormat].name, change: (d) => { s.lastFormat = cycle(s.lastFormat, d, FORMATS.length); persist(); } },
-      { label: 'PLAY!', a: () => app.stack.push(new MatchScene(this.options())), disabled: () => !courtUnlocked(court()) },
+      { label: 'PLAY!', a: () => app.stack.push(new MatchScene(this.options())) },
       { label: 'BACK', a: () => app.stack.pop() },
     ], 136);
   }
@@ -127,7 +121,7 @@ export class ExhibitionScene implements Scene {
     const p2 = e.p2 === 'random' ? cpuChar(s.lastChar) : charById(e.p2);
     const chars = [p2, charById(s.lastChar)];
     const lefty = [e.p2 === 'random' ? Math.random() < 0.15 : e.p2Lefty, s.lastLefty];
-    const doubles = mode >= 2;
+    const doubles = mode === 1;
     if (doubles) {
       // Partners: random CPU characters not already on court.
       for (let i = 0; i < 2; i++) {
@@ -139,7 +133,7 @@ export class ExhibitionScene implements Scene {
     }
     return {
       format: FORMATS[s.lastFormat], level: LEVELS[s.cpuLevel], court: courtById(e.court),
-      humans: EXH_HUMANS[mode], names: EXH_NAMES[mode], chars, lefty, doubles,
+      humans: EXH_HUMANS[mode], names: ['CPU', 'YOU'], chars, lefty, doubles,
     };
   }
   update(dt: number, inp: InputFrame) {
@@ -149,21 +143,11 @@ export class ExhibitionScene implements Scene {
   }
   render(g: CanvasRenderingContext2D) {
     backdrop(g, this.t);
-    center(g, 'EXHIBITION', 6, UI.hi, 2);
+    center(g, 'OFFLINE', 6, UI.hi, 2);
     this.menu.render(g, 28, this.t);
     // court preview
     const c = courtById(app.save.exh.court);
     panel(g, 12, 116, 136, 40);
-    if (!courtUnlocked(c)) {
-      drawText(g, 'LOCKED COURT', 18, 121, '#f86060');
-      const words = hintFor(c.unlock!).split(' ');
-      let line = '', y = 131;
-      for (const w of words) {
-        if ((line + ' ' + w).trim().length > 30) { drawText(g, line, 18, y, UI.dim); y += 8; line = w; } else line = (line + ' ' + w).trim();
-      }
-      if (line) drawText(g, line, 18, y, UI.dim);
-      return;
-    }
     g.drawImage(courtImage(c), 0, 30, 160, 140, 16, 119, 38, 34);
     drawText(g, c.name, 60, 122, UI.text);
     drawText(g, `SURFACE: ${c.surfaceName}`, 60, 131, UI.dim);
@@ -174,6 +158,8 @@ export class ExhibitionScene implements Scene {
   }
 }
 
+MODES.push({ label: 'OFFLINE', order: 10, open: () => new OfflineScene() });
+
 // ───────────────────────────── match ─────────────────────────────
 
 export class MatchScene implements Scene {
@@ -181,10 +167,10 @@ export class MatchScene implements Scene {
   music = 'match';
   /**
    * @param onOver called when the match ends instead of showing the default results screen
-   * @param setup optional hook to configure the new Game (training, mini-games)
+   * @param setup optional hook to configure the new Game
    */
   twoPlayer: boolean;
-  /** Extra pause menu entries (training options etc.). */
+  /** Extra pause menu entries. */
   pauseItems: () => Item[] = () => [];
   constructor(public opts: Partial<MatchOptions>, public onOver?: (g: Game) => void, public setup?: (g: Game) => void) {
     this.game = this.create();
@@ -309,18 +295,9 @@ export class ResultsScene implements Scene {
   t = 0;
   menu: Menu;
   music: string;
-  unlocked: string[] = [];
   constructor(public game: Game, opts: Partial<MatchOptions>, items?: Item[]) {
     const w = game.score.winner ?? NEAR;
     this.music = game.teamHuman(w) ? 'victory' : 'defeat';
-    // Beating a strong CPU one-on-one opens the 1 VS 2 challenge (ticket 25).
-    if (game.teamHuman(w) && !game.teamHuman((1 - w) as Side) && game.players.length === 2 && LEVELS.indexOf(game.opts.level!) >= 2 &&
-      !app.save.unlocks.includes('mg-1v2')) {
-      app.save.unlocks.push('mg-1v2');
-      persist();
-      this.unlocked.push('1 VS 2 MINI-GAME');
-    }
-    this.unlocked.push(...checkUnlocks());
     this.menu = new Menu(items ?? [
       { label: 'REMATCH', a: () => app.stack.replace(new MatchScene(opts)) },
       { label: 'MENU', a: () => app.stack.pop() },
@@ -359,7 +336,6 @@ export class ResultsScene implements Scene {
       drawText(g, b, 126 - textWidth(b) / 2, y, UI.text);
     });
     drawText(g, `LONGEST RALLY ${game.longestRally}`, 14, 106, UI.dim);
-    if (this.unlocked.length && Math.floor(this.t * 3) % 3) center(g, `NEW: ${this.unlocked[Math.floor(this.t / 2) % this.unlocked.length]}`, 120, '#58b8f8');
     this.menu.render(g, 130, this.t);
   }
 }
@@ -396,9 +372,7 @@ export class SettingsScene implements Scene {
 }
 
 const KEY_SETS: { name: string; key: 'solo' | 'p1' | 'p2'; def: Binding }[] = [
-  { name: '1 PLAYER', key: 'solo', def: SOLO_KEYS },
-  { name: '2P: P1', key: 'p1', def: P1_KEYS },
-  { name: '2P: P2', key: 'p2', def: P2_KEYS },
+  { name: 'KEYBOARD', key: 'solo', def: SOLO_KEYS },
 ];
 const ACTIONS: [Action, string][] = [['a', 'A BUTTON'], ['b', 'B BUTTON'], ['cancel', 'CANCEL'], ['start', 'START'],
   ['up', 'UP'], ['down', 'DOWN'], ['left', 'LEFT'], ['right', 'RIGHT']];

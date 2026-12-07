@@ -231,9 +231,7 @@ export function render(g: CanvasRenderingContext2D, game: Game) {
 
   // Ground layer: shadows + charge auras
   g.fillStyle = P.shadow;
-  if (game.training) { drawTargets(g, game, cam); game.training.draw?.(g, game, cam); }
   for (const p of game.players) {
-    if (game.training && p.side === 0) continue;
     const fx = Math.round(px(p.x, p.y)), fy = Math.round(py(p.y)) - cam;
     g.fillRect(fx - 3, fy - 1, 7, 1);
     g.fillRect(fx - 4, fy, 9, 1);
@@ -249,18 +247,14 @@ export function render(g: CanvasRenderingContext2D, game: Game) {
   // Depth-sorted: players, ball, net
   const items: { y: number; draw: () => void }[] = [
     { y: HALF, draw: () => g.drawImage(netCv, 0, -cam) },
-    ...game.players.filter((p) => !(game.training && p.side === 0 && !game.training.showMachine))
-      .map((p) => ({ y: p.y, draw: () => (game.training && p.side === 0 ? drawMachine(g, p, cam) : drawPlayer(g, p, cam, game)) })),
+    ...game.players.map((p) => ({ y: p.y, draw: () => drawPlayer(g, p, cam, game) })),
   ];
-  if (!game.training) {
-    for (const k of game.kids) items.push({ y: k.y, draw: () => drawKid(g, k, cam, game.time) });
-    for (const j of game.judges) items.push({ y: j.y, draw: () => drawJudge(g, j, cam) });
-  }
+  for (const k of game.kids) items.push({ y: k.y, draw: () => drawKid(g, k, cam, game.time) });
+  for (const j of game.judges) items.push({ y: j.y, draw: () => drawJudge(g, j, cam) });
   if (b.visible) items.push({ y: b.y + 0.01, draw: () => drawBall(g, game, cam) });
   for (const u of game.bumpers) items.push({ y: u.y, draw: () => drawBumper(g, u, cam) });
   items.sort((a, c) => a.y - c.y).forEach((i) => i.draw());
 
-  game.training?.drawFront?.(g, game, cam);
   if (game.gimmick === 'night') drawNight(g, game, cam);
   for (const p of game.parts) {
     if (p.life < p.max * 0.3 && Math.floor(game.time * 30) % 2) continue;
@@ -588,53 +582,8 @@ function drawScorePanel(g: CanvasRenderingContext2D, game: Game, ink: string) {
   });
 }
 
-function drawTargets(g: CanvasRenderingContext2D, game: Game, cam: number) {
-  for (const t of game.training!.targets) {
-    const on = t.flash > 0 && Math.floor(t.flash * 12) % 2 === 0;
-    g.fillStyle = on ? '#f8f8f8' : '#f8d048';
-    for (let yw = t.y0; yw <= t.y1 + 0.001; yw += (t.y1 - t.y0)) {
-      const r = Math.round(py(yw)) - cam;
-      g.fillRect(Math.round(px(t.x0, yw)), r, Math.round(px(t.x1, yw) - px(t.x0, yw)) + 1, 1);
-    }
-    for (let r = Math.round(py(t.y0)); r <= Math.round(py(t.y1)); r++) {
-      const yw = rowToY(r);
-      g.fillRect(Math.round(px(t.x0, yw)), r - cam, 1, 1);
-      g.fillRect(Math.round(px(t.x1, yw)), r - cam, 1, 1);
-    }
-  }
-}
-
-/** The ball machine stands in for the far player in training. */
-function drawMachine(g: CanvasRenderingContext2D, p: Player, cam: number) {
-  const x = Math.round(px(p.x, p.y)), y = Math.round(py(p.y)) - cam;
-  g.fillStyle = '#181820';
-  g.fillRect(x - 6, y - 10, 12, 10);
-  g.fillStyle = '#58b8f8';
-  g.fillRect(x - 5, y - 9, 10, 8);
-  g.fillStyle = '#e8f040';
-  g.fillRect(x - 3, y - 12, 6, 3); // hopper full of balls
-  g.fillStyle = '#181820';
-  g.fillRect(x - 1, y - 4, 3, 5); // nozzle
-  g.fillStyle = '#383848';
-  g.fillRect(x - 5, y, 2, 1);
-  g.fillRect(x + 3, y, 2, 1);
-}
-
 function drawHud(g: CanvasRenderingContext2D, game: Game) {
   const ink = '#101018';
-  if (game.training?.hud) {
-    game.training.hud(g, game);
-    drawMsgs(g, game, ink);
-    return;
-  }
-  if (game.training) {
-    const t = game.training;
-    drawTextOutlined(g, `FED ${t.fed}  IN ${t.returns}`, 3, 3, '#f8f8f8', ink);
-    const tt = `TARGETS ${t.targetHits}`;
-    drawTextOutlined(g, tt, VIEW - 3 - textWidth(tt), 3, '#f8d048', ink);
-    drawMsgs(g, game, ink);
-    return;
-  }
   const sc = game.score;
   const [farName, nearName] = game.opts.names;
   drawTextOutlined(g, `${nearName} ${sc.games[NEAR]}`, 3, 3, '#f8b848', ink);

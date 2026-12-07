@@ -1,9 +1,8 @@
-// Versioned save data in localStorage: settings, unlocks, tour progress and records.
+// Versioned save data in localStorage: settings and last menu choices.
 import { Binding, SOLO_KEYS, P1_KEYS, P2_KEYS, input } from './input';
 import { TUNE, saveTune } from './config';
-import { TourSave, newTour } from './tour';
 
-export const SAVE_VERSION = 2;
+export const SAVE_VERSION = 3;
 const KEY = 'pixel-ace-save';
 
 export interface Settings {
@@ -23,11 +22,8 @@ export interface SaveData {
   lastFormat: number;
   lastChar: string;
   lastLefty: boolean;
-  /** Exhibition choices: mode index, opponent / P2 character ('random' for CPU), court id. */
+  /** Offline choices: mode index (0 = 1v1, 1 = 2v2), opponent character ('random' or an id), court id. */
   exh: { mode: number; p2: string; p2Lefty: boolean; court: string };
-  unlocks: string[]; // ids of unlocked characters / courts / mini-games
-  tour: TourSave;
-  records: Record<string, number>; // mini-game high scores etc.
 }
 
 const clone = <T>(x: T): T => JSON.parse(JSON.stringify(x));
@@ -43,9 +39,6 @@ export const defaultSave = (): SaveData => ({
   lastChar: 'rosa',
   lastLefty: false,
   exh: { mode: 0, p2: 'random', p2Lefty: false, court: 'hard' },
-  unlocks: [],
-  tour: newTour(),
-  records: {},
 });
 
 /** Bring older saves up to date. Each step handles one version bump. */
@@ -62,15 +55,18 @@ export function migrate(raw: Record<string, unknown> | null): SaveData {
   if ((s.v ?? 1) < 2 && s.settings && (s.settings as { keys?: unknown }).keys && !(s.settings.keys as { solo?: unknown }).solo) {
     (s.settings as Settings).keys = { solo: s.settings.keys as unknown as Binding, p1: clone(P1_KEYS), p2: clone(P2_KEYS) };
   }
+  // v2 → v3: tour, mini-game records and unlocks were removed; offline has only 1v1 and 2v2.
+  if ((s.v ?? 1) < 3) {
+    const old = s as Record<string, unknown>;
+    delete old.tour; delete old.records; delete old.unlocks;
+    if (s.exh) s.exh.mode = (s.exh.mode ?? 0) >= 2 ? 1 : 0;
+  }
   return {
     ...d,
     ...s,
     v: SAVE_VERSION,
     settings: { ...d.settings, ...(s.settings ?? {}), keys: { ...d.settings.keys, ...(s.settings?.keys ?? {}) } },
-    tour: { ...d.tour, ...(s.tour ?? {}), xp: { ...d.tour.xp, ...(s.tour?.xp ?? {}) }, trained: { ...d.tour.trained, ...(s.tour?.trained ?? {}) } },
     exh: { ...d.exh, ...(s.exh ?? {}) },
-    records: { ...(s.records ?? {}) },
-    unlocks: [...(s.unlocks ?? [])],
   };
 }
 

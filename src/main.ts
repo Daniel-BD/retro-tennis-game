@@ -6,9 +6,7 @@ import { unlockAudio, toggleMute } from './audio';
 import { buildTuning } from './tuning';
 import { app, applyAll } from './app';
 import { TitleScene } from './scenes';
-import './modes'; // registers the game modes in the main menu
-import './tourscenes'; // tour mode (ticket 27)
-import './online'; // online play (ticket 29)
+import './online'; // registers ONLINE in the main menu (ticket 29)
 import { initTouch, wantsTouch } from './touch';
 
 const canvas = document.getElementById('screen') as HTMLCanvasElement;

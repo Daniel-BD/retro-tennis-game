@@ -27,7 +27,6 @@ export class Player {
   lefty = false;
   slideMul = 1; // court surface: braking friction multiplier
   idx = 0; // index in Game.players
-  canLob = true; // tour mode teaches these later
   canDrop = true;
   slot = 0; // 0 or 1 within the team (doubles)
 

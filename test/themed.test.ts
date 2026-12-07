@@ -2,22 +2,17 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { Ball } from '../src/ball';
 import { Game } from '../src/game';
 import { COURTS, courtById } from '../src/courts';
-import { app } from '../src/app';
-import { checkUnlocks } from '../src/unlocks';
 import { DW, HALF } from '../src/config';
 import { ctrl, run, seed } from './helpers';
 
 beforeEach(() => {
   vi.restoreAllMocks();
   seed(3);
-  app.save.records = {};
-  app.save.unlocks = [];
-  app.save.tour.best = 0;
 });
 
 describe('themed courts', () => {
-  it('four themed courts, each locked behind an unlock id with its own gimmick', () => {
-    const themed = COURTS.filter((c) => c.unlock);
+  it('four themed courts, each with its own gimmick', () => {
+    const themed = COURTS.filter((c) => c.gimmick);
     expect(themed.map((c) => c.gimmick).sort()).toEqual(['bumpers', 'ice', 'night', 'wind']);
   });
 
@@ -65,14 +60,4 @@ describe('themed courts', () => {
     expect(b.x).toBeLessThan(DW + 1.4);
   });
 
-  it('unlock rules grant courts from mini-game records and the tour', () => {
-    expect(checkUnlocks()).toEqual([]);
-    app.save.records['mg-star'] = 450;
-    expect(checkUnlocks()).toEqual(['SUNNY BEACH COURT']);
-    app.save.tour.best = 3;
-    expect(checkUnlocks()).toContain('ROOFTOP NIGHT COURT');
-    app.save.records['mg-rings'] = 2000;
-    expect(checkUnlocks()).toContain('BUMPER DEPOT COURT');
-    expect(checkUnlocks()).toEqual([]); // nothing twice
-  });
 });

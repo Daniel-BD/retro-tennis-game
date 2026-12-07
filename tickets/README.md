@@ -33,14 +33,14 @@ Update `Status` when work starts and when it's done, and reference the ticket nu
 | 17 | [Character roster and select screen](17-character-roster.md) | done |
 | 18 | [Court surfaces](18-court-surfaces.md) | done |
 | 19 | [Exhibition mode](19-exhibition-mode.md) | done |
-| 20 | [Local two-player](20-local-2p.md) | done |
+| 20 | [Local two-player](20-local-2p.md) | removed |
 | 21 | [Doubles](21-doubles.md) | done |
-| 22 | [Training mode (ball machine)](22-training-mode.md) | done |
+| 22 | [Training mode (ball machine)](22-training-mode.md) | removed |
 | 23 | [Chiptune music and more sound](23-music-and-sfx.md) | done |
 | 24 | [Match presentation polish](24-match-presentation.md) | done |
-| 25 | [Mini-games](25-mini-games.md) | done |
+| 25 | [Mini-games](25-mini-games.md) | removed |
 | 26 | [Themed courts](26-themed-courts.md) | done |
-| 27 | [Tour (story) mode](27-tour-mode.md) | done |
+| 27 | [Tour (story) mode](27-tour-mode.md) | removed |
 | 28 | [Touch controls](28-touch-controls.md) | done |
 | 29 | [Online multiplayer](29-online-multiplayer.md) | done |
 

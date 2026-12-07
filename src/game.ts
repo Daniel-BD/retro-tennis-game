@@ -7,7 +7,6 @@ import { AI, AILevel, LEVELS } from './ai';
 import { Score, MatchFormat, FORMATS } from './score';
 import { CharDef, ROSTER } from './characters';
 import { Court, COURTS } from './courts';
-import type { Training } from './training';
 
 export interface MatchOptions {
   format: MatchFormat;
@@ -87,7 +86,6 @@ export class Game {
   serveKmhT = 0;
   events: BallEvent[] = [];
   marks: { x: number; y: number }[] = []; // clay ball marks this point
-  training: Training | null = null; // ball machine mode (ticket 22)
 
   // ── presentation (ticket 24) ──
   deadAge = 0; // seconds since the point ended
@@ -208,7 +206,6 @@ export class Game {
 
   /** MATCH POINT / SET POINT / BREAK POINT before the serve. */
   private banner() {
-    if (this.training) return;
     for (const s of [NEAR, FAR] as Side[]) {
       const st = this.score.stakes(s);
       const text = st === 'match' ? 'MATCH POINT' : st === 'set' ? 'SET POINT' : st === 'game' && s !== this.server && !this.score.tiebreak ? 'BREAK POINT' : '';
@@ -319,7 +316,6 @@ export class Game {
       }
     }
 
-    this.training?.update(this, dt);
     const ctrls = this.players.map((p) =>
       this.brains[p.idx]?.think(this, dt) ?? (this.humanSlot[p.idx] === 0 ? human : human2 ?? emptyCtrl()));
     this.presentation(dt, ctrls);
@@ -336,8 +332,7 @@ export class Game {
 
     // Safety net: ball wandered off the world
     if (this.phase === 'rally' && (b.y < -12 || b.y > L + 12 || Math.abs(b.x) > 14)) {
-      if (this.training) { if (b.inPlay) this.training.dead(this); }
-      else if (this.bounces === 0) this.pointTo((1 - b.lastHitter) as Side, 'OUT!', 'error');
+      if (this.bounces === 0) this.pointTo((1 - b.lastHitter) as Side, 'OUT!', 'error');
       else this.pointTo(b.lastHitter, '', b.isServe ? 'ace' : 'winner');
     }
 
@@ -350,7 +345,7 @@ export class Game {
     if (this.cheerT > 0) this.cheerT -= dt;
     if (this.outMark) this.outMark.t -= dt;
     for (const j of this.judges) if (j.call > 0) j.call -= dt;
-    if (this.training || this.phase !== 'dead' || !this.next) return;
+    if (this.phase !== 'dead' || !this.next) return;
     if (this.deadAge > 0.7) {
       if (!this.walkTo) {
         this.walkTo = this.formation().spots.map((s) => ({ p: s.p, x: s.x, y: s.y }));
@@ -385,7 +380,7 @@ export class Game {
 
   /** Keep the last ~4 seconds of play for an instant replay. */
   private record() {
-    if (this.training || !(this.phase === 'rally' || (this.phase !== 'serve' && this.deadAge < 0.6))) return;
+    if (!(this.phase === 'rally' || (this.phase !== 'serve' && this.deadAge < 0.6))) return;
     this.snaps.push(this.snapshot());
     if (this.snaps.length > 240) this.snaps.shift();
   }
@@ -587,7 +582,7 @@ export class Game {
     const a = c.aPressed, b = c.bPressed;
     const combo = (s: Shot) => { p.shot = s; if (p.side === NEAR) sfx.combo(); };
     if (p.firstT <= TOGETHER && ((p.shot === 'top' && b) || (p.shot === 'slice' && a))) combo('flat');
-    else if (p.shot === 'top' && b) { if (p.canLob) combo('lob'); }
+    else if (p.shot === 'top' && b) combo('lob');
     else if (p.shot === 'slice' && a) { if (p.canDrop) combo('drop'); }
     else if (p.state === 'ready' && (a || b) && (p.shot === 'flat' || (p.shot === 'top') === a)) this.startCharge(p);
     if (p.side === NEAR && p.state === 'charging' && before < 1 && p.charge() >= 1) sfx.charged();
@@ -838,7 +833,7 @@ export class Game {
       if (this.gimmick === 'ice') for (let i = 0; i < 4; i++) this.spawn(px(ev.x, ev.y), py(ev.y), rand(-25, 25), rand(-20, -6), 0.35, '#ffffff', 30);
       if (this.opts.court.surface.marks && this.marks.length < 12) this.marks.push({ x: ev.x, y: ev.y });
       for (let i = 0; i < 3; i++) this.spawn(px(ev.x, ev.y), py(ev.y), rand(-15, 15), rand(-10, -2), 0.25, '#a8c8f8', 10);
-      if (this.phase !== 'rally' || this.training) continue;
+      if (this.phase !== 'rally') continue;
       const side: Side = ev.y > HALF ? NEAR : FAR;
       const hitter = b.lastHitter;
       const other = (1 - hitter) as Side;
@@ -861,7 +856,6 @@ export class Game {
         this.pointTo(hitter, b.isServe ? 'ACE!' : this.teamHuman(hitter) ? 'WINNER!' : '', b.isServe ? 'ace' : 'winner');
       }
     }
-    if (this.training) this.training.events(this, this.events);
   }
 
   /** Where a high ball will come down through smash height on your side: the ★. */

@@ -16,7 +16,6 @@ export interface CharDef {
   /** k outline, c cap/band, h hair, s skin, w shirt, d shirt stripe, p shorts, e shoes, l legs */
   pal: Pal;
   jingle: number[]; // victory notes (Hz)
-  unlock?: string; // save.unlocks id needed to pick this character
 }
 
 const K = '#181820';
@@ -43,10 +42,10 @@ export const ROSTER: CharDef[] = [
     jingle: [587, 740, 880, 1175] },
   { id: 'nova', name: 'NOVA', arch: 'TECHNIQUE', stats: { speed: 3, power: 3, spin: 2, control: 4 }, style: 'band',
     pal: { k: K, c: '#f8f8f8', h: '#c8c8e8', s: skin[3], w: '#283058', d: '#f8f8f8', p: '#283058', e: '#f8d048', l: skin[3] },
-    jingle: [698, 880, 1047, 1397], unlock: 'nova' },
+    jingle: [698, 880, 1047, 1397] },
   { id: 'zed', name: 'ZED', arch: 'TRICKY', stats: { speed: 3, power: 2, spin: 5, control: 2 }, style: 'spiky',
     pal: { k: K, c: '#58d8c8', h: '#58d8c8', s: skin[1], w: '#303030', d: '#58d8c8', p: '#303030', e: '#58d8c8', l: skin[1] },
-    jingle: [466, 622, 466, 932], unlock: 'zed' },
+    jingle: [466, 622, 466, 932] },
 ];
 
 export const charById = (id: string) => ROSTER.find((c) => c.id === id) ?? ROSTER[0];

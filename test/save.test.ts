@@ -14,7 +14,14 @@ describe('save data', () => {
     expect(d.settings.sfxVol).toBe(3);
     expect(d.settings.musicVol).toBe(defaultSave().settings.musicVol);
     expect(d.cpuLevel).toBe(3);
-    expect(d.tour.stage).toBe(0);
+  });
+  it('v2 saves drop tour, records and unlocks, and map old modes to 1v1 / 2v2', () => {
+    const v2 = { v: 2, tour: { stage: 2 }, records: { x: 1 }, unlocks: ['zed'], exh: { mode: 3 } };
+    const d = migrate(v2 as never) as unknown as Record<string, unknown> & { exh: { mode: number } };
+    expect(d.tour).toBeUndefined();
+    expect(d.records).toBeUndefined();
+    expect(d.unlocks).toBeUndefined();
+    expect(d.exh.mode).toBe(1);
   });
   it('v1 single key binding moves into the solo slot', () => {
     const v1 = { v: 1, settings: { keys: { ...SOLO_KEYS, a: ['KeyQ'] } } };
