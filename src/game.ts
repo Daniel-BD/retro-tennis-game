@@ -26,6 +26,7 @@ const newStats = (): SideStats => ({ points: 0, winners: 0, errors: 0, aces: 0, 
 import { Ctrl, emptyCtrl } from './ctrl';
 import { px, py } from './projection';
 import { sfx } from './audio';
+import { BOUNCE_MARK_T, HIT_MARK_T, type Mark } from './markers';
 
 /** How far the sideways camera leans from the ball toward the human player (0 = ball, 1 = player). */
 const CAM_PULL = 0.4;
@@ -35,6 +36,7 @@ const CAM_MARGIN = 16;
 /** One frame of play, for replays. */
 export interface Snap {
   time: number; camY: number; camX: number; smashMark: Game['smashMark'];
+  hitMark: Mark | null; bounceMark: Mark | null;
   /** The phase matters for drawing: once the match is over, players are drawn in victory/defeat poses. */
   phase: Game['phase']; deadAge: number;
   ball: Partial<Ball>; players: Partial<Player>[]; kids: Game['kids'];
@@ -98,6 +100,9 @@ export class Game {
   deadAge = 0; // seconds since the point ended
   cheerT = 0; // the crowd jumps while > 0
   outMark: { x: number; y: number; t: number } | null = null;
+  /** Where the ball was last struck, and where it last bounced in play (ticket 38). Cosmetic: not synced online. */
+  hitMark: Mark | null = null;
+  bounceMark: Mark | null = null;
   /** Line judges, seated beside the baselines; `call` > 0 while the arm is up. */
   judges = [{ x: DW + 2.3, y: L - 1.2, call: 0 }, { x: -DW - 2.3, y: 1.2, call: 0 }];
   /** Ball kids crouch by the net posts and fetch dead balls. */
@@ -189,6 +194,7 @@ export class Game {
     this.rally = 0;
     this.marks.length = 0;
     this.outMark = null;
+    this.hitMark = this.bounceMark = null;
     this.walkTo = null;
     this.snaps.length = 0;
     for (const k of this.kids) { k.x = k.hx; k.y = k.hy; k.run = false; }
@@ -351,6 +357,8 @@ export class Game {
   private presentation(dt: number, ctrls: Ctrl[]) {
     if (this.cheerT > 0) this.cheerT -= dt;
     if (this.outMark) this.outMark.t -= dt;
+    if (this.hitMark && (this.hitMark.t -= dt) <= 0) this.hitMark = null;
+    if (this.bounceMark && (this.bounceMark.t -= dt) <= 0) this.bounceMark = null;
     for (const j of this.judges) if (j.call > 0) j.call -= dt;
     if (this.phase !== 'dead' || !this.next) return;
     if (this.deadAge > 0.7) {
@@ -394,7 +402,8 @@ export class Game {
 
   snapshot(): Snap {
     return {
-      time: this.time, camY: this.camY, camX: this.camX, smashMark: this.smashMark, phase: this.phase, deadAge: this.deadAge,
+      time: this.time, camY: this.camY, camX: this.camX, smashMark: this.smashMark,
+      hitMark: this.hitMark && { ...this.hitMark }, bounceMark: this.bounceMark && { ...this.bounceMark }, phase: this.phase, deadAge: this.deadAge,
       ball: { ...this.ball, trail: this.ball.trail.slice() },
       players: this.players.map((p) => ({ ...p })),
       kids: this.kids.map((k) => ({ ...k })),
@@ -406,6 +415,8 @@ export class Game {
     this.camY = s.camY;
     this.camX = s.camX;
     this.smashMark = s.smashMark;
+    this.hitMark = s.hitMark && { ...s.hitMark };
+    this.bounceMark = s.bounceMark && { ...s.bounceMark };
     this.phase = s.phase;
     this.deadAge = s.deadAge;
     Object.assign(this.ball, s.ball);
@@ -750,6 +761,7 @@ export class Game {
       sfx.volley();
     } else sfx.shot(kind, pw);
     if (sweet && p.side === NEAR) this.msg('NICE!', '#f8d048', 0.7);
+    this.hitMark = { x: b.x, y: b.y, z: b.z, t: HIT_MARK_T };
     const sx = px(b.x, b.y), sy = py(b.y, b.z);
     const n = 4 + Math.round(pw * 10) + (sweet ? 8 : 0);
     for (let i = 0; i < n; i++) {
@@ -810,6 +822,7 @@ export class Game {
     solveShot(b, xt, yt, speed, type === 'flat' ? 0.1 : 0.25);
     this.serveKmh = Math.round(Math.hypot(b.vx, b.vy, b.vz) * 3.6 * 1.6); // "game" km/h
     this.serveKmhT = 1.8;
+    this.hitMark = { x: b.x, y: b.y, z: b.z, t: HIT_MARK_T };
     this.hitCount++;
     this.rally = 1;
     this.stats[p.side].fastestServe = Math.max(this.stats[p.side].fastestServe, this.serveKmh);
@@ -842,6 +855,7 @@ export class Game {
       if (this.opts.court.surface.marks && this.marks.length < 12) this.marks.push({ x: ev.x, y: ev.y });
       for (let i = 0; i < 3; i++) this.spawn(px(ev.x, ev.y), py(ev.y), rand(-15, 15), rand(-10, -2), 0.25, '#a8c8f8', 10);
       if (this.phase !== 'rally') continue;
+      this.bounceMark = { x: ev.x, y: ev.y, z: 0, t: BOUNCE_MARK_T };
       const side: Side = ev.y > HALF ? NEAR : FAR;
       const hitter = b.lastHitter;
       const other = (1 - hitter) as Side;
@@ -854,6 +868,7 @@ export class Game {
         } else if (side === hitter) { this.pointTo(other, '', 'error'); continue; }
         else if (Math.abs(ev.x) > this.width + 0.04 || ev.y < -0.04 || ev.y > L + 0.04) {
           this.outMark = { x: ev.x, y: ev.y, t: 2.4 };
+          this.bounceMark = null; // an out keeps its own ring
           const j = this.judges.reduce((a, c) => (Math.hypot(c.x - ev.x, c.y - ev.y) < Math.hypot(a.x - ev.x, a.y - ev.y) ? c : a));
           j.call = 1.4;
           this.pointTo(other, 'OUT!', 'error');

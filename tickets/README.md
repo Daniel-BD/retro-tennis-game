@@ -51,7 +51,7 @@ Update `Status` when work starts and when it's done, and reference the ticket nu
 | 35 | [Bigger rackets](35-bigger-rackets.md) | done |
 | 36 | [Ball size by distance to the camera](36-ball-size-by-distance.md) | done |
 | 37 | [Ball ghost image and power-shot streak](37-ball-ghost-and-power-streak.md) | done |
-| 38 | [Hit and bounce markers](38-hit-and-bounce-markers.md) | todo |
+| 38 | [Hit and bounce markers](38-hit-and-bounce-markers.md) | done |
 | 39 | ["NICE!" by the hitter, and a serve marker](39-nice-popup-and-serve-marker.md) | todo |
 | 40 | [Dive for out-of-reach balls](40-dive.md) | todo |
 | 41 | [Getting hit by the ball](41-body-hit.md) | todo |

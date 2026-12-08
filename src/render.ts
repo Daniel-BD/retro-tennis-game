@@ -9,6 +9,9 @@ import {
 } from './ballsprite';
 import { drawText, drawTextOutlined, textWidth } from './font';
 import { Player } from './player';
+import {
+  diamond, markVisible, HIT_MARK_SIZE, HIT_MARK_COLOR, HIT_SPARK_COLOR, BOUNCE_MARK_SIZE, BOUNCE_MARK_COLOR,
+} from './markers';
 import type { Court, CourtLook } from './courts';
 
 const P = {
@@ -252,6 +255,19 @@ export function render(g: CanvasRenderingContext2D, game: Game) {
     g.fillStyle = '#f86060';
     g.fillRect(ox, oy, 1, 1);
   }
+  // Hit and bounce markers (ticket 38), on the ground layer under players and ball.
+  if (markVisible(game.bounceMark)) {
+    const m = game.bounceMark;
+    plotDiamond(g, Math.round(px(m.x, m.y)), Math.round(py(m.y)) - cam, BOUNCE_MARK_SIZE, BOUNCE_MARK_COLOR);
+  }
+  if (markVisible(game.hitMark)) {
+    // Centred where the ball sprite was at contact (a bigger ball sits higher, see drawBall).
+    const m = game.hitMark;
+    const hx = Math.round(px(m.x, m.y)), hy = Math.round(py(m.y, m.z)) - cam - lift(stepSize(ballDiameter(m.y, m.z), 0));
+    plotDiamond(g, hx, hy, HIT_MARK_SIZE, HIT_MARK_COLOR);
+    g.fillStyle = HIT_SPARK_COLOR;
+    g.fillRect(hx, hy, 1, 1);
+  }
   // clay ball marks
   g.fillStyle = 'rgba(120,50,20,0.55)';
   for (const m of game.marks) g.fillRect(Math.round(px(m.x, m.y)) - 1, Math.round(py(m.y)) - cam, 3, 1);
@@ -365,6 +381,11 @@ function disc(w: number, col: string) {
   return cv;
 }
 /** A ball of width w sits higher than its ground point, so its bottom touches the shadow on a bounce. */
+function plotDiamond(g: CanvasRenderingContext2D, x: number, y: number, size: number, color: string) {
+  g.fillStyle = color;
+  for (const d of diamond(size)) g.fillRect(x + d.x, y + d.y, 1, 1);
+}
+
 const lift = (w: number) => Math.max(0, (w >> 1) - 1);
 
 function drawBall(g: CanvasRenderingContext2D, game: Game, cam: number) {
