@@ -13,7 +13,7 @@ const P = {
   netMesh: '#141c2c', netTape: '#f8f8f8', post: '#d0d0d8', postDark: '#606070',
   shadow: 'rgba(8,16,40,0.4)',
   ball: '#e8f040', ballHi: '#ffffff', ballLo: '#98a018',
-  frame: '#202028', strings: '#d8e0e8', grip: '#c84030',
+  frame: '#202028', strings: '#e8f0f8', stringsDark: '#8890a8', grip: '#c84030',
 };
 
 let netCv: HTMLCanvasElement;
@@ -356,7 +356,8 @@ function racketPose(p: Player, game: Game, f: FrameInfo): { hx: number; hy: numb
     case 'ready':
     case 'charging': {
       const wob = p.state === 'charging' && p.charge() >= 1 ? Math.sin(game.time * 40) * 6 : 0;
-      if (game.ball.z > 2.3) return { hx: fhX, hy: shoulder, a: (near ? 175 : -15) + wob };
+      // High ball: racket cocked in the raised hand, beside the head where the big racket stays visible.
+      if (game.ball.z > 2.3) return { hx: f.handUp.x, hy: f.handUp.y + 2, a: (near ? 175 : -15) + wob };
       if (ballFore) return { hx: fhX, hy: handRow, a: (near ? 135 : -55) + wob };
       return { hx: bhX, hy: handRow, a: (near ? -135 : 55) + wob };
     }
@@ -364,20 +365,25 @@ function racketPose(p: Player, game: Game, f: FrameInfo): { hx: number; hy: numb
       const u = easeOut(Math.min(1, p.stateT / (TUNE.swingTime * 0.75)));
       const tbl = near
         ? { fore: [135, -60], back: [-135, 60], smash: [180, -150], serve: [180, -150], volley: [50, -10] }
-        : { fore: [-55, -220], back: [55, 220], smash: [-15, 160], serve: [-15, 160], volley: [-130, -190] };
+        // The far player's overhead sweeps outward and down, so the racket never passes behind the head.
+        : { fore: [-55, -220], back: [55, 220], smash: [-15, -200], serve: [-15, -200], volley: [-130, -190] };
       const [a0, a1] = tbl[p.swingKind];
       const over = p.swingKind === 'smash' || p.swingKind === 'serve';
-      const hx = p.swingKind === 'back' ? bhX : fhX;
-      const hy = over ? shoulder : handRow;
+      // Overheads start from the raised hand beside the head, then come down to the shoulder.
+      const hx0 = over ? f.handUp.x : p.swingKind === 'back' ? bhX : fhX;
+      const hy0 = over ? f.handUp.y : handRow;
       const a = a0 + (a1 - a0) * u;
-      if (!near || p.swingKind === 'volley') return { hx, hy, a };
-      const side = hx > mid ? 1 : -1; // the hand the swing started on; hx itself crosses the middle below
-      // Near player (seen from behind): the follow-through carries the hand across the body, so the racket
-      // (drawn under the sprite by then) wraps over the opposite shoulder, or to the opposite hip on an
-      // overhead, instead of disappearing behind the back.
+      if (!near || p.swingKind === 'volley') {
+        return over ? { hx: hx0 + (fhX - hx0) * u, hy: hy0 + (shoulder - hy0) * u, a } : { hx: hx0, hy: hy0, a };
+      }
+      const side = hx0 > mid ? 1 : -1; // the hand the swing started on; hx itself crosses the middle below
+      // Near player (seen from behind): the follow-through carries the hand across the body to the other arm,
+      // so the racket (drawn under the sprite by then) wraps out past the opposite shoulder, or to the opposite
+      // hip on an overhead, instead of disappearing behind the back and the big head.
       const w = Math.max(0, Math.min(1, (u - 0.45) / 0.55));
-      const crossX = hx > mid ? mid - 2 : mid + 2, crossY = over ? handRow + 1 : shoulder - 2;
-      return { hx: hx + (crossX - hx) * w, hy: hy + (crossY - hy) * w, a, side };
+      const crossX = hx0 > mid ? Math.min(fhX, bhX) - 1 : Math.max(fhX, bhX) + 1;
+      const crossY = over ? handRow + 1 : shoulder - 2;
+      return { hx: hx0 + (crossX - hx0) * w, hy: hy0 + (crossY - hy0) * w, a, side };
     }
     case 'serveToss':
       return { hx: fhX, hy: shoulder, a: near ? 160 : -20 };
@@ -456,18 +462,30 @@ function racketBehind(near: boolean, handSide: number, deg: number) {
   return near && handSide * Math.sin(a) < -0.2;
 }
 
+/** Racket geometry, in pixels along the handle from the hand: grip length, head centre and head radii. */
+const RACKET = { grip: 4, reach: 8, ru: 3.6, rv: 2.8 };
+
+/**
+ * A face-sized racket at any angle: a grip from the hand, then an elliptical head with a one-pixel dark
+ * frame (any head pixel next to a non-head pixel) and checkerboard strings in two tones.
+ */
 function drawRacket(g: CanvasRenderingContext2D, ox: number, oy: number, deg: number) {
   const a = (deg * Math.PI) / 180;
   const dx = Math.sin(a), dy = -Math.cos(a);
+  const { grip, reach, ru, rv } = RACKET;
   g.fillStyle = P.grip;
-  for (let t = 1; t <= 3; t++) g.fillRect(Math.round(ox + dx * t), Math.round(oy + dy * t), 1, 1);
-  const cx = Math.round(ox + dx * 6.2), cy = Math.round(oy + dy * 6.2);
-  for (let yy = -4; yy <= 4; yy++)
-    for (let xx = -4; xx <= 4; xx++) {
-      const u = xx * dx + yy * dy, v = -xx * dy + yy * dx;
-      const e = (u * u) / (2.7 * 2.7) + (v * v) / (2.0 * 2.0);
-      if (e > 1) continue;
-      g.fillStyle = e > 0.42 ? P.frame : P.strings;
+  for (let t = 1; t <= grip; t++) g.fillRect(Math.round(ox + dx * t), Math.round(oy + dy * t), 1, 1);
+  const cx = Math.round(ox + dx * reach), cy = Math.round(oy + dy * reach);
+  const inHead = (xx: number, yy: number) => {
+    const u = xx * dx + yy * dy, v = -xx * dy + yy * dx;
+    return (u * u) / (ru * ru) + (v * v) / (rv * rv) <= 1;
+  };
+  const R = Math.ceil(ru) + 1;
+  for (let yy = -R; yy <= R; yy++)
+    for (let xx = -R; xx <= R; xx++) {
+      if (!inHead(xx, yy)) continue;
+      const rim = !inHead(xx - 1, yy) || !inHead(xx + 1, yy) || !inHead(xx, yy - 1) || !inHead(xx, yy + 1);
+      g.fillStyle = rim ? P.frame : (xx + yy) & 1 ? P.stringsDark : P.strings;
       g.fillRect(cx + xx, cy + yy, 1, 1);
     }
 }
