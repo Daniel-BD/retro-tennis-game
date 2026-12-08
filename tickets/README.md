@@ -43,6 +43,16 @@ Update `Status` when work starts and when it's done, and reference the ticket nu
 | 27 | [Tour (story) mode](27-tour-mode.md) | removed |
 | 28 | [Touch controls](28-touch-controls.md) | done |
 | 29 | [Online multiplayer](29-online-multiplayer.md) | done |
+| 30 | [Charge blink](30-charge-blink.md) | todo |
+| 31 | [Flat net](31-flat-net.md) | todo |
+| 32 | [Wider court](32-wider-court.md) | todo |
+| 33 | [Zoomed camera that pans both ways](33-zoomed-camera.md) | todo |
+| 34 | [Player sprites in handheld proportions](34-handheld-sprite-proportions.md) | todo |
+| 35 | [Bigger rackets](35-bigger-rackets.md) | todo |
+| 36 | [Ball size by distance to the camera](36-ball-size-by-distance.md) | todo |
+| 37 | [Ball ghost image and power-shot streak](37-ball-ghost-and-power-streak.md) | todo |
+| 38 | [Hit and bounce markers](38-hit-and-bounce-markers.md) | todo |
+| 39 | ["NICE!" by the hitter, and a serve marker](39-nice-popup-and-serve-marker.md) | todo |
 
 ## Research sources
 - https://www.mariowiki.com/Mario_Tennis_(Game_Boy_Color) (controls, shot types, courts, modes, from the manual)
