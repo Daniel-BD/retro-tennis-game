@@ -4,7 +4,9 @@ import { VIEW, WORLD_W, WORLD_H, L, HALF, SW, DW, SERVICE, SERVE_APEX, NET_H, NE
 const rand = (a: number, b: number) => a + Math.random() * (b - a);
 import { CX, PXM, FAR_S, ZPX, sAt, px, py, rowToY, yToRow } from './projection';
 import { SHEET, frameCanvas, type FrameInfo } from './spritesheet';
-import { BALL_MIN, ballDiameter, ballRows, shadowRows, shadowWidth, stepSize } from './ballsprite';
+import {
+  BALL_MIN, ballDiameter, ballRows, ghostSize, shadowRows, shadowWidth, stepSize, streakStamps, trailDot,
+} from './ballsprite';
 import { drawText, drawTextOutlined, textWidth } from './font';
 import { Player } from './player';
 import type { Court, CourtLook } from './courts';
@@ -276,13 +278,14 @@ export function render(g: CanvasRenderingContext2D, game: Game) {
   if (b.visible) {
     ballPx = stepSize(ballDiameter(b.y, b.z), ballPx);
     shadowPx = stepSize(shadowWidth(b.y, b.z), shadowPx, 2, 4);
+    trackGhost(b);
     const sx = Math.round(px(b.x, b.y)), sy = Math.round(py(b.y)) - cam;
     g.fillStyle = P.ballShadow;
     shadowRows(shadowPx).forEach((row, j) => {
       const i0 = row.indexOf('#'), w = row.lastIndexOf('#') - i0 + 1;
       g.fillRect(sx - Math.floor(shadowPx / 2) + i0, sy + j, w, 1);
     });
-  } else ballPx = shadowPx = 0;
+  } else { ballPx = shadowPx = 0; ghosts.length = 0; }
 
   // Depth-sorted: players, ball, net
   const items: { y: number; draw: () => void }[] = [
@@ -329,18 +332,78 @@ function ballSprite(d: number) {
   return cv;
 }
 
+/**
+ * Ghost image (ticket 37): the ball's last few distinct positions, newest first, index 0 being the current
+ * one. Render-only, kept out of `ball.trail` (which is simulation state). A position only counts when the ball
+ * moved, so a fast display or a hitstop freeze doesn't shorten the after-image; a jump (new point, replay
+ * seek) starts over.
+ */
+const ghosts: { x: number; y: number; z: number }[] = [];
+// Drawn back to front. A tick moves the ball well under a pixel on most shots, so the after-images sit a few
+// ticks back to be seen at all.
+const GHOST_LAGS = [6, 3] as const;
+const GHOST_ALPHA = [0.25, 0.45];
+function trackGhost(b: { x: number; y: number; z: number }) {
+  const h = ghosts[0];
+  if (h && h.x === b.x && h.y === b.y && h.z === b.z) return;
+  if (h && Math.hypot(b.x - h.x, b.y - h.y, b.z - h.z) > 3) ghosts.length = 0;
+  ghosts.unshift({ x: b.x, y: b.y, z: b.z });
+  if (ghosts.length > GHOST_LAGS[0] + 1) ghosts.length = GHOST_LAGS[0] + 1;
+}
+
+/** A filled round dot of width w in one colour, for the streak; cached per colour and width. */
+const discs = new Map<string, HTMLCanvasElement>();
+function disc(w: number, col: string) {
+  const key = col + w;
+  let c = discs.get(key);
+  if (c) return c;
+  const [cv, dg] = canvas(w, w);
+  dg.fillStyle = col;
+  if (w < 3) dg.fillRect(0, 0, w, w);
+  else ballRows(w).forEach((row, y) => [...row].forEach((ch, x) => { if (ch !== '.') dg.fillRect(x, y, 1, 1); }));
+  discs.set(key, cv);
+  return cv;
+}
+/** A ball of width w sits higher than its ground point, so its bottom touches the shadow on a bounce. */
+const lift = (w: number) => Math.max(0, (w >> 1) - 1);
+
 function drawBall(g: CanvasRenderingContext2D, game: Game, cam: number) {
   const b = game.ball;
   const d = ballPx || BALL_MIN;
   const col = TRAIL_COLORS[b.kind] ?? '#f8f8f8';
   const n = b.trail.length;
-  const thick = b.power >= 0.6 || b.kind === 'smash';
-  const dot = d >= 5 ? 2 : 1; // trail dots grow with the ball
-  b.trail.forEach((t, i) => {
+  const streak = n > 0 && (b.power >= 0.6 || b.kind === 'smash');
+  const scr = (t: { x: number; y: number; z: number }) => ({ x: px(t.x, t.y), y: py(t.y, t.z) - cam });
+  const sv = game.players[game.serverIdx];
+  const tossing = sv.state === 'serveReady' || sv.state === 'serveToss';
+  if (streak) {
+    // Power shot: one solid comet tail from the ball back along the trail, as wide as the ball, tapering.
+    // After the bounce the trail no longer follows the ball, so the tail shrinks away on its own.
+    const pts = b.trail.slice().reverse().map(scr);
+    if (b.spinActive) pts.unshift(scr(b));
+    for (const s of streakStamps(pts, d).reverse()) {
+      g.drawImage(disc(s.w, col), s.x - (s.w >> 1), s.y - lift(s.w) - (s.w >> 1));
+    }
+  } else {
+    // Faint after-images a few ticks behind, one size smaller, on every shot (not on the serve toss, where
+    // the timing glint needs a clean ball).
+    const gs = ghostSize(d), spr = ballSprite(gs);
+    GHOST_LAGS.forEach((lag, i) => {
+      const t = ghosts[lag];
+      if (!t || tossing) return;
+      const p = scr(t);
+      g.globalAlpha = GHOST_ALPHA[i];
+      g.drawImage(spr, Math.round(p.x) - (gs >> 1), Math.round(p.y) - lift(gs) - (gs >> 1));
+    });
+    g.globalAlpha = 1;
+    // Coloured shots below streak power keep a dotted trail, dots scaled to the ball.
+    const dot = trailDot(d);
     g.fillStyle = col;
-    const s = dot + (thick && i >= n - 3 ? 1 : 0);
-    g.fillRect(Math.round(px(t.x, t.y)) - (s >> 1), Math.round(py(t.y, t.z)) - cam - (s >> 1), s, s);
-  });
+    for (const t of b.trail) {
+      const p = scr(t);
+      g.fillRect(Math.round(p.x) - (dot >> 1), Math.round(p.y) - lift(dot) - (dot >> 1), dot, dot);
+    }
+  }
   if (n && (b.power >= 1 || b.kind === 'smash') && Math.random() < 0.6) {
     // full-power sparkle along the trail
     const t = b.trail[Math.floor(Math.random() * n)];
@@ -348,8 +411,7 @@ function drawBall(g: CanvasRenderingContext2D, game: Game, cam: number) {
     g.fillRect(Math.round(px(t.x, t.y) + rand(-3, 3)), Math.round(py(t.y, t.z) + rand(-3, 3)) - cam, 1, 1);
   }
   // Centre of the sprite. A bigger ball sits higher, so on a bounce its bottom touches the shadow.
-  const x = Math.round(px(b.x, b.y)), y = Math.round(py(b.y, b.z)) - cam - Math.max(0, (d >> 1) - 1);
-  const sv = game.players[game.serverIdx];
+  const x = Math.round(px(b.x, b.y)), y = Math.round(py(b.y, b.z)) - cam - lift(d);
   if (sv.state === 'serveToss' && game.brains[sv.idx] === null && Math.abs(b.z - SERVE_APEX) < 0.168) {
     // serve timing cue: the ball glints at the perfect height, in a ring just outside the ball
     const r = (d >> 1) + 2;

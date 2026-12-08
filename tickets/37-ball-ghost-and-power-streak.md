@@ -1,6 +1,6 @@
 # 37 — Ball ghost image and power-shot streak
 
-Status: todo
+Status: done
 Depends on: 04, 36
 
 ## Original
@@ -21,3 +21,17 @@ Only coloured shots leave a trail (ticket 04), drawn as separate 1–2 px dots.
 ## Acceptance
 - Plain shots show a ghost image. Power shots and smashes show a solid coloured streak, readable at 1× scale.
 - Trail colours still tell the shot type apart.
+
+## Implemented
+- **Ghost:** `render.ts` keeps its own short history of the ball's distinct positions (`ghosts`), render-only and outside `ball.trail`.
+  - Two translucent ball sprites, one size smaller (`ghostSize`), are drawn 3 and 6 ticks behind at 45 % and 25 % opacity, on every shot that doesn't streak.
+  - One or two ticks back turned out to sit under the ball on most shots, so the ghosts go further back.
+  - A position is only recorded when the ball moves. A high-refresh display or a hitstop freeze therefore doesn't shorten the after-image.
+  - A jump of more than 3 m (new point, replay seek) clears the history.
+  - The ghost is hidden during the serve toss, so the timing glint stays clean.
+- **Streak:** shots with `power ≥ 0.6` and smashes draw one solid comet tail in the `TRAIL_COLORS` colour, from the ball back along the trail points.
+  - `streakStamps` in `ballsprite.ts` walks the path in half-pixel steps, stamping round dots that taper from the ball size to 1 px at the tail.
+  - After the bounce the head no longer joins the ball, so the tail shrinks away as the trail empties, as before.
+- Below 0.6 the dotted trail stays, with dots scaled to the ball (`trailDot`: 1, 2 or 3 px).
+- The full-power sparkle is unchanged.
+- Tests: `test/ballstreak.test.ts`.

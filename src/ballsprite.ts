@@ -39,6 +39,45 @@ export function shadowRows(w: number): string[] {
   return w >= 3 ? [top, '.' + '#'.repeat(w - 2) + '.'] : [top];
 }
 
+/** Dot size of the dotted trail (shots below streak power), scaled to the ball. */
+export const trailDot = (d: number) => (d >= 6 ? 3 : d >= 4 ? 2 : 1);
+
+/** Ghost image size: one size smaller than the ball, but never below the smallest ball. */
+export const ghostSize = (d: number) => Math.max(BALL_MIN, d - 1);
+
+/**
+ * Power-shot streak (ticket 37): stamps along a screen-space path, head first. The path is walked in
+ * half-pixel steps; each stamp is a round dot whose width goes from the ball size `d` at the head down to
+ * 1 px at the tail. Consecutive stamps that land on the same pixel with the same width are dropped.
+ */
+export function streakStamps(path: { x: number; y: number }[], d: number): { x: number; y: number; w: number }[] {
+  if (path.length < 2) return [];
+  const seg: number[] = [];
+  let total = 0;
+  for (let i = 1; i < path.length; i++) {
+    const l = Math.hypot(path[i].x - path[i - 1].x, path[i].y - path[i - 1].y);
+    seg.push(l);
+    total += l;
+  }
+  if (total < 1) return [];
+  const out: { x: number; y: number; w: number }[] = [];
+  let walked = 0;
+  for (let i = 0; i < seg.length; i++) {
+    const a = path[i], b = path[i + 1], l = seg[i];
+    const steps = Math.max(1, Math.ceil(l * 2));
+    for (let s = 0; s <= steps; s++) {
+      const u = s / steps, f = (walked + l * u) / total;
+      const x = Math.round(a.x + (b.x - a.x) * u), y = Math.round(a.y + (b.y - a.y) * u);
+      const w = Math.max(1, Math.round(d - (d - 1) * f));
+      const last = out[out.length - 1];
+      if (last && last.x === x && last.y === y && last.w === w) continue;
+      out.push({ x, y, w });
+    }
+    walked += l;
+  }
+  return out;
+}
+
 /**
  * Ball sprite of diameter d as rows of letters: 'b' ball, 'h' highlight (upper left), 'l' shade (lower-right
  * rim), '.' empty.
