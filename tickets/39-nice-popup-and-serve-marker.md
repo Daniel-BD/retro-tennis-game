@@ -1,6 +1,6 @@
 # 39 — "NICE!" by the hitter, and a serve marker
 
-Status: todo
+Status: done
 Depends on: 24
 
 ## Original

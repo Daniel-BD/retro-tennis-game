@@ -1,4 +1,4 @@
-import { Game, TRAIL_COLORS } from './game';
+import { Game, TRAIL_COLORS, type Msg } from './game';
 import { VIEW, WORLD_W, WORLD_H, L, HALF, SW, DW, SERVICE, SERVE_APEX, NET_H, NEAR, TUNE } from './config';
 /** Cosmetic randomness only: never touch the simulation's generator from rendering. */
 const rand = (a: number, b: number) => a + Math.random() * (b - a);
@@ -8,6 +8,10 @@ import {
   BALL_MIN, ballDiameter, ballRows, ghostSize, shadowRows, shadowWidth, stepSize, streakStamps, trailDot,
 } from './ballsprite';
 import { drawText, drawTextOutlined, textWidth } from './font';
+import {
+  ARROW_ROWS, HEAD_MID, SERVE_COLORS, STARBURST_COLOR, STARBURST_CORE, STARBURST_GROW, STARBURST_R,
+  placeBeside, serveLabel, serveMarkerLayout, starburst,
+} from './popups';
 import { Player } from './player';
 import {
   diamond, markVisible, HIT_MARK_SIZE, HIT_MARK_COLOR, HIT_SPARK_COLOR, BOUNCE_MARK_SIZE, BOUNCE_MARK_COLOR,
@@ -762,7 +766,6 @@ function drawHud(g: CanvasRenderingContext2D, game: Game) {
   for (let i = 0; i < sc.sets[0]; i++) g.fillRect(VIEW - 5 - i * 4, 10, 2, 2);
   const pl = sc.label(NEAR, nearName, farName);
   drawTextOutlined(g, pl, Math.round((VIEW - textWidth(pl)) / 2), 3, sc.tiebreak ? '#58b8f8' : '#f8f8f8', ink);
-  if (game.faults === 1 && game.phase !== 'dead') drawTextOutlined(g, '2ND', 72, 11, '#f86060', ink);
   if (game.gimmick === 'wind' && game.ball.wind) {
     const w = game.ball.wind, n = Math.max(1, Math.round(Math.abs(w) / 0.8));
     const t = `WIND ${(w < 0 ? '<' : '>').repeat(n)}`;
@@ -773,15 +776,54 @@ function drawHud(g: CanvasRenderingContext2D, game: Game) {
     drawTextOutlined(g, t, VIEW - 3 - textWidth(t), 11, '#c8e8f8', ink);
   }
 
+  const markTop = drawServeMarker(g, game, ink);
   const near = game.players[game.serverIdx];
   if (game.showServeHint && near.side === NEAR && game.brains[near.idx] === null && (near.state === 'serveReady' || near.state === 'serveToss') &&
     Math.floor(game.time * 3) % 3 !== 0) {
     const t = near.state === 'serveReady' ? 'X OR Z: TOSS' : 'A/B/A+B AT THE TOP!';
-    drawTextOutlined(g, t, Math.round((VIEW - textWidth(t)) / 2), 112, '#f8f8f8', ink);
+    drawTextOutlined(g, t, Math.round((VIEW - textWidth(t)) / 2), Math.min(112, markTop - 9), '#f8f8f8', ink); // above the serve marker
   }
 
   if (game.phase === 'dead' && game.next && game.deadAge > 0.8 && game.msgs.length === 0) drawScorePanel(g, game, ink);
   drawMsgs(g, game, ink);
+}
+
+/** Screen position of a player's feet (the HUD is drawn without the camera transform). */
+function feetOnScreen(game: Game, x: number, y: number) {
+  return { x: Math.round(px(x, y)) - Math.round(game.camX), y: Math.round(py(y)) - Math.round(game.camY) };
+}
+
+/**
+ * "1ST"/"2ND" and a bobbing down arrow over the server's head while they get ready and toss (ticket 39).
+ * Returns the marker's top row (the screen height when there is none), so the serve hint can sit above it.
+ */
+function drawServeMarker(g: CanvasRenderingContext2D, game: Game, ink: string) {
+  const sv = game.players[game.serverIdx];
+  if (game.phase !== 'serve' || (sv.state !== 'serveReady' && sv.state !== 'serveToss')) return VIEW;
+  const label = serveLabel(game.faults), col = SERVE_COLORS[label];
+  const f = feetOnScreen(game, sv.x, sv.y);
+  const m = serveMarkerLayout(f.y, Math.floor(game.time * 4) % 2, VIEW);
+  drawTextOutlined(g, label, f.x - (textWidth(label) >> 1), m.labelY, col, ink);
+  const rows = m.up ? [...ARROW_ROWS].reverse() : ARROW_ROWS;
+  // Outlined like the font: the shape in ink, nudged around, then in colour on top.
+  for (const [c, offs] of [[ink, [[-1, 0], [1, 0], [0, -1], [0, 1], [1, 1]]], [col, [[0, 0]]]] as const) {
+    g.fillStyle = c;
+    for (const [dx, dy] of offs) rows.forEach((w, i) => g.fillRect(f.x - (w >> 1) + dx, m.arrowY + i + dy, w, 1));
+  }
+  return m.top;
+}
+
+/** A message anchored beside a player's head, over an orange starburst (ticket 39). */
+function drawAnchoredMsg(g: CanvasRenderingContext2D, game: Game, m: Msg & { at: { x: number; y: number } }, ink: string) {
+  const f = feetOnScreen(game, m.at.x, m.at.y);
+  const w = textWidth(m.text);
+  const c = placeBeside(f.x, f.y - HEAD_MID, Math.max(w, 2 * STARBURST_R + 1), 2 * STARBURST_R + 1, VIEW);
+  const r = Math.max(2, Math.round(STARBURST_R * Math.min(1, 0.5 + m.t / STARBURST_GROW / 2)));
+  for (const p of starburst(r)) {
+    g.fillStyle = p.core ? STARBURST_CORE : STARBURST_COLOR;
+    g.fillRect(c.x + p.x, c.y + p.y, 1, 1);
+  }
+  drawTextOutlined(g, m.text, c.x - (w >> 1), c.y - 2, m.color, ink);
 }
 
 function drawDebug(g: CanvasRenderingContext2D, game: Game, cam: number, camX: number) {
@@ -821,6 +863,7 @@ function drawMsgs(g: CanvasRenderingContext2D, game: Game, ink: string) {
   let y = 60;
   for (const m of game.msgs) {
     if (m.t > m.dur - 0.25 && Math.floor(m.t * 20) % 2) continue;
+    if (m.at) { drawAnchoredMsg(g, game, m as Msg & { at: { x: number; y: number } }, ink); continue; }
     const scale = m.text.length > 8 ? 1 : 2;
     const pop = m.t < 0.08 ? -2 : 0;
     drawTextOutlined(g, m.text, Math.round((VIEW - textWidth(m.text, scale)) / 2), y + pop, m.color, ink, scale);

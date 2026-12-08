@@ -41,7 +41,8 @@ export interface Snap {
   phase: Game['phase']; deadAge: number;
   ball: Partial<Ball>; players: Partial<Player>[]; kids: Game['kids'];
 }
-export interface Msg { text: string; t: number; dur: number; color: string }
+/** A popup message; with `at` (a player's feet, in world metres) it is drawn beside that player's head (ticket 39). */
+export interface Msg { text: string; t: number; dur: number; color: string; at?: { x: number; y: number } }
 export interface Particle { x: number; y: number; vx: number; vy: number; life: number; max: number; color: string; g: number }
 
 export const SHOT_COLORS: Record<string, string> = {
@@ -296,8 +297,8 @@ export class Game {
     this.next = () => this.startPoint();
   }
 
-  msg(text: string, color = '#f8f8f8', dur = 1.1) {
-    this.msgs.push({ text, t: 0, dur, color });
+  msg(text: string, color = '#f8f8f8', dur = 1.1, at?: { x: number; y: number }) {
+    this.msgs.push({ text, t: 0, dur, color, ...(at && { at: { x: at.x, y: at.y } }) });
   }
 
   // ───────────────────────────── update ─────────────────────────────
@@ -760,7 +761,7 @@ export class Game {
       this.hitstop = Math.min(this.hitstop, 2);
       sfx.volley();
     } else sfx.shot(kind, pw);
-    if (sweet && p.side === NEAR) this.msg('NICE!', '#f8d048', 0.7);
+    if (sweet && p.side === NEAR) this.msg('NICE!', '#f8d048', 0.7, p);
     this.hitMark = { x: b.x, y: b.y, z: b.z, t: HIT_MARK_T };
     const sx = px(b.x, b.y), sy = py(b.y, b.z);
     const n = 4 + Math.round(pw * 10) + (sweet ? 8 : 0);
@@ -831,7 +832,7 @@ export class Game {
     p.swingKind = 'serve';
     this.hitstop = perfect ? TUNE.hitstopMax : 2;
     sfx.hit(perfect ? 1 : q * 0.5);
-    if (perfect && p.side === NEAR) this.msg('PERFECT!', '#f8d048', 0.8);
+    if (perfect && p.side === NEAR) this.msg('PERFECT!', '#f8d048', 0.8, p);
     if (p.side === NEAR) this.showServeHint = false;
   }
 
