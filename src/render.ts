@@ -4,6 +4,7 @@ import { VIEW, WORLD_W, WORLD_H, L, HALF, SW, DW, SERVICE, SERVE_APEX, NET_H, NE
 const rand = (a: number, b: number) => a + Math.random() * (b - a);
 import { CX, PXM, FAR_S, ZPX, sAt, px, py, rowToY, yToRow } from './projection';
 import { SHEET, frameCanvas, type FrameInfo } from './spritesheet';
+import { BALL_MIN, ballDiameter, ballRows, shadowRows, shadowWidth, stepSize } from './ballsprite';
 import { drawText, drawTextOutlined, textWidth } from './font';
 import { Player } from './player';
 import type { Court, CourtLook } from './courts';
@@ -11,7 +12,7 @@ import type { Court, CourtLook } from './courts';
 const P = {
   out: '#2f6a34',
   netMesh: '#141c2c', netTape: '#f8f8f8', post: '#d0d0d8', postDark: '#606070',
-  shadow: 'rgba(8,16,40,0.4)',
+  shadow: 'rgba(8,16,40,0.4)', ballShadow: 'rgba(8,12,32,0.72)',
   ball: '#e8f040', ballHi: '#ffffff', ballLo: '#98a018',
   frame: '#202028', strings: '#e8f0f8', stringsDark: '#8890a8', grip: '#c84030',
 };
@@ -273,10 +274,15 @@ export function render(g: CanvasRenderingContext2D, game: Game) {
     g.fillRect(fx - 4, fy + 1, 9, 1);
   }
   if (b.visible) {
+    ballPx = stepSize(ballDiameter(b.y, b.z), ballPx);
+    shadowPx = stepSize(shadowWidth(b.y, b.z), shadowPx, 2, 4);
     const sx = Math.round(px(b.x, b.y)), sy = Math.round(py(b.y)) - cam;
-    g.fillStyle = P.shadow;
-    g.fillRect(sx - 1, sy, 3, 1);
-  }
+    g.fillStyle = P.ballShadow;
+    shadowRows(shadowPx).forEach((row, j) => {
+      const i0 = row.indexOf('#'), w = row.lastIndexOf('#') - i0 + 1;
+      g.fillRect(sx - Math.floor(shadowPx / 2) + i0, sy + j, w, 1);
+    });
+  } else ballPx = shadowPx = 0;
 
   // Depth-sorted: players, ball, net
   const items: { y: number; draw: () => void }[] = [
@@ -306,15 +312,34 @@ export function render(g: CanvasRenderingContext2D, game: Game) {
   }
 }
 
+/** Ball sizes drawn this frame (ticket 36): render-only, stepped with hysteresis so they don't flicker. */
+let ballPx = 0, shadowPx = 0;
+const ballSprites = new Map<number, HTMLCanvasElement>();
+function ballSprite(d: number) {
+  let c = ballSprites.get(d);
+  if (c) return c;
+  const [cv, bg] = canvas(d, d);
+  const cols: Record<string, string> = { b: P.ball, h: P.ballHi, l: P.ballLo };
+  ballRows(d).forEach((row, y) => [...row].forEach((ch, x) => {
+    if (!cols[ch]) return;
+    bg.fillStyle = cols[ch];
+    bg.fillRect(x, y, 1, 1);
+  }));
+  ballSprites.set(d, cv);
+  return cv;
+}
+
 function drawBall(g: CanvasRenderingContext2D, game: Game, cam: number) {
   const b = game.ball;
+  const d = ballPx || BALL_MIN;
   const col = TRAIL_COLORS[b.kind] ?? '#f8f8f8';
   const n = b.trail.length;
   const thick = b.power >= 0.6 || b.kind === 'smash';
+  const dot = d >= 5 ? 2 : 1; // trail dots grow with the ball
   b.trail.forEach((t, i) => {
     g.fillStyle = col;
-    const s = thick && i >= n - 3 ? 2 : 1;
-    g.fillRect(Math.round(px(t.x, t.y)), Math.round(py(t.y, t.z)) - cam, s, s);
+    const s = dot + (thick && i >= n - 3 ? 1 : 0);
+    g.fillRect(Math.round(px(t.x, t.y)) - (s >> 1), Math.round(py(t.y, t.z)) - cam - (s >> 1), s, s);
   });
   if (n && (b.power >= 1 || b.kind === 'smash') && Math.random() < 0.6) {
     // full-power sparkle along the trail
@@ -322,24 +347,19 @@ function drawBall(g: CanvasRenderingContext2D, game: Game, cam: number) {
     g.fillStyle = '#ffffff';
     g.fillRect(Math.round(px(t.x, t.y) + rand(-3, 3)), Math.round(py(t.y, t.z) + rand(-3, 3)) - cam, 1, 1);
   }
-  const x = Math.round(px(b.x, b.y)), y = Math.round(py(b.y, b.z)) - cam;
+  // Centre of the sprite. A bigger ball sits higher, so on a bounce its bottom touches the shadow.
+  const x = Math.round(px(b.x, b.y)), y = Math.round(py(b.y, b.z)) - cam - Math.max(0, (d >> 1) - 1);
   const sv = game.players[game.serverIdx];
   if (sv.state === 'serveToss' && game.brains[sv.idx] === null && Math.abs(b.z - SERVE_APEX) < 0.168) {
-    // serve timing cue: the ball glints at the perfect height
+    // serve timing cue: the ball glints at the perfect height, in a ring just outside the ball
+    const r = (d >> 1) + 2;
     g.fillStyle = '#f8f8f8';
-    g.fillRect(x - 3, y, 1, 1);
-    g.fillRect(x + 3, y, 1, 1);
-    g.fillRect(x, y - 3, 1, 1);
-    g.fillRect(x, y + 3, 1, 1);
+    g.fillRect(x - r, y, 1, 1);
+    g.fillRect(x + r, y, 1, 1);
+    g.fillRect(x, y - r, 1, 1);
+    g.fillRect(x, y + r, 1, 1);
   }
-  g.fillStyle = P.ball;
-  g.fillRect(x - 1, y - 1, 3, 3);
-  g.fillStyle = P.ballLo;
-  g.fillRect(x + 1, y + 1, 1, 1);
-  g.fillRect(x + 1, y - 1, 1, 1);
-  g.fillRect(x - 1, y + 1, 1, 1);
-  g.fillStyle = P.ballHi;
-  g.fillRect(x - 1, y - 1, 1, 1);
+  g.drawImage(ballSprite(d), x - (d >> 1), y - (d >> 1));
 }
 
 // ───────────────────────────── players ─────────────────────────────
@@ -525,7 +545,7 @@ function drawNight(g: CanvasRenderingContext2D, game: Game, cam: number, camX: n
   for (const yw of [HALF - 6, HALF + 6]) hole(CX, py(yw) - cam, 96 * sAt(yw), 26 * sAt(yw), fl);
   for (const p of game.players) hole(px(p.x, p.y), py(p.y) - cam - 8, 10, 13, 0.8);
   const b = game.ball;
-  if (b.visible) hole(px(b.x, b.y), py(b.y, b.z) - cam, 7, 7, 1);
+  if (b.visible) { const r = 5 + (ballPx || BALL_MIN) / 2; hole(px(b.x, b.y), py(b.y, b.z) - cam, r, r, 1); }
   g.drawImage(nightCv, camX, 0);
 }
 
