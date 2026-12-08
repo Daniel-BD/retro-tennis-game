@@ -1,6 +1,6 @@
 # 34 — Player sprites in handheld proportions
 
-Status: todo
+Status: done
 Depends on: 16, 17
 
 ## Original
@@ -32,3 +32,20 @@ Big round heads on a small body; the racket is about as big as the face (ticket 
 ## Acceptance
 - Side by side with a reference screenshot, the head is about half the sprite's height, and the overall size looks the same.
 - Every pose reads clearly at 1× scale, and the racket sits in the hand in every pose and swing.
+
+## Implemented
+- `scripts/bake-sprites.ts` redrawn. Frames are 24 × 32 with the foot anchor at (12, 31). Standing height is 22 px, with an 11-row head (50%).
+  - Heads (14 wide) and torsos are templates on a 14-wide grid, for all four styles in both facings. The front faces have 2-px eyes. Bun and band keep their looks; the headband now has knot tails on the back.
+  - Arms, stubby legs and the 4-wide, 2-row shoes are drawn by code per pose. They get an automatic outline, so poses don't need hand-drawn outline variants.
+  - The victory pose raises the arms beside the head. In the defeat pose the head hangs one pixel lower.
+- Shade tones: new keys `C H S W P E` (cap, hair, skin, shirt, shorts, shoes) on the right and lower side of each area. `frameCanvas` derives each one from the roster colour (`shadeOf`: darker and slightly bluer), so the roster palettes are unchanged.
+- The sheet metadata now holds the hand positions (`hand`, `shoulder`, `fhX`, `bhX`, `handUp`, `bodyW`).
+  - `racketPose` and the victory racket read them. The mirror for left-handers and the follow-through crossing point use `bodyW` instead of hard-coded columns.
+- Player shadow widened to 13 px to match.
+- Character select crops the head and shoulders from the frame metadata (still 2× in the 32 px portraits).
+- Gameplay reach is unchanged (it is in metres).
+- Tests (`test/sprites.test.ts`):
+  - Frame size and anchor.
+  - Every pose exists for every style and facing.
+  - Hands are inside the frame and on opposite sides.
+  - The head is at least 45% of the standing height.

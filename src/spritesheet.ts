@@ -3,7 +3,14 @@ import sheetUrl from './assets/players.png';
 import meta from './assets/players.json';
 import type { Pal, HeadStyle } from './characters';
 
-export interface FrameInfo { x: number; y: number; bodyX: number; bodyY: number; hand: number; shoulder: number }
+/**
+ * One frame on the sheet. bodyX/bodyY is the top-left of the head; the hand positions are relative to it:
+ * `hand`/`shoulder` rows, `fhX`/`bhX` the forehand/backhand hand columns, `handUp` the raised forehand hand.
+ */
+export interface FrameInfo {
+  x: number; y: number; bodyX: number; bodyY: number; bodyW: number;
+  hand: number; shoulder: number; fhX: number; bhX: number; handUp: { x: number; y: number };
+}
 export const SHEET = meta as unknown as {
   frameW: number; frameH: number; anchor: { x: number; y: number }; keys: Record<string, string>;
   anims: Record<string, { frames: string[]; fps: number }>; frames: Record<string, FrameInfo>;
@@ -26,6 +33,16 @@ export async function loadSprites() {
 
 const hex = (r: number, g: number, b: number) => `#${[r, g, b].map((v) => v.toString(16).padStart(2, '0')).join('')}`;
 const keyToLetter = Object.fromEntries(Object.entries(SHEET.keys).map(([k, v]) => [v, k]));
+
+/**
+ * Shade tones (upper-case keys) are not in the roster palettes: they are the matching base colour, darkened,
+ * and a touch bluer so white shirts shade to a cool grey.
+ */
+export function shadeOf(col: string) {
+  const n = parseInt(col.slice(1), 16);
+  const r = Math.round((n >> 16) * 0.62), g = Math.round(((n >> 8) & 255) * 0.62), b = Math.round((n & 255) * 0.72);
+  return hex(r, g, b);
+}
 
 /** How far the charge flash pushes each colour toward white (the outline stays dark). */
 const FLASH_MIX = 0.75;
@@ -52,7 +69,7 @@ export function frameCanvas(facing: 'back' | 'front', style: HeadStyle, pose: st
         const i = ((f.y + y) * pixels.width + f.x + x) * 4;
         if (pixels.data[i + 3] < 128) continue;
         const letter = keyToLetter[hex(pixels.data[i], pixels.data[i + 1], pixels.data[i + 2])];
-        const col = letter ? pal[letter] : hex(pixels.data[i], pixels.data[i + 1], pixels.data[i + 2]);
+        const col = letter ? pal[letter] ?? shadeOf(pal[letter.toLowerCase()]) : hex(pixels.data[i], pixels.data[i + 1], pixels.data[i + 2]);
         const n = parseInt(col.slice(1), 16);
         let r = n >> 16, gr = (n >> 8) & 255, bl = n & 255;
         if (flash && letter !== 'k') {

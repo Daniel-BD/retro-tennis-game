@@ -3,7 +3,7 @@ import { VIEW, WORLD_W, WORLD_H, L, HALF, SW, DW, SERVICE, SERVE_APEX, NET_H, NE
 /** Cosmetic randomness only: never touch the simulation's generator from rendering. */
 const rand = (a: number, b: number) => a + Math.random() * (b - a);
 import { CX, PXM, FAR_S, ZPX, sAt, px, py, rowToY, yToRow } from './projection';
-import { SHEET, frameCanvas } from './spritesheet';
+import { SHEET, frameCanvas, type FrameInfo } from './spritesheet';
 import { drawText, drawTextOutlined, textWidth } from './font';
 import { Player } from './player';
 import type { Court, CourtLook } from './courts';
@@ -268,9 +268,9 @@ export function render(g: CanvasRenderingContext2D, game: Game) {
   g.fillStyle = P.shadow;
   for (const p of game.players) {
     const fx = Math.round(px(p.x, p.y)), fy = Math.round(py(p.y)) - cam;
-    g.fillRect(fx - 3, fy - 1, 7, 1);
-    g.fillRect(fx - 4, fy, 9, 1);
-    g.fillRect(fx - 3, fy + 1, 7, 1);
+    g.fillRect(fx - 4, fy - 1, 9, 1);
+    g.fillRect(fx - 6, fy, 13, 1);
+    g.fillRect(fx - 4, fy + 1, 9, 1);
   }
   if (b.visible) {
     const sx = Math.round(px(b.x, b.y)), sy = Math.round(py(b.y)) - cam;
@@ -347,11 +347,10 @@ function drawBall(g: CanvasRenderingContext2D, game: Game, cam: number) {
 const easeOut = (u: number) => 1 - (1 - u) * (1 - u);
 
 /** Racket pose: hand position in sprite coords + angle in degrees (0 = up, clockwise). */
-function racketPose(p: Player, game: Game): { hx: number; hy: number; a: number; side?: number } {
+function racketPose(p: Player, game: Game, f: FrameInfo): { hx: number; hy: number; a: number; side?: number } {
   const near = p.side === NEAR;
-  const handRow = near ? 9 : 10;
-  const fhX = near ? 11 : 0, bhX = near ? 0 : 11;
-  const shoulder = near ? 7 : 8;
+  const { hand: handRow, fhX, bhX, shoulder } = f;
+  const mid = (f.bodyW - 1) / 2;
   const ballFore = (game.ball.x - p.x) * p.fhSign >= 0;
   switch (p.state) {
     case 'ready':
@@ -372,12 +371,12 @@ function racketPose(p: Player, game: Game): { hx: number; hy: number; a: number;
       const hy = over ? shoulder : handRow;
       const a = a0 + (a1 - a0) * u;
       if (!near || p.swingKind === 'volley') return { hx, hy, a };
-      const side = hx > 5 ? 1 : -1; // the hand the swing started on; hx itself crosses the middle below
+      const side = hx > mid ? 1 : -1; // the hand the swing started on; hx itself crosses the middle below
       // Near player (seen from behind): the follow-through carries the hand across the body, so the racket
       // (drawn under the sprite by then) wraps over the opposite shoulder, or to the opposite hip on an
       // overhead, instead of disappearing behind the back.
       const w = Math.max(0, Math.min(1, (u - 0.45) / 0.55));
-      const crossX = hx > 5 ? 4 : 7, crossY = over ? handRow + 1 : shoulder - 2;
+      const crossX = hx > mid ? mid - 2 : mid + 2, crossY = over ? handRow + 1 : shoulder - 2;
       return { hx: hx + (crossX - hx) * w, hy: hy + (crossY - hy) * w, a, side };
     }
     case 'serveToss':
@@ -426,14 +425,17 @@ function drawPlayer(g: CanvasRenderingContext2D, p: Player, cam: number, game: G
   const flash = chargeFlash(p);
   const body = () => g.drawImage(frameCanvas(facing, p.char.style, pose, p.char.pal, p.lefty, flash), ox, oy);
   if (!f || pose === 'defeat') { body(); return; }
-  if (pose.startsWith('victory')) { // racket held up high
+  const mirrorX = (x: number) => (p.lefty ? f.bodyW - 1 - x : x); // the frame is mirrored for left-handers
+  if (pose.startsWith('victory')) { // racket held up high in the raised hand
+    const ux = mirrorX(f.handUp.x);
     body();
-    drawRacket(g, ox + f.bodyX + (p.lefty ? 0 : 11), oy + f.bodyY + 1, p.lefty ? -15 : 15);
+    drawRacket(g, ox + f.bodyX + ux, oy + f.bodyY + f.handUp.y, ux > f.bodyW / 2 ? 15 : -15);
     return;
   }
-  const rp = racketPose(p, game);
-  let hx = rp.hx, a = rp.a, side = rp.side ?? (hx > 5 ? 1 : -1);
-  if (p.lefty) { hx = 11 - hx; a = -a; side = -side; } // the frame is mirrored, so mirror the racket too
+  const rp = racketPose(p, game, f);
+  const mid = (f.bodyW - 1) / 2;
+  let hx = rp.hx, a = rp.a, side = rp.side ?? (hx > mid ? 1 : -1);
+  if (p.lefty) { hx = mirrorX(hx); a = -a; side = -side; } // mirror the racket along with the frame
   const lunging = pose === 'lunge';
   const reachOut = lunging ? side * 2 : 0;
   const racket = () => drawRacket(g, ox + f.bodyX + hx + reachOut, oy + f.bodyY + rp.hy + (lunging ? 1 : 0), a);

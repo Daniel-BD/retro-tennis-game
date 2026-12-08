@@ -8,37 +8,63 @@ import { writeFileSync, mkdirSync } from 'node:fs';
 const KEYS: Record<string, [number, number, number]> = {
   k: [16, 16, 16], c: [255, 0, 0], h: [0, 255, 0], s: [255, 204, 153], w: [255, 255, 255],
   d: [0, 0, 255], p: [255, 0, 255], e: [255, 255, 0], l: [204, 153, 102],
+  // Shade tones: the game derives each one by darkening the matching lower-case palette colour.
+  C: [128, 0, 0], H: [0, 128, 0], S: [153, 102, 51], W: [128, 128, 128], P: [128, 0, 128], E: [128, 128, 0],
 };
 
+// Heads and torsos on a 14-wide grid (light from the upper left, shade tones on the right).
+// Arms, legs and shoes are drawn by code (they move with the pose) and get their outline added automatically.
+const GW = 14;
 const HEADS_BACK: Record<string, string[]> = {
-  cap: ['....kkkk....', '...kcccck...', '..kcccccck..', '.kcccccccck.', '..khhhhhhk..', '..khhhhhhk..', '...kssssk...'],
-  spiky: ['...k.kk.k...', '..khkhhkhk..', '..khhhhhhk..', '.khhhhhhhhk.', '..khhhhhhk..', '..khhhhhhk..', '...kssssk...'],
-  bun: ['.....kk.....', '....khhk....', '...kkhhkk...', '..khhhhhhk..', '..khhhhhhk..', '..khhhhhhk..', '...kssssk...'],
-  band: ['....kkkk....', '...khhhhk...', '..khhhhhhk..', '..kcccccck..', '..khhhhhhk..', '..khhhhhhk..', '...kssssk...'],
+  cap: [
+    '....kkkkkk....', '..kkcccccCkk..', '.kccccccccCCk.', 'kccccccccccCCk', 'kCCCCkhhkCCCCk', 'khhhhhhhhhhhHk',
+    'khhhhhhhhhhHHk', 'khhhhhhhhhhHHk', '.khhhhhhhhHHk.', '..khhhhhHHHk..', '...kkHHHHkk...',
+  ],
+  spiky: [
+    '..k..k..k..k..', '.khkkhkkhkkhk.', 'khhhhhhhhhhhHk', 'khhhhhhhhhhHHk', 'khhhhhhhhhhHHk', 'khhhhhhhhhhHHk',
+    'khhhhhhhhhhHHk', 'khhhhhhhhhHHHk', '.khhhhhhhhHHk.', '..khhhhhHHHk..', '...kkHHHHkk...',
+  ],
+  bun: [
+    '.....kkkk.....', '....khhhHk....', '..kkkhhHHkkk..', '.khhhhhhhhHHk.', 'khhhhhhhhhhHHk', 'khhhhhhhhhhHHk',
+    'khhhhhhhhhhHHk', 'khhhhhhhhhhHHk', '.khhhhhhhhHHk.', '..khhhhhHHHk..', '...kkHHHHkk...',
+  ],
+  band: [
+    '....kkkkkk....', '..kkhhhhhHkk..', '.khhhhhhhhHHk.', 'khhhhhhhhhhHHk', 'kccccccccccCCk', 'khhhhhhcCkhHHk',
+    'khhhhhhkcCkHHk', 'khhhhhhhkkhHHk', '.khhhhhhhhHHk.', '..khhhhhHHHk..', '...kkHHHHkk...',
+  ],
 };
+const FACE = ['khssksssskssHk', 'kssskssssksssk', 'ksssssssssssSk', '.ksssssssssSk.', '..kksssssSkk..'];
 const HEADS_FRONT: Record<string, string[]> = {
-  cap: ['....kkkk....', '...kcccck...', '..kcccccck..', '.kkkkkkkkkk.', '..kssssssk..', '..kskssksk..', '..kssssssk..', '...kssssk...'],
-  spiky: ['...k.kk.k...', '..khkhhkhk..', '..khhhhhhk..', '..khhhhhhk..', '..khsssshk..', '..kskssksk..', '..kssssssk..', '...kssssk...'],
-  bun: ['.....kk.....', '....khhk....', '...kkhhkk...', '..khhhhhhk..', '..khsssshk..', '..kskssksk..', '..kssssssk..', '...kssssk...'],
-  band: ['....kkkk....', '...khhhhk...', '..khhhhhhk..', '..kcccccck..', '..khsssshk..', '..kskssksk..', '..kssssssk..', '...kssssk...'],
+  cap: ['....kkkkkk....', '..kkcccccCkk..', '.kcccddcccCCk.', 'kccccccccccCCk', 'kCCCCCCCCCCCCk', 'khSSSSSSSSSSHk', ...FACE],
+  spiky: ['..k..k..k..k..', '.khkkhkkhkkhk.', 'khhhhhhhhhhhHk', 'khhhhhhhhhhHHk', 'khhhhhhhhhhHHk', 'khshhshhshhsHk', ...FACE],
+  bun: ['.....kkkk.....', '....khhhHk....', '..kkkhhHHkkk..', '.khhhhhhhhHHk.', 'khhhhhhhhhhHHk', 'khhsssssshhHHk', ...FACE],
+  band: ['....kkkkkk....', '..kkhhhhhHkk..', '.khhhhhhhhHHk.', 'khhhhhhhhhhHHk', 'kccccccccccCCk', 'khssssssssshHk', ...FACE],
 };
-const BODY_BACK = ['..kwwwwwwk..', '.kwwwwwwwwk.', 'kswwwwwwwwsk', 'kswwddddwwsk', '.kwwwwwwwwk.', '..kppppppk..', '..kppkkppk..'];
-const BODY_FRONT = ['..kwwwwwwk..', '.kwwwwwwwwk.', 'kswwwwwwwwsk', 'kswwddddwwsk', '.kwwwwwwwwk.', '..kppppppk..', '..kppkkppk..'];
+const BODY_BACK = ['..kkwwwwwwkk..', '..kwwwwwwwWk..', '..kwwddddwWk..', '..kwwwwwwWWk..', '..kpppppppPk..', '..kpppkkpPPk..'];
+const BODY_FRONT = ['..kkwwsswwkk..', '..kwwwwwwwWk..', '..kwwddddwWk..', '..kwwwwwwWWk..', '..kpppppppPk..', '..kpppkkpPPk..'];
+const HEAD_H = 11, BODY_H = BODY_BACK.length;
+for (const t of [...Object.values(HEADS_BACK), ...Object.values(HEADS_FRONT), BODY_BACK, BODY_FRONT])
+  for (const r of t) if (r.length !== GW) throw new Error(`template row "${r}" is not ${GW} wide`);
+for (const h of [...Object.values(HEADS_BACK), ...Object.values(HEADS_FRONT)]) if (h.length !== HEAD_H) throw new Error('head height');
+
+// Where the racket hand is, relative to the head's top-left corner (bodyX, bodyY).
+const HAND_ROW = HEAD_H + 4, SHOULDER = HEAD_H + 1;
+const ARM_L = 1, ARM_R = GW - 2; // the arm columns, outside the torso outline
 
 interface Pose { legH: number; liftL: number; liftR: number; spread: number; up: number; arms?: boolean; slump?: boolean }
 const POSES: Record<string, Pose> = {
-  idle: { legH: 4, liftL: 0, liftR: 0, spread: 0, up: 0 },
-  run0: { legH: 4, liftL: 0, liftR: 0, spread: 0, up: 0 },
-  run1: { legH: 4, liftL: 1, liftR: 0, spread: 0, up: 1 },
-  run2: { legH: 4, liftL: 0, liftR: 0, spread: 0, up: 0 },
-  run3: { legH: 4, liftL: 0, liftR: 1, spread: 0, up: 1 },
-  slide: { legH: 4, liftL: 0, liftR: 0, spread: 1, up: 0 },
-  crouch: { legH: 3, liftL: 0, liftR: 0, spread: 1, up: 0 },
-  lunge: { legH: 3, liftL: 0, liftR: 0, spread: 2, up: 0 },
-  jump: { legH: 3, liftL: 1, liftR: 1, spread: 0, up: 3 },
-  victory0: { legH: 4, liftL: 0, liftR: 0, spread: 0, up: 0, arms: true },
-  victory1: { legH: 3, liftL: 1, liftR: 1, spread: 0, up: 3, arms: true },
-  defeat: { legH: 4, liftL: 0, liftR: 0, spread: 0, up: 0, slump: true },
+  idle: { legH: 2, liftL: 0, liftR: 0, spread: 0, up: 0 },
+  run0: { legH: 2, liftL: 0, liftR: 0, spread: 0, up: 0 },
+  run1: { legH: 2, liftL: 1, liftR: 0, spread: 0, up: 1 },
+  run2: { legH: 2, liftL: 0, liftR: 0, spread: 0, up: 0 },
+  run3: { legH: 2, liftL: 0, liftR: 1, spread: 0, up: 1 },
+  slide: { legH: 2, liftL: 0, liftR: 0, spread: 1, up: 0 },
+  crouch: { legH: 1, liftL: 0, liftR: 0, spread: 1, up: 0 },
+  lunge: { legH: 1, liftL: 0, liftR: 0, spread: 2, up: 0 },
+  jump: { legH: 2, liftL: 1, liftR: 1, spread: 0, up: 3 },
+  victory0: { legH: 2, liftL: 0, liftR: 0, spread: 0, up: 0, arms: true },
+  victory1: { legH: 2, liftL: 1, liftR: 1, spread: 0, up: 3, arms: true },
+  defeat: { legH: 2, liftL: 0, liftR: 0, spread: 0, up: 0, slump: true },
 };
 const ANIMS: Record<string, { frames: string[]; fps: number }> = {
   idle: { frames: ['idle'], fps: 1 },
@@ -51,51 +77,74 @@ const ANIMS: Record<string, { frames: string[]; fps: number }> = {
   defeat: { frames: ['defeat'], fps: 1 },
 };
 
-const FW = 16, FH = 24, AX = 8, AY = 23; // frame size and foot anchor
+const FW = 24, FH = 32, AX = 12, AY = 31; // frame size and foot anchor (the row under the soles)
 
-function buildFrame(head: string[], body: string[], handRow: number, pose: Pose) {
+function buildFrame(head: string[], body: string[], pose: Pose) {
   const px: string[][] = Array.from({ length: FH }, () => Array(FW).fill('.'));
-  const set = (x: number, y: number, ch: string) => { if (x >= 0 && x < FW && y >= 0 && y < FH) px[y][x] = ch; };
-  let rows = [...head, ...body];
-  if (pose.slump) rows = ['............', ...head.slice(0, -1), ...body]; // head hangs one pixel lower
-  if (pose.arms) {
-    // hands go up beside the head instead of at the hips
-    rows = rows.map((r, i) => (i === handRow || i === handRow + 1 ? '.' + r.slice(1, 11) + '.' : r));
-    rows = rows.map((r, i) => (i >= 1 && i <= handRow - 1 ? 's' + r.slice(1, 11) + 's' : r));
+  const inside = (x: number, y: number) => x >= 0 && x < FW && y >= 0 && y < FH;
+  const set = (x: number, y: number, ch: string) => { if (inside(x, y)) px[y][x] = ch; };
+  const limbs: [number, number][] = []; // code-drawn pixels that get an automatic outline
+  const limb = (x: number, y: number, ch: string) => { set(x, y, ch); limbs.push([x, y]); };
+
+  // soles sit on row AY-1 (outline), shoes on the two rows above, then legs, torso and head
+  const shoeTop = AY - 3;
+  const top = shoeTop - pose.legH - BODY_H - HEAD_H - pose.up;
+  const left = AX - GW / 2;
+  const bodyTop = top + HEAD_H;
+  const blit = (rows: string[], y0: number) => rows.forEach((r, y) => [...r].forEach((ch, x) => { if (ch !== '.') set(left + x, y0 + y, ch); }));
+  blit(body, bodyTop);
+  blit(pose.slump ? head.slice(0, -1) : head, top + (pose.slump ? 1 : 0)); // a slumped head hangs one pixel lower
+
+  // arms: down at the sides with the hands by the hips, or raised beside the head
+  for (const sideX of [ARM_L, ARM_R]) {
+    const out = sideX === ARM_L ? -1 : 1; // outward direction
+    const ax = left + sideX;
+    if (pose.arms) {
+      limb(ax, bodyTop + 1, 'w');
+      limb(ax + out, bodyTop, 's');
+      limb(ax + out, bodyTop - 1, 's');
+      for (let y = bodyTop - 2; y >= bodyTop - 6; y--) limb(ax + 2 * out, y, 's');
+    } else {
+      limb(ax, bodyTop + 1, 'w');
+      for (let y = bodyTop + 2; y <= bodyTop + 4; y++) limb(ax, y, 's');
+    }
   }
-  const top = AY - pose.legH - rows.length - pose.up;
-  const left = AX - 6;
-  rows.forEach((r, y) => [...r].forEach((ch, x) => { if (ch !== '.') set(left + x, top + y, ch); }));
-  // legs + shoes
-  const legTop = top + rows.length;
-  const leg = (x: number, lift: number, outer: number) => {
-    const shoeY = AY - 1 - lift - pose.up;
-    for (let y = legTop; y < shoeY; y++) { set(x, y, 'l'); set(x + 1, y, 'l'); }
-    const sx = outer < 0 ? x - 1 : x;
-    set(sx, shoeY, 'k'); set(sx + 1, shoeY, 'k'); set(sx + 2, shoeY, 'k');
-    const ex = outer < 0 ? x - 1 : x + 1;
-    set(ex, shoeY, 'e'); set(ex + 1, shoeY, 'e');
+  // legs + big shoes (two rows, toes pointing outward)
+  const legTop = bodyTop + BODY_H;
+  const leg = (x: number, lift: number, out: number) => {
+    const st = shoeTop - lift - pose.up;
+    for (let y = legTop; y < st; y++) { limb(x, y, 'l'); limb(x + 1, y, 'l'); }
+    const sx = out < 0 ? x - 2 : x;
+    for (let i = 0; i < 4; i++) {
+      limb(sx + i, st, out < 0 ? (i === 3 ? 'E' : 'e') : i === 3 ? 'E' : 'e');
+      limb(sx + i, st + 1, 'E');
+    }
   };
-  leg(left + 3 - pose.spread, pose.liftL, -1);
-  leg(left + 7 + pose.spread, pose.liftR, 1);
+  leg(left + 4 - pose.spread, pose.liftL, -1);
+  leg(left + 8 + pose.spread, pose.liftR, 1);
+  // outline every empty pixel next to an arm, leg or shoe
+  for (const [x, y] of limbs)
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (inside(x + dx, y + dy) && px[y + dy][x + dx] === '.') px[y + dy][x + dx] = 'k';
   return { px, bodyX: left, bodyY: top + (pose.slump ? 1 : 0) };
 }
 
 // Lay out: one row per facing × head style, one column per pose.
 const poseNames = Object.keys(POSES);
 const styles = Object.keys(HEADS_BACK);
+// fhX / bhX: forehand / backhand hand columns; handUp: the forehand hand when the arms are raised.
+// Seen from behind (back) the right hand is on the right of the image; facing us (front) it is on the left.
 const facings = [
-  { name: 'back', heads: HEADS_BACK, body: BODY_BACK, handRow: 9, shoulder: 7 },
-  { name: 'front', heads: HEADS_FRONT, body: BODY_FRONT, handRow: 10, shoulder: 8 },
+  { name: 'back', heads: HEADS_BACK, body: BODY_BACK, fhX: ARM_R, bhX: ARM_L, upX: ARM_R + 2 },
+  { name: 'front', heads: HEADS_FRONT, body: BODY_FRONT, fhX: ARM_L, bhX: ARM_R, upX: ARM_L - 2 },
 ];
 const W = FW * poseNames.length, H = FH * facings.length * styles.length;
 const rgba = Buffer.alloc(W * H * 4);
-const frames: Record<string, { x: number; y: number; bodyX: number; bodyY: number; hand: number; shoulder: number }> = {};
+const frames: Record<string, object> = {};
 let row = 0;
 for (const f of facings) {
   for (const st of styles) {
     poseNames.forEach((pn, col) => {
-      const { px, bodyX, bodyY } = buildFrame(f.heads[st], f.body, f.handRow, POSES[pn]);
+      const { px, bodyX, bodyY } = buildFrame(f.heads[st], f.body, POSES[pn]);
       const ox = col * FW, oy = row * FH;
       px.forEach((r, y) => r.forEach((ch, x) => {
         if (ch === '.') return;
@@ -103,7 +152,11 @@ for (const f of facings) {
         const [R, G, B] = KEYS[ch];
         rgba[i] = R; rgba[i + 1] = G; rgba[i + 2] = B; rgba[i + 3] = 255;
       }));
-      frames[`${f.name}/${st}/${pn}`] = { x: ox, y: oy, bodyX, bodyY, hand: f.handRow, shoulder: f.shoulder };
+      const slump = POSES[pn].slump ? -1 : 0; // keep the hands where the body is, not where the head is
+      frames[`${f.name}/${st}/${pn}`] = {
+        x: ox, y: oy, bodyX, bodyY, bodyW: GW, hand: HAND_ROW + slump, shoulder: SHOULDER + slump,
+        fhX: f.fhX, bhX: f.bhX, handUp: { x: f.upX, y: HEAD_H - 6 + slump },
+      };
     });
     row++;
   }

@@ -2,7 +2,7 @@
 import { VIEW } from './config';
 import { ROSTER, CharDef } from './characters';
 import { app } from './app';
-import { frameCanvas } from './spritesheet';
+import { SHEET, frameCanvas } from './spritesheet';
 import { Scene, backdrop, center, panel, UI } from './ui';
 import { drawText, textWidth } from './font';
 import type { InputFrame } from './input';
@@ -58,8 +58,10 @@ export class CharSelectScene implements Scene {
         g.fillStyle = Math.floor(this.t * 6) % 2 ? UI.hi : '#ffffff';
         g.fillRect(x, y, 34, 1); g.fillRect(x, y + 33, 34, 1); g.fillRect(x, y, 1, 34); g.fillRect(x + 33, y, 1, 34);
       }
-      const cv = frameCanvas('front', c.style, sel && this.hand !== null ? 'victory0' : 'idle', c.pal);
-      g.drawImage(cv, 0, 0, 16, 16, x + 1, y + 1, 32, 32); // head and shoulders, 2x
+      const pose = sel && this.hand !== null ? 'victory0' : 'idle';
+      const cv = frameCanvas('front', c.style, pose, c.pal);
+      const f = SHEET.frames[`front/${c.style}/${pose}`];
+      g.drawImage(cv, f.bodyX - 1, f.bodyY - 2, 16, 16, x + 1, y + 1, 32, 32); // head and shoulders, 2x
       for (const [pi, p] of this.picks.entries()) if (p.char === c) drawText(g, `P${pi + 1}`, x + 2, y + 27, UI.hi);
     });
     // info panel
