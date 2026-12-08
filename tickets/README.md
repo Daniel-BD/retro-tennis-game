@@ -53,6 +53,8 @@ Update `Status` when work starts and when it's done, and reference the ticket nu
 | 37 | [Ball ghost image and power-shot streak](37-ball-ghost-and-power-streak.md) | todo |
 | 38 | [Hit and bounce markers](38-hit-and-bounce-markers.md) | todo |
 | 39 | ["NICE!" by the hitter, and a serve marker](39-nice-popup-and-serve-marker.md) | todo |
+| 40 | [Dive for out-of-reach balls](40-dive.md) | todo |
+| 41 | [Getting hit by the ball](41-body-hit.md) | todo |
 
 ## Research sources
 - https://www.mariowiki.com/Mario_Tennis_(Game_Boy_Color) (controls, shot types, courts, modes, from the manual)

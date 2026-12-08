@@ -18,7 +18,7 @@ Positioning should matter. Right now any ball inside the reach box gets a full-s
 
 ## Implemented
 - `Game.contactQuality(d)`: 1 between `sweetMin` and `sweetMax` (0.6–1.0 m sideways), 0.55 when the ball is jammed into the body, falling to 0.4 at the edge of reach.
-- A lunge within `stretchExtra` beyond reach scores 0.2 and becomes a weak, defensive floater lob.
+- A lunge within `stretchExtra` beyond reach scores 0.2 and becomes a weak, defensive floater lob. (To be replaced by the dive, ticket 40.)
 - Quality scales speed (×0.55–1), adds aim scatter (up to ±1.6 m) and floats the arc below 0.5. Ball power (trail, hitstop) is charge × quality.
 - Lunge pose: wider stance, racket further out. Full charge plus sweet spot gives "NICE!", +2 hitstop and white sparks.
 - Debug (H) draws the sweet spots as green lines.
