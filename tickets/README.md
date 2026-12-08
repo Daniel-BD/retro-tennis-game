@@ -46,7 +46,7 @@ Update `Status` when work starts and when it's done, and reference the ticket nu
 | 30 | [Charge blink](30-charge-blink.md) | done |
 | 31 | [Flat net](31-flat-net.md) | done |
 | 32 | [Wider court](32-wider-court.md) | done |
-| 33 | [Zoomed camera that pans both ways](33-zoomed-camera.md) | todo |
+| 33 | [Zoomed camera that pans both ways](33-zoomed-camera.md) | done |
 | 34 | [Player sprites in handheld proportions](34-handheld-sprite-proportions.md) | todo |
 | 35 | [Bigger rackets](35-bigger-rackets.md) | todo |
 | 36 | [Ball size by distance to the camera](36-ball-size-by-distance.md) | todo |

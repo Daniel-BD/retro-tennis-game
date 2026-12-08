@@ -224,12 +224,9 @@ function buildNet() {
 
 // ───────────────────────────── frame ─────────────────────────────
 
-/** Left edge of the view in the world image. Fixed on the centre for now; ticket 33 makes it follow play. */
-export const CAM_X = Math.round((WORLD_W - VIEW) / 2);
-
 export function render(g: CanvasRenderingContext2D, game: Game) {
   const cam = Math.round(game.camY);
-  const camX = CAM_X;
+  const camX = Math.round(game.camX);
   const b = game.ball;
   g.save();
   if (game.shake > 0) g.translate(Math.round(Math.random() * 4 - 2), Math.round(Math.random() * 4 - 2));

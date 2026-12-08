@@ -35,7 +35,6 @@ Measured on a native 160 × 144 frame of the original. The first estimates in th
 ## Implemented
 - `src/projection.ts`: `PXM` 14, `FAR_S` 0.844, `ZPX` 12.5, far baseline at row 36 and near baseline at row 160. Rows per metre now follow the same scale as widths (`yToRow` is the integral of `sAt`, `rowToY` its inverse), so the near half is a bit longer than the far half, as in the original.
 - `WORLD_W` = 288 and `WORLD_H` = 190 in `src/config.ts`; `CX` is the world image's centre. The court, stands, side seats, net and night overlay are drawn across the full width.
-- `render()` draws the world with a sideways offset `CAM_X`, fixed on the centre until ticket 33 makes it follow play. The HUD is unaffected.
+- `render()` draws the world with a sideways offset (`camX`, ticket 33). The HUD is unaffected.
 - The offline menu's court preview draws its own small court (`drawCourtPreview`). Shrinking the wider court image dropped most of its one-pixel lines.
 - No physics or AI changes; all tests pass.
-- Until ticket 33: players near or past the doubles sidelines can be partly off screen.

@@ -69,6 +69,7 @@ export const DEFAULT_TUNE = {
   hitstopMax: 6, // frames of freeze on a full power hit
   aiSpeed: 6,
   camFollow: 5,
+  camFollowX: 4, // sideways camera ease (per second)
 };
 export type Tune = typeof DEFAULT_TUNE;
 /** Tuning keys shown as on/off checkboxes instead of sliders. */

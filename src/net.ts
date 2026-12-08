@@ -52,7 +52,7 @@ export interface NetState { g: Record<string, unknown>; score: Record<string, un
 
 const GAME_KEYS = [
   'phase', 'deadT', 'deadAge', 'faults', 'bounces', 'rally', 'longestRally', 'serveXSign', 'serverIdx', 'hitCount', 'time', 'frame',
-  'hitstop', 'camY', 'cheerT', 'smashMark', 'outMark', 'serveKmh', 'serveKmhT', 'showServeHint', 'stats', 'gameKey', 'nextSlot',
+  'hitstop', 'camY', 'camX', 'cheerT', 'smashMark', 'outMark', 'serveKmh', 'serveKmhT', 'showServeHint', 'stats', 'gameKey', 'nextSlot',
   'ownerKey', 'ownerIdx', 'kids', 'judges', 'marks', 'shake', 'flash',
 ];
 const clone = <T>(x: T): T => (x === undefined ? x : JSON.parse(JSON.stringify(x)));

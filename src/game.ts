@@ -1,5 +1,5 @@
 import {
-  TUNE, L, HALF, SW, DW, SERVICE, SERVE_APEX, NEAR, FAR, Side, VIEW, WORLD_H, clamp, lerp, rand, random,
+  TUNE, L, HALF, SW, DW, SERVICE, SERVE_APEX, NEAR, FAR, Side, VIEW, WORLD_W, WORLD_H, clamp, lerp, rand, random,
 } from './config';
 import { Ball, BallEvent, ShotKind, solveShot, solveApex } from './ball';
 import { Player, Shot, PState } from './player';
@@ -27,9 +27,14 @@ import { Ctrl, emptyCtrl } from './ctrl';
 import { px, py } from './projection';
 import { sfx } from './audio';
 
+/** How far the sideways camera leans from the ball toward the human player (0 = ball, 1 = player). */
+const CAM_PULL = 0.4;
+/** Pixels a human player's feet are kept from the screen edge: half the sprite plus the racket. */
+const CAM_MARGIN = 16;
+
 /** One frame of play, for replays. */
 export interface Snap {
-  time: number; camY: number; smashMark: Game['smashMark'];
+  time: number; camY: number; camX: number; smashMark: Game['smashMark'];
   /** The phase matters for drawing: once the match is over, players are drawn in victory/defeat poses. */
   phase: Game['phase']; deadAge: number;
   ball: Partial<Ball>; players: Partial<Player>[]; kids: Game['kids'];
@@ -74,6 +79,8 @@ export class Game {
   msgs: Msg[] = [];
   parts: Particle[] = [];
   camY = 20;
+  /** Left edge of the view in the world image; follows the ball sideways (ticket 33). */
+  camX = (WORLD_W - VIEW) / 2;
   time = 0;
   frame = 0;
   smashMark: { x: number; y: number; side: Side } | null = null;
@@ -387,7 +394,7 @@ export class Game {
 
   snapshot(): Snap {
     return {
-      time: this.time, camY: this.camY, smashMark: this.smashMark, phase: this.phase, deadAge: this.deadAge,
+      time: this.time, camY: this.camY, camX: this.camX, smashMark: this.smashMark, phase: this.phase, deadAge: this.deadAge,
       ball: { ...this.ball, trail: this.ball.trail.slice() },
       players: this.players.map((p) => ({ ...p })),
       kids: this.kids.map((k) => ({ ...k })),
@@ -397,6 +404,7 @@ export class Game {
   applySnap(s: Snap) {
     this.time = s.time;
     this.camY = s.camY;
+    this.camX = s.camX;
     this.smashMark = s.smashMark;
     this.phase = s.phase;
     this.deadAge = s.deadAge;
@@ -901,5 +909,21 @@ export class Game {
     t = Math.max(lo, Math.min(t, hi));
     t = clamp(t, 0, WORLD_H - VIEW);
     this.camY += (t - this.camY) * Math.min(1, dt * TUNE.camFollow);
+
+    // Sideways: lead with the ball, pulled toward the human players, and never let a human leave the screen.
+    // Computed from shared game state only, so both online peers frame play the same way.
+    const humans = this.players.filter((p) => this.brains[p.idx] === null);
+    const focus = humans.length ? humans : [this.near];
+    const hx = focus.reduce((a, p) => a + px(p.x, p.y), 0) / focus.length;
+    const bx = b.visible ? px(b.x, b.y) : hx;
+    let tx = bx + (hx - bx) * CAM_PULL - VIEW / 2;
+    tx = clamp(tx, 0, WORLD_W - VIEW);
+    this.camX += (tx - this.camX) * Math.min(1, dt * TUNE.camFollowX);
+    // Hard limits after easing: far-side humans first, so the near human wins when both can't fit.
+    for (const p of [...focus].sort((a, c) => a.y - c.y)) {
+      const x = px(p.x, p.y);
+      this.camX = clamp(this.camX, x + CAM_MARGIN - VIEW, x - CAM_MARGIN);
+    }
+    this.camX = clamp(this.camX, 0, WORLD_W - VIEW);
   }
 }

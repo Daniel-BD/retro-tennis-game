@@ -1,6 +1,6 @@
 # 33 — Zoomed camera that pans both ways
 
-Status: todo
+Status: done
 Depends on: 32
 
 ## Original
@@ -26,3 +26,11 @@ The whole court fits on screen. The camera only scrolls vertically, by about 26 
 - In normal rallies the ball is on screen. A very high lob may briefly leave the top.
 - Panning is smooth, with no jitter at the clamps or during hitstop and screen shake.
 - Replays and online play show the same framing as live play.
+
+## Implemented
+- `Game.camX` (left edge of the view in the world image) next to `camY`, in replay snapshots and in the online state (`GAME_KEYS`).
+- `updateCamera`: the target is the ball's screen x pulled 40% (`CAM_PULL`) toward the human players, eased by `TUNE.camFollowX` (4/s). After easing, every human's feet are kept at least `CAM_MARGIN` (16 px) from both screen edges. The near human wins if two humans can't both fit. The camera is clamped to the world image.
+  - The target only reads shared game state, never which peer is local, so both online peers frame play the same way. In online singles it keeps both humans on screen where it can.
+- Vertical follow keeps its rules. The new court leaves 30 px of vertical scroll.
+- `render()` offsets all world drawing by `-camX`: court, crowd, net, marks, shadows, players, ball, particles, night overlay and debug. The HUD stays fixed.
+- Tests (`test/camera.test.ts`): through two minutes of bot-played rallies the human stays fully on screen and the camera really pans; running past the doubles sideline pans the view; `camX` survives replay snapshots and the online state round trip.
