@@ -1,5 +1,5 @@
-import { Game, SHOT_COLORS, TRAIL_COLORS } from './game';
-import { VIEW, WORLD_H, L, HALF, SW, DW, SERVICE, SERVE_APEX, NET_POST_H, NEAR, TUNE, netHeightAt } from './config';
+import { Game, TRAIL_COLORS } from './game';
+import { VIEW, WORLD_H, L, HALF, SW, DW, SERVICE, SERVE_APEX, NET_H, NEAR, TUNE } from './config';
 /** Cosmetic randomness only: never touch the simulation's generator from rendering. */
 const rand = (a: number, b: number) => a + Math.random() * (b - a);
 import { CX, PXM, TOP_Y, ZPX, sAt, px, py, rowToY, yToRow } from './projection';
@@ -168,9 +168,8 @@ function buildNet() {
   // shadow of the net on the court
   g.fillStyle = 'rgba(8,16,40,0.25)';
   g.fillRect(xl, r + 1, xr - xl, 1);
+  const h = Math.round(NET_H * ZPX * s); // the tape is one straight row
   for (let x = xl; x <= xr; x++) {
-    const xw = (x - CX) / (PXM * s);
-    const h = Math.round(netHeightAt(Math.min(Math.abs(xw), DW)) * ZPX * s);
     for (let k = 1; k < h; k++) {
       g.fillStyle = (x + k) % 2 === 0 ? P.netMesh : 'rgba(20,28,44,0.35)';
       g.fillRect(x, r - k, 1, 1);
@@ -180,7 +179,7 @@ function buildNet() {
     g.fillStyle = P.netMesh;
     g.fillRect(x, r, 1, 1);
   }
-  const hp = Math.round(NET_POST_H * ZPX * s) + 1;
+  const hp = h + 1; // posts end one pixel above the tape
   for (const x0 of [xl - 1, xr]) {
     g.fillStyle = P.post;
     g.fillRect(x0, r - hp, 2, hp + 1);
@@ -229,7 +228,7 @@ export function render(g: CanvasRenderingContext2D, game: Game) {
     g.fillRect(sx + 1, sy + 1, 2, 1);
   }
 
-  // Ground layer: shadows + charge auras
+  // Ground layer: shadows
   g.fillStyle = P.shadow;
   for (const p of game.players) {
     const fx = Math.round(px(p.x, p.y)), fy = Math.round(py(p.y)) - cam;
@@ -242,7 +241,6 @@ export function render(g: CanvasRenderingContext2D, game: Game) {
     g.fillStyle = P.shadow;
     g.fillRect(sx - 1, sy, 3, 1);
   }
-  for (const p of game.players) if (p.preparing) drawAura(g, p, cam, game.time);
 
   // Depth-sorted: players, ball, net
   const items: { y: number; draw: () => void }[] = [
@@ -308,35 +306,6 @@ function drawBall(g: CanvasRenderingContext2D, game: Game, cam: number) {
   g.fillRect(x - 1, y - 1, 1, 1);
 }
 
-function drawAura(g: CanvasRenderingContext2D, p: Player, cam: number, time: number) {
-  const ch = p.charge();
-  const full = ch >= 1;
-  const fx = Math.round(px(p.x, p.y)), fy = Math.round(py(p.y)) - cam;
-  if (p.state === 'ready') { // shot chosen, not charging: four still dots
-    g.fillStyle = SHOT_COLORS[p.shot];
-    g.fillRect(fx - 6, fy, 1, 1);
-    g.fillRect(fx + 6, fy, 1, 1);
-    g.fillRect(fx, fy - 2, 1, 1);
-    g.fillRect(fx, fy + 2, 1, 1);
-    return;
-  }
-  const col = full ? (Math.floor(time * 20) % 2 ? '#f8f848' : '#ffffff') : SHOT_COLORS[p.shot];
-  const n = 16, rot = time * 9;
-  const rx = 6 + ch * 3, ry = 2 + ch * 1.5;
-  g.fillStyle = col;
-  for (let i = 0; i < n; i++) {
-    if (!full && i % 2) continue;
-    const a = rot + (i / n) * Math.PI * 2;
-    g.fillRect(fx + Math.round(Math.cos(a) * rx), fy + Math.round(Math.sin(a) * ry), 1, 1);
-  }
-  if (full) {
-    for (let i = 0; i < 3; i++) {
-      const a = Math.random() * Math.PI * 2;
-      g.fillRect(fx + Math.round(Math.cos(a) * 7), fy - 4 - Math.round(Math.random() * 16), 1, 1);
-    }
-  }
-}
-
 // ───────────────────────────── players ─────────────────────────────
 
 const easeOut = (u: number) => 1 - (1 - u) * (1 - u);
@@ -398,6 +367,19 @@ function animPose(p: Player, game: Game) {
   return 'idle';
 }
 
+/** Blink rates (flashes per second) while preparing a shot: readied, charging, fully charged. */
+export const BLINK_HZ = { ready: 4, charging: 8, full: 15 };
+
+/**
+ * Is the player drawn in the white flash palette this frame? Preparing a shot makes the sprite blink, and the
+ * blink speed shows the state. The phase follows the time in the state, so the first frame of a press flashes.
+ */
+export function chargeFlash(p: Player) {
+  if (!p.preparing) return false;
+  const hz = p.state === 'ready' ? BLINK_HZ.ready : p.charge() >= 1 ? BLINK_HZ.full : BLINK_HZ.charging;
+  return Math.floor(p.stateT * hz * 2) % 2 === 0;
+}
+
 function drawPlayer(g: CanvasRenderingContext2D, p: Player, cam: number, game: Game) {
   const near = p.side === NEAR;
   const facing = near ? 'back' : 'front';
@@ -405,7 +387,8 @@ function drawPlayer(g: CanvasRenderingContext2D, p: Player, cam: number, game: G
   const f = SHEET.frames[`${facing}/${p.char.style}/${pose}`];
   const fx = Math.round(px(p.x, p.y)), fy = Math.round(py(p.y)) - cam;
   const ox = fx - SHEET.anchor.x, oy = fy - SHEET.anchor.y;
-  const body = () => g.drawImage(frameCanvas(facing, p.char.style, pose, p.char.pal, p.lefty), ox, oy);
+  const flash = chargeFlash(p);
+  const body = () => g.drawImage(frameCanvas(facing, p.char.style, pose, p.char.pal, p.lefty, flash), ox, oy);
   if (!f || pose === 'defeat') { body(); return; }
   if (pose.startsWith('victory')) { // racket held up high
     body();

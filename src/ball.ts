@@ -1,4 +1,4 @@
-import { TUNE, HALF, DW, NEAR, Side, netHeightAt, random } from './config';
+import { TUNE, HALF, DW, NET_H, NEAR, Side, random } from './config';
 import type { Surface } from './courts';
 
 const NEUTRAL_SURFACE: Surface = { speed: 1, bounce: 1, slide: 1, marks: false };
@@ -58,7 +58,7 @@ export class Ball {
     this.z += this.vz * dt;
 
     // Net
-    const nh = netHeightAt(this.x);
+    const nh = NET_H;
     if ((y0 - HALF) * (this.y - HALF) < 0 && this.z < nh && Math.abs(this.x) < DW + 0.4) {
       if (this.z > nh - 0.1) {
         // Clipped the tape: dribbles over, slowed and popped up.
@@ -138,7 +138,7 @@ export function solveShot(b: Ball, xt: number, yt: number, speed: number, margin
       const tn = (HALF - b.y) / vy;
       if (tn > 0 && tn < T) {
         const zn = b.z + vz * tn - 0.5 * b.g * tn * tn;
-        if (zn < netHeightAt(b.x + (dx * tn) / T) + margin) ok = false;
+        if (zn < NET_H + margin) ok = false;
       }
     }
     if (ok || i === 23) {

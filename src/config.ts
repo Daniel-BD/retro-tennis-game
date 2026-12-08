@@ -8,8 +8,7 @@ export const L = 23.77;
 export const HALF = L / 2;
 export const SW = 8.23 / 2; // singles half-width
 export const DW = 10.97 / 2; // doubles half-width
-export const NET_H = 0.914;
-export const NET_POST_H = 1.07;
+export const NET_H = 0.914; // the tape is level from post to post
 export const SERVICE = 6.4; // service line distance from the net
 export const SERVE_APEX = 3.3;
 
@@ -112,8 +111,3 @@ export function unseedRng() {
 }
 export const random = () => rng.next();
 export const rand = (a: number, b: number) => a + rng.next() * (b - a);
-
-export function netHeightAt(x: number) {
-  const t = Math.min(1, Math.abs(x) / DW);
-  return NET_H + (NET_POST_H - NET_H) * t * t;
-}

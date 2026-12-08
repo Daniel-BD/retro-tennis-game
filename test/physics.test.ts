@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { Ball, BallEvent, solveShot, solveApex } from '../src/ball';
 import { Game } from '../src/game';
-import { HALF, L, FAR, NEAR, netHeightAt } from '../src/config';
+import { HALF, L, DW, FAR, NEAR, NET_H } from '../src/config';
 import { ctrl, run, seed } from './helpers';
 
 function fly(b: Ball) {
@@ -36,7 +36,7 @@ describe('solveShot', () => {
       const r = fly(b);
       expect(r.net).toBe(false);
       expect(Math.hypot(r.x - c.to[0], r.y - c.to[1])).toBeLessThan(0.35);
-      expect(r.maxAtNet).toBeGreaterThan(netHeightAt(0));
+      expect(r.maxAtNet).toBeGreaterThan(NET_H);
     });
   }
 
@@ -54,6 +54,32 @@ describe('solveShot', () => {
     solveApex(b, 2, 2, 7.5);
     const r = fly(b);
     expect(Math.hypot(r.x - 2, r.y - 2)).toBeLessThan(0.35);
+  });
+});
+
+describe('flat net', () => {
+  /** Send a ball across the net at x and height z; report net and tape-clip events. */
+  function cross(x: number, z: number) {
+    const b = new Ball();
+    Object.assign(b, { x, y: HALF + 0.5, z, vx: 0, vy: -10, vz: 0, g: 9.8 });
+    const types: string[] = [];
+    for (let i = 0; i < 12; i++) {
+      const ev: BallEvent[] = [];
+      b.step(1 / 120, ev);
+      types.push(...ev.map((e) => e.type));
+    }
+    return types;
+  }
+
+  it('a ball near a post at 1.0 m clears the net', () => {
+    expect(cross(DW - 0.1, 1.0)).toEqual([]);
+  });
+
+  it('the net is the same height in the middle and at the post', () => {
+    expect(cross(0, NET_H - 0.2)).toContain('net');
+    expect(cross(DW - 0.1, NET_H - 0.2)).toContain('net');
+    expect(cross(0, NET_H + 0.05)).toEqual([]);
+    expect(cross(DW - 0.1, NET_H + 0.05)).toEqual([]);
   });
 });
 

@@ -27,10 +27,16 @@ export async function loadSprites() {
 const hex = (r: number, g: number, b: number) => `#${[r, g, b].map((v) => v.toString(16).padStart(2, '0')).join('')}`;
 const keyToLetter = Object.fromEntries(Object.entries(SHEET.keys).map(([k, v]) => [v, k]));
 
-/** One frame recoloured with a character palette (cached). `mirror` flips it for left-handers. */
-export function frameCanvas(facing: 'back' | 'front', style: HeadStyle, pose: string, pal: Pal, mirror = false) {
+/** How far the charge flash pushes each colour toward white (the outline stays dark). */
+const FLASH_MIX = 0.75;
+
+/**
+ * One frame recoloured with a character palette (cached). `mirror` flips it for left-handers.
+ * `flash` gives the washed-out, near-white version used for the charge blink.
+ */
+export function frameCanvas(facing: 'back' | 'front', style: HeadStyle, pose: string, pal: Pal, mirror = false, flash = false) {
   const name = `${facing}/${style}/${pose}`;
-  const key = `${name}|${pal.c}${pal.w}${pal.h}${pal.s}${pal.p}${pal.e}|${mirror}`;
+  const key = `${name}|${pal.c}${pal.w}${pal.h}${pal.s}${pal.p}${pal.e}|${mirror}|${flash}`;
   let cv = cache.get(key);
   if (cv) return cv;
   const f = SHEET.frames[name];
@@ -48,8 +54,12 @@ export function frameCanvas(facing: 'back' | 'front', style: HeadStyle, pose: st
         const letter = keyToLetter[hex(pixels.data[i], pixels.data[i + 1], pixels.data[i + 2])];
         const col = letter ? pal[letter] : hex(pixels.data[i], pixels.data[i + 1], pixels.data[i + 2]);
         const n = parseInt(col.slice(1), 16);
+        let r = n >> 16, gr = (n >> 8) & 255, bl = n & 255;
+        if (flash && letter !== 'k') {
+          r += (255 - r) * FLASH_MIX; gr += (255 - gr) * FLASH_MIX; bl += (255 - bl) * FLASH_MIX;
+        }
         const o = (y * w + (mirror ? w - 1 - x : x)) * 4;
-        out.data[o] = n >> 16; out.data[o + 1] = (n >> 8) & 255; out.data[o + 2] = n & 255; out.data[o + 3] = 255;
+        out.data[o] = r; out.data[o + 1] = gr; out.data[o + 2] = bl; out.data[o + 3] = 255;
       }
     g.putImageData(out, 0, 0);
   }

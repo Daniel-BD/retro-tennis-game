@@ -1,6 +1,6 @@
 # 31 — Flat net
 
-Status: todo
+Status: done
 Depends on: 08
 
 ## Original
@@ -23,3 +23,8 @@ The net's top band is a straight horizontal line from post to post.
 ## Acceptance
 - The net tape is a single straight row of pixels.
 - A ball that visibly clears the tape never hits the net, and one that visibly hits it never passes.
+
+## Implemented
+- `netHeightAt` and `NET_POST_H` are removed. Net collision and `solveShot`'s clearance check use `NET_H` everywhere.
+- `buildNet` draws the tape as one straight row with a constant-height mesh. The posts end one pixel above the tape.
+- Tests: a ball near the post at 1.0 m clears the net, and a ball just under/over `NET_H` hits/clears the same in the middle and by the post.

@@ -1,6 +1,6 @@
 # 30 — Charge blink
 
-Status: todo
+Status: done
 Depends on: 02
 
 ## Original
@@ -23,3 +23,9 @@ While a player readies or charges a shot, their whole sprite flashes: every few 
 ## Acceptance
 - No ring, dots or sparkles at the player's feet when preparing a shot.
 - From the blink speed alone you can tell readied, charging and fully charged apart, for both players.
+
+## Implemented
+- `drawAura` is gone: no dots, ring or sparkles on the ground while preparing a shot.
+- `frameCanvas(..., flash)` in `src/spritesheet.ts` bakes a flash variant: every colour pushed 75% toward white (`FLASH_MIX`), the outline key `k` left dark. Cached like the other variants.
+- `chargeFlash(p)` in `src/render.ts` picks the flash frame. The rates are in `BLINK_HZ`: readied 4, charging 8, full charge 15 flashes a second. The phase follows `p.stateT`, so the first frame of a press is already a flash.
+- Only the body sprite flashes; the racket is drawn as usual. Works for every player, online included, since it only reads synced player state.

@@ -43,8 +43,8 @@ Update `Status` when work starts and when it's done, and reference the ticket nu
 | 27 | [Tour (story) mode](27-tour-mode.md) | removed |
 | 28 | [Touch controls](28-touch-controls.md) | done |
 | 29 | [Online multiplayer](29-online-multiplayer.md) | done |
-| 30 | [Charge blink](30-charge-blink.md) | todo |
-| 31 | [Flat net](31-flat-net.md) | todo |
+| 30 | [Charge blink](30-charge-blink.md) | done |
+| 31 | [Flat net](31-flat-net.md) | done |
 | 32 | [Wider court](32-wider-court.md) | todo |
 | 33 | [Zoomed camera that pans both ways](33-zoomed-camera.md) | todo |
 | 34 | [Player sprites in handheld proportions](34-handheld-sprite-proportions.md) | todo |
