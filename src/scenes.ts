@@ -1,7 +1,7 @@
 // Title, menus, match, pause, results and settings screens.
 import { VIEW, FAR, NEAR, Side } from './config';
 import { Game, MatchOptions, Snap } from './game';
-import { render, courtImage } from './render';
+import { render, drawCourtPreview } from './render';
 import { COURTS, courtById } from './courts';
 
 /** The court picked on the offline screen (also used online). */
@@ -148,7 +148,7 @@ export class OfflineScene implements Scene {
     // court preview
     const c = courtById(app.save.exh.court);
     panel(g, 12, 116, 136, 40);
-    g.drawImage(courtImage(c), 0, 30, 160, 140, 16, 119, 38, 34);
+    drawCourtPreview(g, c.look, 16, 119, 38, 34);
     drawText(g, c.name, 60, 122, UI.text);
     drawText(g, `SURFACE: ${c.surfaceName}`, 60, 131, UI.dim);
     const sp = c.surface.speed >= 1.1 ? 'FASTEST' : c.surface.speed > 1.02 ? 'FAST' : c.surface.speed < 0.95 ? 'SLOW' : 'NORMAL';

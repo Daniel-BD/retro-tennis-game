@@ -45,7 +45,7 @@ Update `Status` when work starts and when it's done, and reference the ticket nu
 | 29 | [Online multiplayer](29-online-multiplayer.md) | done |
 | 30 | [Charge blink](30-charge-blink.md) | done |
 | 31 | [Flat net](31-flat-net.md) | done |
-| 32 | [Wider court](32-wider-court.md) | todo |
+| 32 | [Wider court](32-wider-court.md) | done |
 | 33 | [Zoomed camera that pans both ways](33-zoomed-camera.md) | todo |
 | 34 | [Player sprites in handheld proportions](34-handheld-sprite-proportions.md) | todo |
 | 35 | [Bigger rackets](35-bigger-rackets.md) | todo |

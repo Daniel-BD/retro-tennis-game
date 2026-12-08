@@ -1,8 +1,8 @@
 import { Game, TRAIL_COLORS } from './game';
-import { VIEW, WORLD_H, L, HALF, SW, DW, SERVICE, SERVE_APEX, NET_H, NEAR, TUNE } from './config';
+import { VIEW, WORLD_W, WORLD_H, L, HALF, SW, DW, SERVICE, SERVE_APEX, NET_H, NEAR, TUNE } from './config';
 /** Cosmetic randomness only: never touch the simulation's generator from rendering. */
 const rand = (a: number, b: number) => a + Math.random() * (b - a);
-import { CX, PXM, TOP_Y, ZPX, sAt, px, py, rowToY, yToRow } from './projection';
+import { CX, PXM, FAR_S, ZPX, sAt, px, py, rowToY, yToRow } from './projection';
 import { SHEET, frameCanvas } from './spritesheet';
 import { drawText, drawTextOutlined, textWidth } from './font';
 import { Player } from './player';
@@ -38,12 +38,12 @@ function canvas(w: number, h: number): [HTMLCanvasElement, CanvasRenderingContex
 }
 
 function buildCourt(look: CourtLook) {
-  const [c, g] = canvas(VIEW, WORLD_H);
+  const [c, g] = canvas(WORLD_W, WORLD_H);
   let seed = 7;
   const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
   for (let r = 0; r < WORLD_H; r++) {
     g.fillStyle = Math.floor(r / 6) % 2 ? look.out : look.out2;
-    g.fillRect(0, r, VIEW, 1);
+    g.fillRect(0, r, WORLD_W, 1);
     const y = rowToY(r), s = sAt(y);
     if (y >= -5 && y <= L + 4) {
       const ax = (DW + 3.4) * PXM * s;
@@ -68,9 +68,9 @@ function buildCourt(look: CourtLook) {
   const standsBottom = Math.floor(yToRow(-5));
   drawStands(g, look, standsBottom - 3, rnd);
   g.fillStyle = look.wall;
-  g.fillRect(0, standsBottom - 3, VIEW, 3);
+  g.fillRect(0, standsBottom - 3, WORLD_W, 3);
   g.fillStyle = look.wallTop;
-  g.fillRect(0, standsBottom - 3, VIEW, 1);
+  g.fillRect(0, standsBottom - 3, WORLD_W, 1);
 
   // Lines
   g.fillStyle = look.line;
@@ -94,21 +94,54 @@ function buildCourt(look: CourtLook) {
   return c;
 }
 
+/**
+ * A small drawing of a court for menus, w × h px at (x0, y0). The full court image is too detailed to shrink:
+ * its one-pixel lines would mostly drop out, so the preview draws its own court with the same proportions.
+ */
+export function drawCourtPreview(g: CanvasRenderingContext2D, look: CourtLook, x0: number, y0: number, w: number, h: number) {
+  g.fillStyle = look.out;
+  g.fillRect(x0, y0, w, h);
+  const top = 3, bot = h - 4, cx = x0 + w / 2;
+  const half = (t: number) => (w / 2 - 4) * (FAR_S + (1 - FAR_S) * t); // doubles half-width at depth t (0 far, 1 near)
+  const row = (yw: number) => Math.round(y0 + top + ((bot - top) * yw) / L);
+  for (let r = row(0); r <= row(L); r++) {
+    const t = (r - y0 - top) / (bot - top), hw = half(t);
+    const xl = Math.round(cx - hw), xr = Math.round(cx + hw) - 1;
+    g.fillStyle = look.court;
+    g.fillRect(xl, r, xr - xl + 1, 1);
+    g.fillStyle = look.line;
+    for (const k of [-1, -SW / DW, SW / DW, 1]) g.fillRect(k < 0 ? Math.round(cx + k * hw) : Math.round(cx + k * hw) - 1, r, 1, 1);
+    if (r >= row(HALF - SERVICE) && r <= row(HALF + SERVICE)) g.fillRect(Math.round(cx - 0.5), r, 1, 1);
+  }
+  g.fillStyle = look.line;
+  for (const yw of [0, L]) {
+    const hw = half(yw / L);
+    g.fillRect(Math.round(cx - hw), row(yw), Math.round(hw * 2), 1);
+  }
+  for (const yw of [HALF - SERVICE, HALF + SERVICE]) {
+    const hw = half(yw / L) * (SW / DW);
+    g.fillRect(Math.round(cx - hw), row(yw), Math.round(hw * 2), 1);
+  }
+  g.fillStyle = P.netMesh; // the net
+  const hn = half(0.5) + 1;
+  g.fillRect(Math.round(cx - hn), row(HALF) - 1, Math.round(hn * 2), 2);
+}
+
 function drawStands(g: CanvasRenderingContext2D, look: CourtLook, h: number, rnd: () => number) {
   g.fillStyle = look.standsBg;
-  g.fillRect(0, 0, VIEW, h);
+  g.fillRect(0, 0, WORLD_W, h);
   switch (look.stands) {
     case 'crowd': {
       const crowd = ['#f8d878', '#e86848', '#68a8f8', '#f8f8f8', '#a8e070', '#f8a8c8'];
       for (let y = 1; y < h - 1; y += 3)
-        for (let x = (y % 2) * 2; x < VIEW; x += 4) {
+        for (let x = (y % 2) * 2; x < WORLD_W; x += 4) {
           g.fillStyle = crowd[Math.floor(rnd() * crowd.length)];
           g.fillRect(x, y, 2, 2);
         }
       break;
     }
     case 'trees':
-      for (let x = -4; x < VIEW; x += 9) {
+      for (let x = -4; x < WORLD_W; x += 9) {
         const th = 6 + Math.floor(rnd() * 6);
         g.fillStyle = rnd() < 0.5 ? '#2c6a30' : '#387a38';
         g.fillRect(x, h - th, 9, th);
@@ -119,16 +152,16 @@ function drawStands(g: CanvasRenderingContext2D, look: CourtLook, h: number, rnd
       break;
     case 'sea':
       g.fillStyle = '#88c8f8';
-      g.fillRect(0, 0, VIEW, Math.floor(h / 2));
+      g.fillRect(0, 0, WORLD_W, Math.floor(h / 2));
       g.fillStyle = '#3880d0';
-      g.fillRect(0, Math.floor(h / 2), VIEW, h - Math.floor(h / 2));
+      g.fillRect(0, Math.floor(h / 2), WORLD_W, h - Math.floor(h / 2));
       g.fillStyle = '#f8f8f8';
-      for (let x = 0; x < VIEW; x += 7) g.fillRect(x + Math.floor(rnd() * 4), Math.floor(h / 2) + 2 + Math.floor(rnd() * 4), 3, 1);
+      for (let x = 0; x < WORLD_W; x += 7) g.fillRect(x + Math.floor(rnd() * 4), Math.floor(h / 2) + 2 + Math.floor(rnd() * 4), 3, 1);
       g.fillStyle = '#f8f0a0';
-      g.fillRect(12, 2, 4, 4);
+      g.fillRect(CX - 68, 2, 4, 4);
       break;
     case 'city':
-      for (let x = 0; x < VIEW; x += 8) {
+      for (let x = 0; x < WORLD_W; x += 8) {
         const bh = 4 + Math.floor(rnd() * (h - 4));
         g.fillStyle = rnd() < 0.5 ? '#283050' : '#30385c';
         g.fillRect(x, h - bh, 7, bh);
@@ -138,7 +171,7 @@ function drawStands(g: CanvasRenderingContext2D, look: CourtLook, h: number, rnd
       break;
     case 'warehouse':
       // Crates and shelving.
-      for (let x = 0; x < VIEW; x += 12) {
+      for (let x = 0; x < WORLD_W; x += 12) {
         const ch = 3 + Math.floor(rnd() * (h - 3));
         g.fillStyle = rnd() < 0.5 ? '#8a6038' : '#7a5430';
         g.fillRect(x + 1, h - ch, 10, ch);
@@ -148,7 +181,7 @@ function drawStands(g: CanvasRenderingContext2D, look: CourtLook, h: number, rnd
       }
       break;
     case 'snow':
-      for (let x = -3; x < VIEW; x += 7) {
+      for (let x = -3; x < WORLD_W; x += 7) {
         const th = 5 + Math.floor(rnd() * 6);
         g.fillStyle = '#285a48';
         for (let k = 0; k < th; k++) g.fillRect(x + 3 - Math.floor(k / 2), h - th + k, 1 + Math.floor(k / 2) * 2, 1);
@@ -156,13 +189,13 @@ function drawStands(g: CanvasRenderingContext2D, look: CourtLook, h: number, rnd
         g.fillRect(x + 3, h - th, 1, 1);
       }
       g.fillStyle = '#f8f8f8';
-      for (let i = 0; i < 30; i++) g.fillRect(Math.floor(rnd() * VIEW), Math.floor(rnd() * (h - 2)), 1, 1);
+      for (let i = 0; i < 30; i++) g.fillRect(Math.floor(rnd() * WORLD_W), Math.floor(rnd() * (h - 2)), 1, 1);
       break;
   }
 }
 
 function buildNet() {
-  const [c, g] = canvas(VIEW, WORLD_H);
+  const [c, g] = canvas(WORLD_W, WORLD_H);
   const r = Math.round(yToRow(HALF)), s = sAt(HALF);
   const xl = Math.round(CX - (DW + 0.3) * PXM * s), xr = Math.round(CX + (DW + 0.3) * PXM * s);
   // shadow of the net on the court
@@ -191,13 +224,19 @@ function buildNet() {
 
 // ───────────────────────────── frame ─────────────────────────────
 
+/** Left edge of the view in the world image. Fixed on the centre for now; ticket 33 makes it follow play. */
+export const CAM_X = Math.round((WORLD_W - VIEW) / 2);
+
 export function render(g: CanvasRenderingContext2D, game: Game) {
   const cam = Math.round(game.camY);
+  const camX = CAM_X;
   const b = game.ball;
   g.save();
   if (game.shake > 0) g.translate(Math.round(Math.random() * 4 - 2), Math.round(Math.random() * 4 - 2));
+  // Everything up to the HUD is drawn in world-image columns; rows still subtract `cam` themselves.
+  g.translate(-camX, 0);
   g.fillStyle = P.out;
-  g.fillRect(-4, -4, VIEW + 8, VIEW + 8);
+  g.fillRect(camX - 4, -4, VIEW + 8, VIEW + 8);
   g.drawImage(courtImage(game.opts.court), 0, -cam);
   drawCrowd(g, game, cam);
   if (game.outMark && game.outMark.t > 0 && Math.floor(game.outMark.t * 6) % 2 === 0) {
@@ -253,14 +292,14 @@ export function render(g: CanvasRenderingContext2D, game: Game) {
   for (const u of game.bumpers) items.push({ y: u.y, draw: () => drawBumper(g, u, cam) });
   items.sort((a, c) => a.y - c.y).forEach((i) => i.draw());
 
-  if (game.gimmick === 'night') drawNight(g, game, cam);
+  if (game.gimmick === 'night') drawNight(g, game, cam, camX);
   for (const p of game.parts) {
     if (p.life < p.max * 0.3 && Math.floor(game.time * 30) % 2) continue;
     g.fillStyle = p.color;
     g.fillRect(Math.round(p.x), Math.round(p.y) - cam, 1, 1);
   }
 
-  if (game.debug) drawDebug(g, game, cam);
+  if (game.debug) drawDebug(g, game, cam, camX);
   g.restore();
 
   if (!game.replaying) drawHud(g, game);
@@ -450,7 +489,7 @@ function drawBumper(g: CanvasRenderingContext2D, u: Game['bumpers'][number], cam
 
 let nightCv: HTMLCanvasElement | null = null;
 /** Night court: everything is dark except floodlight pools, the players and the glowing ball. */
-function drawNight(g: CanvasRenderingContext2D, game: Game, cam: number) {
+function drawNight(g: CanvasRenderingContext2D, game: Game, cam: number, camX: number) {
   if (!nightCv) [nightCv] = canvas(VIEW, VIEW);
   const n = nightCv.getContext('2d')!;
   n.globalCompositeOperation = 'source-over';
@@ -461,16 +500,16 @@ function drawNight(g: CanvasRenderingContext2D, game: Game, cam: number) {
   const hole = (x: number, y: number, rx: number, ry: number, a: number) => {
     n.fillStyle = `rgba(0,0,0,${a})`;
     n.beginPath();
-    n.ellipse(Math.round(x), Math.round(y), rx, ry, 0, 0, Math.PI * 2);
+    n.ellipse(Math.round(x) - camX, Math.round(y), rx, ry, 0, 0, Math.PI * 2);
     n.fill();
   };
   // Floodlights over each half, flickering very slightly.
   const fl = 0.55 + Math.sin(game.time * 23) * 0.02;
-  for (const yw of [HALF - 6, HALF + 6]) hole(CX, py(yw) - cam, 70 * sAt(yw), 26 * sAt(yw), fl);
+  for (const yw of [HALF - 6, HALF + 6]) hole(CX, py(yw) - cam, 96 * sAt(yw), 26 * sAt(yw), fl);
   for (const p of game.players) hole(px(p.x, p.y), py(p.y) - cam - 8, 10, 13, 0.8);
   const b = game.ball;
   if (b.visible) hole(px(b.x, b.y), py(b.y, b.z) - cam, 7, 7, 1);
-  g.drawImage(nightCv, 0, 0);
+  g.drawImage(nightCv, camX, 0);
 }
 
 // ───────────────────────────── court staff and crowd ─────────────────────────────
@@ -529,7 +568,7 @@ function drawCrowd(g: CanvasRenderingContext2D, game: Game, cam: number) {
     const dots: Dot[] = [];
     const dot = (x: number, y: number) => dots.push({ x, y, c: cols[Math.floor(rnd() * cols.length)], ph: rnd() * 6.28 });
     for (let y = 2; y < h - 1; y += 3)
-      for (let x = (y % 2) * 2; x < VIEW; x += 4) dot(x, y);
+      for (let x = (y % 2) * 2; x < WORLD_W; x += 4) dot(x, y);
     // Side seats fill the strip between the screen edge and the apron.
     const side: { r: number; w: number }[] = [];
     for (let r = h + 4; r < WORLD_H; r++) {
@@ -538,20 +577,20 @@ function drawCrowd(g: CanvasRenderingContext2D, game: Game, cam: number) {
       const w = Math.floor(CX - (DW + 3.4) * PXM * sAt(y)) - 3;
       if (w < 4) continue;
       side.push({ r, w });
-      if (r % 3 === 0) for (let x = 1 + (r % 2) * 2; x + 2 < w; x += 4) { dot(x, r); dot(VIEW - 2 - x, r); }
+      if (r % 3 === 0) for (let x = 1 + (r % 2) * 2; x + 2 < w; x += 4) { dot(x, r); dot(WORLD_W - 2 - x, r); }
     }
     crowdCache.set(game.opts.court.id, (c = { dots, h, side }));
   }
   g.fillStyle = look.standsBg;
-  if (h - cam > 0) g.fillRect(0, -cam, VIEW, h);
+  if (h - cam > 0) g.fillRect(0, -cam, WORLD_W, h);
   for (const s of c.side) {
     if (s.r < cam - 2 || s.r > cam + VIEW + 2) continue;
     g.fillStyle = look.standsBg;
     g.fillRect(0, s.r - cam, s.w, 1);
-    g.fillRect(VIEW - s.w, s.r - cam, s.w, 1);
+    g.fillRect(WORLD_W - s.w, s.r - cam, s.w, 1);
     g.fillStyle = look.wallTop; // rail in front of the seats
     g.fillRect(s.w, s.r - cam, 1, 1);
-    g.fillRect(VIEW - s.w - 1, s.r - cam, 1, 1);
+    g.fillRect(WORLD_W - s.w - 1, s.r - cam, 1, 1);
   }
   const t = game.time, cheer = game.cheerT > 0;
   for (const d of c.dots) {
@@ -625,7 +664,7 @@ function drawHud(g: CanvasRenderingContext2D, game: Game) {
   drawMsgs(g, game, ink);
 }
 
-function drawDebug(g: CanvasRenderingContext2D, game: Game, cam: number) {
+function drawDebug(g: CanvasRenderingContext2D, game: Game, cam: number, camX: number) {
   for (const p of game.players) {
     // sweet spot on both sides of the body, at the ideal contact depth
     g.fillStyle = 'rgba(80,255,80,0.8)';
@@ -655,7 +694,7 @@ function drawDebug(g: CanvasRenderingContext2D, game: Game, cam: number) {
     g.fillRect(Math.round(px(ai.target.x, ai.target.y)), Math.round(py(ai.target.y)) - cam, 2, 1);
   }
   const b = game.ball;
-  drawText(g, `Z${b.z.toFixed(1)} V${Math.hypot(b.vx, b.vy).toFixed(0)}`, 2, 150 + cam - cam, '#ffffff');
+  drawText(g, `Z${b.z.toFixed(1)} V${Math.hypot(b.vx, b.vy).toFixed(0)}`, camX + 2, 150, '#ffffff');
 }
 
 function drawMsgs(g: CanvasRenderingContext2D, game: Game, ink: string) {

@@ -2,7 +2,8 @@
 // (0 = far baseline, L = near baseline), z = height above ground.
 
 export const VIEW = 160;
-export const WORLD_H = 186; // height of the scrollable world image in pixels
+export const WORLD_W = 288; // width of the world image in pixels (wider than the screen)
+export const WORLD_H = 190; // height of the scrollable world image in pixels
 
 export const L = 23.77;
 export const HALF = L / 2;
