@@ -1,7 +1,7 @@
 import { TUNE, NEAR, Side } from './config';
 import { CharDef, Mods, NEUTRAL, ROSTER, modsOf } from './characters';
 
-export type PState = 'idle' | 'ready' | 'charging' | 'swing' | 'serveReady' | 'serveToss' | 'dive' | 'down';
+export type PState = 'idle' | 'ready' | 'charging' | 'swing' | 'serveReady' | 'serveToss' | 'dive' | 'down' | 'hit';
 export type Shot = 'top' | 'slice' | 'lob' | 'drop' | 'flat';
 
 export class Player {
@@ -20,6 +20,7 @@ export class Player {
   lunge = false; // last hit was a stretch: draw a lunge
   diveDir = 1; // world x direction of the current or last dive (ticket 40)
   diveHit = false; // the ball was returned during this dive
+  kbx = 0; kby = 0; // knockback after being hit by the ball (ticket 41): total push in meters
   serveWait = 0; // seconds left before the serve goes off (A+B grace)
   serveA = false;
   serveB = false;

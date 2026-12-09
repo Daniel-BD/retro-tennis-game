@@ -31,6 +31,7 @@ export class Ball {
   tricky = false; // hitter is a Tricky type: odd bounces
   surf: Surface = NEUTRAL_SURFACE; // court surface: bounce speed / height
   wind = 0; // sideways push in the air, m/s² (beach court)
+  dead = false; // came off a player's body (ticket 41): low, short dribbles
 
   reset() {
     const surf = this.surf, wind = this.wind;
@@ -93,6 +94,7 @@ export class Ball {
           case 'volley': rest = 0.66; keep = 0.8; break;
         }
       }
+      if (this.dead) { rest = 0.4; keep = 0.55; }
       if (this.spinActive) {
         // Spin stat exaggerates the difference from a neutral bounce.
         rest = 0.72 + (rest - 0.72) * this.spinMul;

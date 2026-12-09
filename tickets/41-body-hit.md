@@ -1,6 +1,6 @@
 # 41 — Getting hit by the ball
 
-Status: todo
+Status: done
 Depends on: 34
 
 ## Original
@@ -45,3 +45,14 @@ There is no collision between the ball and a player's body: the ball passes thro
 
 ## Acceptance
 - Standing in the ball's path without playing it loses the point, with the flinch, knockback, "!" bubble and dead ball.
+
+## Implemented
+- **Collision** (`Game.checkBody`, after `checkHit` each frame): the ball's path this frame is sampled four times against every player on the receiving team. The body box is `TUNE.bodyHalfW` 0.35 m sideways, `bodyHalfD` 0.3 m in depth and `bodyH` 1.7 m high. It applies before and after the bounce, serves included. The hitter's team, players diving or down, and a player already hit are skipped.
+- **Outcome** (`Game.bonk`): the point goes to the hitter's team as a winner. A 6-frame hitstop, a shake and a new `sfx.bonk()` play, and a few white sparks fly.
+- **Knockback:** new player state `hit`. The player is pushed 0.5–1 m (faster ball, further) along the ball's path over `bonkTime` 0.2 s, eased out. They stay dazed for `dazeTime` 1 s, then walk back to position like everyone else.
+- **Ball:** comes off the body at under 1 m/s, back the way it came, and drops at the player's feet. A new `Ball.dead` flag gives low, short bounces. The point is already over, so these bounces don't count for in/out.
+- **Art:** new `hit` frame (jolted one pixel up, legs apart, stiff arms flung out and up) for both facings and all head styles. The racket is drawn flung out from the raised hand.
+- **"!" bubble:** white with a black "!", beside the head for 1 s (`BUBBLE_T`). It pops up on its first frames and follows the player and the camera.
+- **AI:** a CPU that isn't playing the ball (the doubles partner, or no reachable plan) looks 0.6 s ahead and steps sideways if the ball will hit it. New `AILevel.dodge`: ROOKIE 0.35, AMATEUR 0.6, PRO 0.85, ACE 1. The choice doesn't use the random generator, so seeded and online games stay in step.
+- **Online and replays:** all of this is player and ball state, so it syncs and replays like the rest.
+- **Tests:** `test/bonk.test.ts`.

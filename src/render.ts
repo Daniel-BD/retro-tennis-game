@@ -325,6 +325,8 @@ export function render(g: CanvasRenderingContext2D, game: Game) {
     g.fillRect(Math.round(p.x), Math.round(p.y) - cam, 1, 1);
   }
 
+  for (const p of game.players) if (p.state === 'hit' && p.stateT < BUBBLE_T) drawBubble(g, p, cam);
+
   if (game.debug) drawDebug(g, game, cam, camX);
   g.restore();
 
@@ -507,6 +509,7 @@ function animPose(p: Player, game: Game) {
   if (game.phase === 'over' && sc.winner !== null) {
     return sc.winner === p.side ? (Math.floor(game.time * 4) % 2 ? 'victory1' : 'victory0') : 'defeat';
   }
+  if (p.state === 'hit') return 'hit';
   if (p.state === 'dive') return 'dive';
   if (p.state === 'down') return p.stateT < TUNE.downTime ? 'down' : 'getup';
   if (p.state === 'swing' && p.swingKind === 'smash' && p.stateT < 0.2) return 'jump';
@@ -542,10 +545,11 @@ function drawPlayer(g: CanvasRenderingContext2D, p: Player, cam: number, game: G
   if (!f || pose === 'defeat') { body(); return; }
   if (f.flat) { drawFlat(g, p, f, pose, facing, ox, oy); return; }
   const mirrorX = (x: number) => (p.lefty ? f.bodyW - 1 - x : x); // the frame is mirrored for left-handers
-  if (pose.startsWith('victory')) { // racket held up high in the raised hand
+  if (pose.startsWith('victory') || pose === 'hit') { // racket held up high in the raised hand (flung out when hit)
     const ux = mirrorX(f.handUp.x);
+    const tilt = pose === 'hit' ? 50 : 15;
     body();
-    drawRacket(g, ox + f.bodyX + ux, oy + f.bodyY + f.handUp.y, ux > f.bodyW / 2 ? 15 : -15);
+    drawRacket(g, ox + f.bodyX + ux, oy + f.bodyY + f.handUp.y, ux > f.bodyW / 2 ? tilt : -tilt);
     return;
   }
   const rp = racketPose(p, game, f);
@@ -557,6 +561,43 @@ function drawPlayer(g: CanvasRenderingContext2D, p: Player, cam: number, game: G
   const racket = () => drawRacket(g, ox + f.bodyX + hx + reachOut, oy + f.bodyY + rp.hy + (lunging ? 1 : 0), a);
   // A racket on the far side of the body from the camera goes under the sprite, so the body hides it.
   if (racketBehind(near, side, a)) { racket(); body(); } else { body(); racket(); }
+}
+
+/** How long the "!" bubble shows over a player hit by the ball (ticket 41). */
+export const BUBBLE_T = 1.0;
+const BUBBLE = [
+  '.kkkkkk.',
+  'kwwwwwwk',
+  'kwwkkwwk',
+  'kwwkkwwk',
+  'kwwkkwwk',
+  'kwwwwwwk',
+  'kwwkkwwk',
+  'kwwwwwwk',
+  '.kkkkkk.',
+  '..kwk...',
+  '..kk....',
+];
+let bubbleCv: HTMLCanvasElement | null = null;
+/**
+ * A white speech bubble with a black "!" beside the head of a player hit by the ball. It pops up a couple of
+ * pixels on its first frames, and its tail points down at the head.
+ */
+function drawBubble(g: CanvasRenderingContext2D, p: Player, cam: number) {
+  if (!bubbleCv) {
+    bubbleCv = document.createElement('canvas');
+    bubbleCv.width = BUBBLE[0].length;
+    bubbleCv.height = BUBBLE.length;
+    const c = bubbleCv.getContext('2d')!;
+    BUBBLE.forEach((r, y) => [...r].forEach((ch, x) => {
+      if (ch === '.') return;
+      c.fillStyle = ch === 'k' ? '#000000' : '#f8f8f8';
+      c.fillRect(x, y, 1, 1);
+    }));
+  }
+  const fx = Math.round(px(p.x, p.y)), fy = Math.round(py(p.y)) - cam;
+  const pop = p.stateT < 0.06 ? 2 : p.stateT < 0.12 ? 1 : 0;
+  g.drawImage(bubbleCv, fx + 4, fy - 34 + pop);
 }
 
 /**

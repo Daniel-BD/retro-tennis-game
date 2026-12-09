@@ -51,7 +51,7 @@ for (const h of [...Object.values(HEADS_BACK), ...Object.values(HEADS_FRONT)]) i
 const HAND_ROW = HEAD_H + 4, SHOULDER = HEAD_H + 1;
 const ARM_L = 1, ARM_R = GW - 2; // the arm columns, outside the torso outline
 
-interface Pose { legH: number; liftL: number; liftR: number; spread: number; up: number; arms?: boolean; slump?: boolean }
+interface Pose { legH: number; liftL: number; liftR: number; spread: number; up: number; arms?: boolean; slump?: boolean; startle?: boolean }
 const POSES: Record<string, Pose> = {
   idle: { legH: 2, liftL: 0, liftR: 0, spread: 0, up: 0 },
   run0: { legH: 2, liftL: 0, liftR: 0, spread: 0, up: 0 },
@@ -66,6 +66,7 @@ const POSES: Record<string, Pose> = {
   victory1: { legH: 2, liftL: 1, liftR: 1, spread: 0, up: 3, arms: true },
   defeat: { legH: 2, liftL: 0, liftR: 0, spread: 0, up: 0, slump: true },
   getup: { legH: 0, liftL: 0, liftR: 1, spread: 2, up: 0 }, // kneeling on the way up after a dive (ticket 40)
+  hit: { legH: 2, liftL: 0, liftR: 0, spread: 1, up: 1, startle: true }, // hit by the ball: jolted, arms flung out (ticket 41)
 };
 const ANIMS: Record<string, { frames: string[]; fps: number }> = {
   idle: { frames: ['idle'], fps: 1 },
@@ -79,6 +80,7 @@ const ANIMS: Record<string, { frames: string[]; fps: number }> = {
   dive: { frames: ['dive'], fps: 1 },
   down: { frames: ['down'], fps: 1 },
   getup: { frames: ['getup'], fps: 1 },
+  hit: { frames: ['hit'], fps: 1 },
 };
 
 // Frame size and foot anchor (the row under the soles). Frames are wide enough for a body lying flat (ticket 40).
@@ -104,7 +106,14 @@ function buildFrame(head: string[], body: string[], pose: Pose) {
   for (const sideX of [ARM_L, ARM_R]) {
     const out = sideX === ARM_L ? -1 : 1; // outward direction
     const ax = left + sideX;
-    if (pose.arms) {
+    if (pose.startle) {
+      // stiff arms flung out and up from the shoulders, fingers spread
+      limb(ax, bodyTop + 1, 'w');
+      limb(ax + out, bodyTop, 's');
+      limb(ax + 2 * out, bodyTop - 1, 's');
+      limb(ax + 3 * out, bodyTop - 2, 's');
+      limb(ax + 2 * out, bodyTop - 2, 's');
+    } else if (pose.arms) {
       limb(ax, bodyTop + 1, 'w');
       limb(ax + out, bodyTop, 's');
       limb(ax + out, bodyTop - 1, 's');
@@ -204,7 +213,9 @@ for (const f of facings) {
       const slump = POSES[pn].slump ? -1 : 0; // keep the hands where the body is, not where the head is
       frames[`${f.name}/${st}/${pn}`] = {
         x: ox, y: oy, bodyX, bodyY, bodyW: GW, hand: HAND_ROW + slump, shoulder: SHOULDER + slump,
-        fhX: f.fhX, bhX: f.bhX, handUp: { x: f.upX, y: HEAD_H - 6 + slump },
+        fhX: f.fhX, bhX: f.bhX,
+        // A startled frame's raised hand is the end of the flung-out arm.
+        handUp: POSES[pn].startle ? { x: f.upX + Math.sign(f.upX) * 1, y: HEAD_H - 2 } : { x: f.upX, y: HEAD_H - 6 + slump },
       };
     });
     row++;

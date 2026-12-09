@@ -36,6 +36,14 @@ export const DEFAULT_TUNE = {
   diveLead: 0.25, // a dive starts when the ball is at most this many seconds from the player's depth
   downTime: 0.6, // seconds lying on the court after a dive
   getupTime: 0.2, // seconds getting back up
+  // Getting hit by the ball (ticket 41): the body box, knockback and how long the player stays dazed
+  bodyHalfW: 0.35, // meters sideways from the centre
+  bodyHalfD: 0.3, // meters in depth
+  bodyH: 1.7, // meters from the ground up
+  bonkTime: 0.2, // seconds of knockback
+  bonkPushMin: 0.5, // knockback distance for a slow ball ...
+  bonkPushMax: 1.0, // ... and for a fast one
+  dazeTime: 1.0, // seconds dazed with the "!" bubble before walking back
   sweetMin: 0.6, // sweet spot: sideways ball distance from the body (m)
   sweetMax: 1.0,
   timingAngle: 1.6, // meters of cross-court pull (early) / down-the-line push (late)

@@ -338,11 +338,13 @@ export class Game {
 
     const b = this.ball;
     this.events.length = 0;
+    const x0 = b.x, y0 = b.y, z0 = b.z;
     b.step(dt, this.events);
     this.bump(dt);
     if (b.held) this.holdBall(this.players[this.serverIdx]);
     this.handleEvents();
     for (const p of this.players) this.checkHit(p, ctrls[p.idx]);
+    this.checkBody(x0, y0, z0);
 
     // Safety net: ball wandered off the world
     if (this.phase === 'rally' && (b.y < -12 || b.y > L + 12 || Math.abs(b.x) > 14)) {
@@ -559,6 +561,17 @@ export class Game {
         }
         return;
       }
+      case 'hit': {
+        // Knocked back along the ball's path, fastest at first, then dazed on the spot (ticket 41).
+        const e = (t: number) => 1 - (1 - clamp(t / TUNE.bonkTime, 0, 1)) ** 2;
+        const k = e(p.stateT) - e(p.stateT - dt);
+        p.x = clamp(p.x + p.kbx * k, minX, maxX);
+        p.y = clamp(p.y + p.kby * k, minY, maxY);
+        p.vx = p.vy = 0;
+        p.bufA = p.bufB = 0;
+        if (p.stateT >= TUNE.dazeTime) p.setState('idle');
+        return;
+      }
       case 'down':
         // On the court, then getting up: no running, no shots.
         p.vx = p.vy = 0;
@@ -659,6 +672,51 @@ export class Game {
       p.chargeT = 0;
       if (p.side === NEAR) sfx.whiff();
     }
+  }
+
+  /**
+   * The ball hits a player's body (ticket 41): anyone on the receiving team who didn't play it, before or after
+   * the bounce, serves included. Runs after `checkHit`, so a readied player with the ball in reach returns it
+   * instead. The ball's path this frame is sampled so a fast shot can't skip through the body.
+   */
+  checkBody(x0: number, y0: number, z0: number) {
+    const b = this.ball;
+    if (this.phase !== 'rally' || !b.inPlay || b.held) return;
+    const N = 4;
+    for (let i = 1; i <= N; i++) {
+      const u = i / N;
+      const x = lerp(x0, b.x, u), y = lerp(y0, b.y, u), z = lerp(z0, b.z, u);
+      if (z < 0 || z > TUNE.bodyH) continue;
+      for (const p of this.players) {
+        if (p.side === b.lastHitter || p.grounded || p.state === 'hit') continue;
+        if (Math.abs(x - p.x) <= TUNE.bodyHalfW && Math.abs(y - p.y) <= TUNE.bodyHalfD) return this.bonk(p, x, y, z);
+      }
+    }
+  }
+
+  /** Hit by the ball: knocked back and dazed, the ball dies at their feet, and the hitter wins the point. */
+  bonk(p: Player, x: number, y: number, z: number) {
+    const b = this.ball;
+    const sp = Math.hypot(b.vx, b.vy);
+    const dx = sp > 0.01 ? b.vx / sp : 0, dy = sp > 0.01 ? b.vy / sp : -p.front;
+    const push = lerp(TUNE.bonkPushMin, TUNE.bonkPushMax, clamp((sp - 8) / 22, 0, 1));
+    // The ball comes off the body with almost nothing left: it drops in front of them and dribbles back a little.
+    Object.assign(b, {
+      x, y, z, vx: -dx * 0.9, vy: -dy * 0.9, vz: Math.min(0, b.vz) * 0.2 + 0.4,
+      g: TUNE.gravity, curve: 0, spinActive: false, rolling: false, dead: true,
+    });
+    this.pointTo(b.lastHitter, '', 'winner');
+    p.setState('hit');
+    p.kbx = dx * push;
+    p.kby = dy * push;
+    p.vx = p.vy = 0;
+    p.chargeT = 0;
+    p.lunge = false;
+    this.hitstop = 6;
+    this.shake = 8;
+    sfx.bonk();
+    const sx = px(x, y), sy = py(y, z);
+    for (let i = 0; i < 5; i++) this.spawn(sx, sy, rand(-30, 30), rand(-30, -8), rand(0.2, 0.35), '#f8f8f8', 60);
   }
 
   /**

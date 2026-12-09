@@ -92,6 +92,12 @@
     "getup"
    ],
    "fps": 1
+  },
+  "hit": {
+   "frames": [
+    "hit"
+   ],
+   "fps": 1
   }
  },
  "frames": {
@@ -290,8 +296,23 @@
     "y": 5
    }
   },
-  "back/cap/dive": {
+  "back/cap/hit": {
    "x": 416,
+   "y": 0,
+   "bodyX": 9,
+   "bodyY": 8,
+   "bodyW": 14,
+   "hand": 15,
+   "shoulder": 12,
+   "fhX": 12,
+   "bhX": 1,
+   "handUp": {
+    "x": 15,
+    "y": 9
+   }
+  },
+  "back/cap/dive": {
+   "x": 448,
    "y": 0,
    "bodyX": 16,
    "bodyY": 18,
@@ -307,7 +328,7 @@
    "flat": true
   },
   "back/cap/down": {
-   "x": 448,
+   "x": 480,
    "y": 0,
    "bodyX": 16,
    "bodyY": 18,
@@ -517,8 +538,23 @@
     "y": 5
    }
   },
-  "back/spiky/dive": {
+  "back/spiky/hit": {
    "x": 416,
+   "y": 32,
+   "bodyX": 9,
+   "bodyY": 8,
+   "bodyW": 14,
+   "hand": 15,
+   "shoulder": 12,
+   "fhX": 12,
+   "bhX": 1,
+   "handUp": {
+    "x": 15,
+    "y": 9
+   }
+  },
+  "back/spiky/dive": {
+   "x": 448,
    "y": 32,
    "bodyX": 16,
    "bodyY": 18,
@@ -534,7 +570,7 @@
    "flat": true
   },
   "back/spiky/down": {
-   "x": 448,
+   "x": 480,
    "y": 32,
    "bodyX": 16,
    "bodyY": 18,
@@ -744,8 +780,23 @@
     "y": 5
    }
   },
-  "back/bun/dive": {
+  "back/bun/hit": {
    "x": 416,
+   "y": 64,
+   "bodyX": 9,
+   "bodyY": 8,
+   "bodyW": 14,
+   "hand": 15,
+   "shoulder": 12,
+   "fhX": 12,
+   "bhX": 1,
+   "handUp": {
+    "x": 15,
+    "y": 9
+   }
+  },
+  "back/bun/dive": {
+   "x": 448,
    "y": 64,
    "bodyX": 16,
    "bodyY": 18,
@@ -761,7 +812,7 @@
    "flat": true
   },
   "back/bun/down": {
-   "x": 448,
+   "x": 480,
    "y": 64,
    "bodyX": 16,
    "bodyY": 18,
@@ -971,8 +1022,23 @@
     "y": 5
    }
   },
-  "back/band/dive": {
+  "back/band/hit": {
    "x": 416,
+   "y": 96,
+   "bodyX": 9,
+   "bodyY": 8,
+   "bodyW": 14,
+   "hand": 15,
+   "shoulder": 12,
+   "fhX": 12,
+   "bhX": 1,
+   "handUp": {
+    "x": 15,
+    "y": 9
+   }
+  },
+  "back/band/dive": {
+   "x": 448,
    "y": 96,
    "bodyX": 16,
    "bodyY": 18,
@@ -988,7 +1054,7 @@
    "flat": true
   },
   "back/band/down": {
-   "x": 448,
+   "x": 480,
    "y": 96,
    "bodyX": 16,
    "bodyY": 18,
@@ -1198,8 +1264,23 @@
     "y": 5
    }
   },
-  "front/cap/dive": {
+  "front/cap/hit": {
    "x": 416,
+   "y": 128,
+   "bodyX": 9,
+   "bodyY": 8,
+   "bodyW": 14,
+   "hand": 15,
+   "shoulder": 12,
+   "fhX": 1,
+   "bhX": 12,
+   "handUp": {
+    "x": -2,
+    "y": 9
+   }
+  },
+  "front/cap/dive": {
+   "x": 448,
    "y": 128,
    "bodyX": 16,
    "bodyY": 18,
@@ -1215,7 +1296,7 @@
    "flat": true
   },
   "front/cap/down": {
-   "x": 448,
+   "x": 480,
    "y": 128,
    "bodyX": 16,
    "bodyY": 18,
@@ -1425,8 +1506,23 @@
     "y": 5
    }
   },
-  "front/spiky/dive": {
+  "front/spiky/hit": {
    "x": 416,
+   "y": 160,
+   "bodyX": 9,
+   "bodyY": 8,
+   "bodyW": 14,
+   "hand": 15,
+   "shoulder": 12,
+   "fhX": 1,
+   "bhX": 12,
+   "handUp": {
+    "x": -2,
+    "y": 9
+   }
+  },
+  "front/spiky/dive": {
+   "x": 448,
    "y": 160,
    "bodyX": 16,
    "bodyY": 18,
@@ -1442,7 +1538,7 @@
    "flat": true
   },
   "front/spiky/down": {
-   "x": 448,
+   "x": 480,
    "y": 160,
    "bodyX": 16,
    "bodyY": 18,
@@ -1652,8 +1748,23 @@
     "y": 5
    }
   },
-  "front/bun/dive": {
+  "front/bun/hit": {
    "x": 416,
+   "y": 192,
+   "bodyX": 9,
+   "bodyY": 8,
+   "bodyW": 14,
+   "hand": 15,
+   "shoulder": 12,
+   "fhX": 1,
+   "bhX": 12,
+   "handUp": {
+    "x": -2,
+    "y": 9
+   }
+  },
+  "front/bun/dive": {
+   "x": 448,
    "y": 192,
    "bodyX": 16,
    "bodyY": 18,
@@ -1669,7 +1780,7 @@
    "flat": true
   },
   "front/bun/down": {
-   "x": 448,
+   "x": 480,
    "y": 192,
    "bodyX": 16,
    "bodyY": 18,
@@ -1879,8 +1990,23 @@
     "y": 5
    }
   },
-  "front/band/dive": {
+  "front/band/hit": {
    "x": 416,
+   "y": 224,
+   "bodyX": 9,
+   "bodyY": 8,
+   "bodyW": 14,
+   "hand": 15,
+   "shoulder": 12,
+   "fhX": 1,
+   "bhX": 12,
+   "handUp": {
+    "x": -2,
+    "y": 9
+   }
+  },
+  "front/band/dive": {
+   "x": 448,
    "y": 224,
    "bodyX": 16,
    "bodyY": 18,
@@ -1896,7 +2022,7 @@
    "flat": true
   },
   "front/band/down": {
-   "x": 448,
+   "x": 480,
    "y": 224,
    "bodyX": 16,
    "bodyY": 18,

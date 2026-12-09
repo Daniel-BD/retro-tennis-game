@@ -19,13 +19,14 @@ export interface AILevel {
   flatUse: number; // chance to pick a flat shot in a rally
   serveErr: number; // meters of toss-timing error
   dive: number; // share of out-of-reach balls it dives for (ticket 40); the rest it lets go
+  dodge: number; // share of balls flying at its body (that it isn't playing) it steps out of the way of (ticket 41)
 }
 
 export const LEVELS: AILevel[] = [
-  { name: 'ROOKIE', reaction: 0.34, speedMul: 0.74, readErr: 0.95, chargeUse: 0.15, late: 0.3, aggression: 0.15, netRush: 0.03, smash: 0.4, flatUse: 0.03, serveErr: 0.9, dive: 0 },
-  { name: 'AMATEUR', reaction: 0.24, speedMul: 0.84, readErr: 0.6, chargeUse: 0.4, late: 0.15, aggression: 0.35, netRush: 0.12, smash: 0.75, flatUse: 0.1, serveErr: 0.55, dive: 0.4 },
-  { name: 'PRO', reaction: 0.15, speedMul: 0.93, readErr: 0.32, chargeUse: 0.65, late: 0.06, aggression: 0.55, netRush: 0.25, smash: 0.95, flatUse: 0.18, serveErr: 0.3, dive: 0.8 },
-  { name: 'ACE', reaction: 0.08, speedMul: 1.0, readErr: 0.14, chargeUse: 0.85, late: 0.02, aggression: 0.75, netRush: 0.35, smash: 1, flatUse: 0.25, serveErr: 0.14, dive: 1 },
+  { name: 'ROOKIE', reaction: 0.34, speedMul: 0.74, readErr: 0.95, chargeUse: 0.15, late: 0.3, aggression: 0.15, netRush: 0.03, smash: 0.4, flatUse: 0.03, serveErr: 0.9, dive: 0, dodge: 0.35 },
+  { name: 'AMATEUR', reaction: 0.24, speedMul: 0.84, readErr: 0.6, chargeUse: 0.4, late: 0.15, aggression: 0.35, netRush: 0.12, smash: 0.75, flatUse: 0.1, serveErr: 0.55, dive: 0.4, dodge: 0.6 },
+  { name: 'PRO', reaction: 0.15, speedMul: 0.93, readErr: 0.32, chargeUse: 0.65, late: 0.06, aggression: 0.55, netRush: 0.25, smash: 0.95, flatUse: 0.18, serveErr: 0.3, dive: 0.8, dodge: 0.85 },
+  { name: 'ACE', reaction: 0.08, speedMul: 1.0, readErr: 0.14, chargeUse: 0.85, late: 0.02, aggression: 0.75, netRush: 0.35, smash: 1, flatUse: 0.25, serveErr: 0.14, dive: 1, dodge: 1 },
 ];
 
 type PlanKind = 'ground' | 'volley' | 'smash';
@@ -89,6 +90,7 @@ export class AI {
       this.plan = null;
       this.choice = null;
       this.recover(g, p, c);
+      this.dodge(g, p, c);
       return c;
     }
     if (this.seenHit !== g.hitCount) this.newShot(g);
@@ -102,7 +104,7 @@ export class AI {
     if (!this.plan || this.replan <= 0) {
       this.plan = this.predict(g, p);
       this.replan = 0.1;
-      if (!this.plan) return c;
+      if (!this.plan) { this.dodge(g, p, c); return c; }
       if (!this.choice) {
         // A new ball that has to be played from deep cancels any net rush.
         if (this.plan.kind === 'ground' && Math.abs(this.plan.y - HALF) > 7) this.netMode = false;
@@ -138,6 +140,29 @@ export class AI {
     const diveOk = ((g.hitCount * 0.618034) % 1) < this.level.dive;
     if (!diveOk && plan.t < TUNE.diveLead + 0.05 && Math.abs(plan.x - p.x) > TUNE.reach) c.mx = 0;
     return c;
+  }
+
+  /**
+   * A ball it isn't going to play is flying at its body: step sideways out of the way (ticket 41).
+   * Lower levels often don't notice. Picked without the random generator, like the dive, and the look-ahead
+   * ignores Tricky bounces so it doesn't draw from it either.
+   */
+  private dodge(g: Game, p: Player, c: Ctrl) {
+    if (!g.incoming(p) || p.preparing) return;
+    if (((g.hitCount * 0.754877 + this.idx * 0.31) % 1) >= this.level.dodge) return;
+    const sim = g.ball.clone();
+    sim.tricky = false;
+    const mx = TUNE.bodyHalfW + 0.25, my = TUNE.bodyHalfD + 0.2;
+    for (let i = 1; i <= 36; i++) {
+      sim.step(1 / 60);
+      if (sim.z > TUNE.bodyH + 0.1) continue;
+      if (Math.abs(sim.x - p.x) < mx && Math.abs(sim.y - p.y) < my) {
+        const away = Math.abs(sim.x - p.x) > 0.05 ? Math.sign(p.x - sim.x) : Math.sign(p.x) || 1;
+        c.mx = away;
+        c.my = 0;
+        return;
+      }
+    }
   }
 
   private newShot(g: Game) {

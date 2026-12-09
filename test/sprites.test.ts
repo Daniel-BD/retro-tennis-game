@@ -3,7 +3,7 @@ import meta from '../src/assets/players.json';
 import { HEAD_STYLES } from '../src/characters';
 
 const POSES = [
-  'idle', 'run0', 'run1', 'run2', 'run3', 'slide', 'crouch', 'lunge', 'jump', 'victory0', 'victory1', 'defeat', 'getup', 'dive', 'down',
+  'idle', 'run0', 'run1', 'run2', 'run3', 'slide', 'crouch', 'lunge', 'jump', 'victory0', 'victory1', 'defeat', 'getup', 'hit', 'dive', 'down',
 ];
 const FLAT = ['dive', 'down'];
 
