@@ -1,6 +1,6 @@
 # 40 — Dive for out-of-reach balls
 
-Status: todo
+Status: done
 Depends on: 05, 34
 
 ## Original
@@ -48,3 +48,37 @@ Ticket 05 added a "last-ditch lunge": a ball up to `stretchExtra` (0.45 m) past 
 ## Acceptance
 - Balls slightly or well out of reach can be saved with a dive, at the cost of lying on the court.
 - A dive is never triggered by accident when letting a ball go.
+
+## Implemented
+- **Lunge reach removed:**
+  - `stretchExtra` is gone from `TUNE` and from the reach test in `checkHit`.
+  - `contactQuality` no longer has the 0.2 beyond-reach case; it bottoms out at 0.4 at the edge of reach.
+  - The `lunge` pose stays for stretched hits within reach.
+- **Trigger:** `Game.tryDive`, checked every tick while a shot is readied or charging. It needs all of these:
+  - The ball is incoming and will reach the player's depth within `diveLead` (0.25 s).
+  - It will not be above smash height by then.
+  - Its predicted sideways gap is past reach but within `reach + diveReach`. The gap uses both the ball's and the player's current velocity.
+  - The stick pushes at least half-way toward that side.
+  - It reads only the controller, so it works the same for keyboard, touch and the CPU.
+- **Flight:** new player state `dive`.
+  - The body moves `diveReach` (1.8 m) sideways over `diveTime` (0.25 s), fastest at take-off.
+  - The hit check runs from the moving body.
+  - A contact is a weak lob (`q = 0.2`) aimed loosely at the middle, and the dive carries on.
+- **Recovery:** new state `down`: `downTime` (0.6 s) lying, then `getupTime` (0.2 s) kneeling. No movement, shots or buffered presses during it. A missed dive goes down too.
+- **Art:**
+  - Sprite frames are now 32 px wide (anchor 16) so a body lying flat fits.
+  - New frames `dive` and `down`, built by `buildFlat` in `scripts/bake-sprites.ts`:
+    - The head stays upright at the leading end.
+    - The torso template is turned a quarter, the legs trail, and the racket arm reaches out under the chin.
+    - They are drawn diving to +x and mirrored for a dive to the left.
+  - `getup` is a low kneel.
+  - All poses exist for both facings and every head style.
+  - Flat frames carry `flat: true` and one hand out in front.
+  - `drawFlat` in `render.ts` lifts the body in a low arc during the flight. The shadow stays on the ground, and the racket points straight out.
+- **Effects:** `sfx.dive` (whoosh) on take-off; `sfx.thud` and dust on landing.
+- **AI:** dives come from the same rule.
+  - Each level has a `dive` share: ROOKIE 0, AMATEUR 0.4, PRO 0.8, ACE 1.
+  - For a ball it won't dive for, the CPU stops pushing in the last moment and lets it go.
+  - The pick is deterministic per shot and doesn't use the random generator, so online and seeded games stay in step.
+- **Online and replays:** `dive`/`down` are ordinary player states, as are the new `diveDir`/`diveHit` fields, so they sync and replay like the rest.
+- Tests: `test/dive.test.ts`. `test/sprites.test.ts` now covers the new frames and the wider frame size.

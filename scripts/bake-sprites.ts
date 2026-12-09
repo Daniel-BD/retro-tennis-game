@@ -65,6 +65,7 @@ const POSES: Record<string, Pose> = {
   victory0: { legH: 2, liftL: 0, liftR: 0, spread: 0, up: 0, arms: true },
   victory1: { legH: 2, liftL: 1, liftR: 1, spread: 0, up: 3, arms: true },
   defeat: { legH: 2, liftL: 0, liftR: 0, spread: 0, up: 0, slump: true },
+  getup: { legH: 0, liftL: 0, liftR: 1, spread: 2, up: 0 }, // kneeling on the way up after a dive (ticket 40)
 };
 const ANIMS: Record<string, { frames: string[]; fps: number }> = {
   idle: { frames: ['idle'], fps: 1 },
@@ -75,9 +76,13 @@ const ANIMS: Record<string, { frames: string[]; fps: number }> = {
   smash: { frames: ['jump'], fps: 1 },
   victory: { frames: ['victory0', 'victory1'], fps: 4 },
   defeat: { frames: ['defeat'], fps: 1 },
+  dive: { frames: ['dive'], fps: 1 },
+  down: { frames: ['down'], fps: 1 },
+  getup: { frames: ['getup'], fps: 1 },
 };
 
-const FW = 24, FH = 32, AX = 12, AY = 31; // frame size and foot anchor (the row under the soles)
+// Frame size and foot anchor (the row under the soles). Frames are wide enough for a body lying flat (ticket 40).
+const FW = 32, FH = 32, AX = 16, AY = 31;
 
 function buildFrame(head: string[], body: string[], pose: Pose) {
   const px: string[][] = Array.from({ length: FH }, () => Array(FW).fill('.'));
@@ -128,8 +133,42 @@ function buildFrame(head: string[], body: string[], pose: Pose) {
   return { px, bodyX: left, bodyY: top + (pose.slump ? 1 : 0) };
 }
 
+/**
+ * A body stretched out flat, head first, diving toward +x (ticket 40); the game mirrors it for a dive to the
+ * left. The head stays upright, as on every other frame. Behind it the torso lies on its side (the torso
+ * template turned a quarter, shoulders by the head), the legs trail with the shoes at the back, and the racket
+ * arm reaches forward under the chin. `dive` is airborne, legs kicked up a little; `down` lies on the court.
+ */
+const FLAT_TOP = 18; // head top row: the head sits a little above the torso so the arm fits under the chin
+const FLAT_HEAD_X = 16, FLAT_HAND = { x: 30, y: 29 };
+function buildFlat(head: string[], body: string[], kind: 'dive' | 'down') {
+  const px: string[][] = Array.from({ length: FH }, () => Array(FW).fill('.'));
+  const inside = (x: number, y: number) => x >= 0 && x < FW && y >= 0 && y < FH;
+  const set = (x: number, y: number, ch: string) => { if (inside(x, y)) px[y][x] = ch; };
+  const limbs: [number, number][] = [];
+  const limb = (x: number, y: number, ch: string) => { set(x, y, ch); limbs.push([x, y]); };
+  const torsoX = FLAT_HEAD_X - BODY_H, torsoY = FLAT_TOP + 2;
+  // torso: template row r (0 = shoulders) goes to column torsoX + BODY_H-1-r, template column c to row c-2
+  body.forEach((r, ry) => [...r].forEach((ch, cx) => { if (ch !== '.') set(torsoX + BODY_H - 1 - ry, torsoY + cx - 2, ch); }));
+  head.forEach((r, y) => [...r].forEach((ch, x) => { if (ch !== '.') set(FLAT_HEAD_X + x, FLAT_TOP + y, ch); }));
+  // racket arm: sleeve at the shoulder, then skin out to the hand
+  limb(FLAT_HEAD_X, FLAT_HAND.y, 'w');
+  for (let x = FLAT_HEAD_X + 1; x <= FLAT_HAND.x; x++) limb(x, FLAT_HAND.y, 's');
+  // legs trail behind the hips, shoes at the back with the soles facing away
+  const kick = kind === 'dive' ? 1 : 0;
+  for (const [i, ly] of [[0, torsoY + 2], [1, torsoY + 6]] as const) {
+    const y = ly - (i === 0 ? kick : 0);
+    for (let x = torsoX - 4; x < torsoX; x++) { limb(x, y, 'l'); limb(x, y + 1, 'l'); }
+    for (let dy = -1; dy <= 2; dy++) { limb(torsoX - 6, y + dy, 'E'); limb(torsoX - 5, y + dy, dy === 2 ? 'E' : 'e'); }
+  }
+  for (const [x, y] of limbs)
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (inside(x + dx, y + dy) && px[y + dy][x + dx] === '.') px[y + dy][x + dx] = 'k';
+  return { px, bodyX: FLAT_HEAD_X, bodyY: FLAT_TOP };
+}
+const FLAT_POSES = ['dive', 'down'] as const;
+
 // Lay out: one row per facing × head style, one column per pose.
-const poseNames = Object.keys(POSES);
+const poseNames = [...Object.keys(POSES), ...FLAT_POSES];
 const styles = Object.keys(HEADS_BACK);
 // fhX / bhX: forehand / backhand hand columns; handUp: the forehand hand when the arms are raised.
 // Seen from behind (back) the right hand is on the right of the image; facing us (front) it is on the left.
@@ -144,7 +183,8 @@ let row = 0;
 for (const f of facings) {
   for (const st of styles) {
     poseNames.forEach((pn, col) => {
-      const { px, bodyX, bodyY } = buildFrame(f.heads[st], f.body, POSES[pn]);
+      const flat = (FLAT_POSES as readonly string[]).includes(pn);
+      const { px, bodyX, bodyY } = flat ? buildFlat(f.heads[st], f.body, pn as 'dive' | 'down') : buildFrame(f.heads[st], f.body, POSES[pn]);
       const ox = col * FW, oy = row * FH;
       px.forEach((r, y) => r.forEach((ch, x) => {
         if (ch === '.') return;
@@ -152,6 +192,15 @@ for (const f of facings) {
         const [R, G, B] = KEYS[ch];
         rgba[i] = R; rgba[i + 1] = G; rgba[i + 2] = B; rgba[i + 3] = 255;
       }));
+      if (flat) {
+        // One hand, out in front: the racket hand for every stroke. `flat` tells the game not to mirror it
+        // around the head like an upright frame.
+        const h = { x: FLAT_HAND.x - bodyX, y: FLAT_HAND.y - bodyY };
+        frames[`${f.name}/${st}/${pn}`] = {
+          x: ox, y: oy, bodyX, bodyY, bodyW: GW, hand: h.y, shoulder: h.y, fhX: h.x, bhX: h.x, handUp: h, flat: true,
+        };
+        return;
+      }
       const slump = POSES[pn].slump ? -1 : 0; // keep the hands where the body is, not where the head is
       frames[`${f.name}/${st}/${pn}`] = {
         x: ox, y: oy, bodyX, bodyY, bodyW: GW, hand: HAND_ROW + slump, shoulder: SHOULDER + slump,

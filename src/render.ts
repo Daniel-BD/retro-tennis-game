@@ -507,6 +507,8 @@ function animPose(p: Player, game: Game) {
   if (game.phase === 'over' && sc.winner !== null) {
     return sc.winner === p.side ? (Math.floor(game.time * 4) % 2 ? 'victory1' : 'victory0') : 'defeat';
   }
+  if (p.state === 'dive') return 'dive';
+  if (p.state === 'down') return p.stateT < TUNE.downTime ? 'down' : 'getup';
   if (p.state === 'swing' && p.swingKind === 'smash' && p.stateT < 0.2) return 'jump';
   if (p.lunge && p.state === 'swing') return 'lunge';
   if (p.sliding) return 'slide';
@@ -538,6 +540,7 @@ function drawPlayer(g: CanvasRenderingContext2D, p: Player, cam: number, game: G
   const flash = chargeFlash(p);
   const body = () => g.drawImage(frameCanvas(facing, p.char.style, pose, p.char.pal, p.lefty, flash), ox, oy);
   if (!f || pose === 'defeat') { body(); return; }
+  if (f.flat) { drawFlat(g, p, f, pose, facing, ox, oy); return; }
   const mirrorX = (x: number) => (p.lefty ? f.bodyW - 1 - x : x); // the frame is mirrored for left-handers
   if (pose.startsWith('victory')) { // racket held up high in the raised hand
     const ux = mirrorX(f.handUp.x);
@@ -554,6 +557,20 @@ function drawPlayer(g: CanvasRenderingContext2D, p: Player, cam: number, game: G
   const racket = () => drawRacket(g, ox + f.bodyX + hx + reachOut, oy + f.bodyY + rp.hy + (lunging ? 1 : 0), a);
   // A racket on the far side of the body from the camera goes under the sprite, so the body hides it.
   if (racketBehind(near, side, a)) { racket(); body(); } else { body(); racket(); }
+}
+
+/**
+ * A player diving or lying on the court (ticket 40). The frame is drawn diving toward +x and mirrored for a
+ * dive to the left. In the air the body rises and falls in a low arc while the shadow stays on the ground;
+ * the racket points straight out from the outstretched hand.
+ */
+function drawFlat(g: CanvasRenderingContext2D, p: Player, f: FrameInfo, pose: string, facing: 'back' | 'front', ox: number, oy: number) {
+  const mirror = p.diveDir < 0;
+  const u = Math.min(1, p.stateT / TUNE.diveTime);
+  const lift = p.state === 'dive' ? Math.round(Math.sin(Math.PI * u) * 6) : 0;
+  g.drawImage(frameCanvas(facing, p.char.style, pose, p.char.pal, mirror), ox, oy - lift);
+  const hand = f.bodyX + f.fhX;
+  drawRacket(g, ox + (mirror ? SHEET.frameW - 1 - hand : hand), oy - lift + f.bodyY + f.hand, mirror ? -90 : 90);
 }
 
 /**

@@ -18,13 +18,14 @@ export interface AILevel {
   smash: number; // chance to use A+B on a high ball
   flatUse: number; // chance to pick a flat shot in a rally
   serveErr: number; // meters of toss-timing error
+  dive: number; // share of out-of-reach balls it dives for (ticket 40); the rest it lets go
 }
 
 export const LEVELS: AILevel[] = [
-  { name: 'ROOKIE', reaction: 0.34, speedMul: 0.74, readErr: 0.95, chargeUse: 0.15, late: 0.3, aggression: 0.15, netRush: 0.03, smash: 0.4, flatUse: 0.03, serveErr: 0.9 },
-  { name: 'AMATEUR', reaction: 0.24, speedMul: 0.84, readErr: 0.6, chargeUse: 0.4, late: 0.15, aggression: 0.35, netRush: 0.12, smash: 0.75, flatUse: 0.1, serveErr: 0.55 },
-  { name: 'PRO', reaction: 0.15, speedMul: 0.93, readErr: 0.32, chargeUse: 0.65, late: 0.06, aggression: 0.55, netRush: 0.25, smash: 0.95, flatUse: 0.18, serveErr: 0.3 },
-  { name: 'ACE', reaction: 0.08, speedMul: 1.0, readErr: 0.14, chargeUse: 0.85, late: 0.02, aggression: 0.75, netRush: 0.35, smash: 1, flatUse: 0.25, serveErr: 0.14 },
+  { name: 'ROOKIE', reaction: 0.34, speedMul: 0.74, readErr: 0.95, chargeUse: 0.15, late: 0.3, aggression: 0.15, netRush: 0.03, smash: 0.4, flatUse: 0.03, serveErr: 0.9, dive: 0 },
+  { name: 'AMATEUR', reaction: 0.24, speedMul: 0.84, readErr: 0.6, chargeUse: 0.4, late: 0.15, aggression: 0.35, netRush: 0.12, smash: 0.75, flatUse: 0.1, serveErr: 0.55, dive: 0.4 },
+  { name: 'PRO', reaction: 0.15, speedMul: 0.93, readErr: 0.32, chargeUse: 0.65, late: 0.06, aggression: 0.55, netRush: 0.25, smash: 0.95, flatUse: 0.18, serveErr: 0.3, dive: 0.8 },
+  { name: 'ACE', reaction: 0.08, speedMul: 1.0, readErr: 0.14, chargeUse: 0.85, late: 0.02, aggression: 0.75, netRush: 0.35, smash: 1, flatUse: 0.25, serveErr: 0.14, dive: 1 },
 ];
 
 type PlanKind = 'ground' | 'volley' | 'smash';
@@ -131,6 +132,11 @@ export class AI {
       c.mx = this.aimX;
       c.my = p.side === NEAR ? -this.push : this.push;
     } else steer(c, p, this.target.x, this.target.y, this.level.speedMul);
+    // Dives come from the same rule as for a human (pushing toward a ball out of reach, Game.tryDive).
+    // A level that doesn't dive for this ball stops pushing once it's too late to run there, and lets it go.
+    // Picked without the random generator, so online lockstep and seeded games stay as they were.
+    const diveOk = ((g.hitCount * 0.618034) % 1) < this.level.dive;
+    if (!diveOk && plan.t < TUNE.diveLead + 0.05 && Math.abs(plan.x - p.x) > TUNE.reach) c.mx = 0;
     return c;
   }
 

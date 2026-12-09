@@ -31,7 +31,11 @@ export const DEFAULT_TUNE = {
   readyMoveMul: 0.8, // speed multiplier with a shot readied but not charging
   readyChargeCap: 0.25, // most power a readied (single press) shot can build
   reach: 1.5, // racket reach in meters
-  stretchExtra: 0.45, // last-ditch lunge beyond reach: weak floater
+  diveReach: 1.8, // meters a dive carries the body sideways (ticket 40)
+  diveTime: 0.25, // seconds in the air
+  diveLead: 0.25, // a dive starts when the ball is at most this many seconds from the player's depth
+  downTime: 0.6, // seconds lying on the court after a dive
+  getupTime: 0.2, // seconds getting back up
   sweetMin: 0.6, // sweet spot: sideways ball distance from the body (m)
   sweetMax: 1.0,
   timingAngle: 1.6, // meters of cross-court pull (early) / down-the-line push (late)

@@ -183,6 +183,9 @@ export const sfx = {
   },
   combo() { tone(660, 1100, 0.07, 'square', 0.3); },
   whiff() { noise(0.09, 0.3, 3000); },
+  /** Diving for a ball (ticket 40): a whoosh on take-off, a thud on landing. */
+  dive() { noise(0.2, 0.35, 1800); tone(500, 260, 0.12, 'triangle', 0.2); },
+  thud() { tone(130, 55, 0.12, 'triangle', 0.7); noise(0.08, 0.45, 450); },
   fault() { tone(320, 140, 0.25, 'square', 0.35); },
   point(win: boolean) {
     const notes = win ? [523, 659, 784, 1046] : [392, 330, 262];

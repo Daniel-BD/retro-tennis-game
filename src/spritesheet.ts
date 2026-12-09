@@ -10,6 +10,8 @@ import type { Pal, HeadStyle } from './characters';
 export interface FrameInfo {
   x: number; y: number; bodyX: number; bodyY: number; bodyW: number;
   hand: number; shoulder: number; fhX: number; bhX: number; handUp: { x: number; y: number };
+  /** A body lying flat (dive, down), drawn diving toward +x: one hand, out in front (ticket 40). */
+  flat?: boolean;
 }
 export const SHEET = meta as unknown as {
   frameW: number; frameH: number; anchor: { x: number; y: number }; keys: Record<string, string>;

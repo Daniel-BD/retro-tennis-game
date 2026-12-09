@@ -541,9 +541,30 @@ export class Game {
         break;
       case 'ready':
       case 'charging':
+        if (this.tryDive(p, c)) return;
         mul = p.state === 'ready' ? TUNE.readyMoveMul : TUNE.chargeMoveMul;
         this.shotInput(p, c, dt);
         break;
+      case 'dive': {
+        // Flat out sideways, fastest at take-off; the shadow stays on the ground under the body.
+        const e = (t: number) => 1 - (1 - clamp(t / TUNE.diveTime, 0, 1)) ** 2;
+        p.x = clamp(p.x + p.diveDir * TUNE.diveReach * (e(p.stateT) - e(p.stateT - dt)), minX, maxX);
+        p.vx = p.vy = 0;
+        if (p.stateT >= TUNE.diveTime) {
+          p.setState('down');
+          sfx.thud();
+          for (let i = 0; i < 8; i++) {
+            this.spawn(px(p.x, p.y) + rand(-8, 8), py(p.y), rand(-18, 18), rand(-16, -4), rand(0.25, 0.45), '#c8d8f0', 25);
+          }
+        }
+        return;
+      }
+      case 'down':
+        // On the court, then getting up: no running, no shots.
+        p.vx = p.vy = 0;
+        p.bufA = p.bufB = 0;
+        if (p.stateT >= TUNE.downTime + TUNE.getupTime) p.setState('idle');
+        return;
       case 'swing':
         mul = TUNE.swingMoveMul;
         if (p.stateT > TUNE.swingTime) p.setState('idle');
@@ -615,7 +636,8 @@ export class Game {
 
   checkHit(p: Player, c: Ctrl) {
     const b = this.ball;
-    if (!this.incoming(p) || !p.preparing) return;
+    const diving = p.state === 'dive' && !p.diveHit;
+    if (!this.incoming(p) || !(p.preparing || diving)) return;
     if (b.isServe && this.bounces === 0) return; // serve must bounce first
     const onSide = p.side === NEAR ? b.y > HALF : b.y < HALF;
     if (!onSide) return;
@@ -623,12 +645,14 @@ export class Game {
     const dx = b.x - p.x;
     const high = b.z > 2.3;
     const reach = TUNE.reach * (this.atNet(p) ? TUNE.volleyReachMul : 1);
-    if (Math.abs(dx) <= reach + TUNE.stretchExtra && rel >= -0.55 && rel <= (high ? 1.1 : 0.8)) {
+    if (Math.abs(dx) <= reach && rel >= -0.55 && rel <= (high ? 1.1 : 0.8)) {
+      // Mid-dive, any ball in reach is scooped back as a floater.
+      if (diving) return b.z > 0.02 && b.z < 3.9 ? this.hit(p, 'lob', c) : undefined;
       // Only A+B smashes; a plain A or B on a high ball is played as a (weaker) high shot.
       if (high && b.z < 3.9) return this.hit(p, p.shot === 'flat' ? 'smash' : p.shot, c);
       if (!high && b.z > 0.02) return this.hit(p, p.shot, c);
     }
-    if (rel < -0.6) {
+    if (rel < -0.6 && !diving) {
       // Ball got past: swing at air.
       p.setState('swing');
       p.swingKind = dx * p.fhSign >= 0 ? 'fore' : 'back';
@@ -639,14 +663,14 @@ export class Game {
 
   /**
    * How clean the contact is from the ball's sideways distance to the body (ticket 05):
-   * 1 in the sweet spot, less when cramped or stretched, ~0.2 for a last-ditch lunge past normal reach.
+   * 1 in the sweet spot, less when cramped or stretched. Nothing past normal reach is hit standing: that
+   * takes a dive (ticket 40).
    */
   contactQuality(d: number, reach: number, control = 1) {
     const lo = TUNE.sweetMin - (control - 1), hi = TUNE.sweetMax + (control - 1) * 1.5;
     if (d < lo) return lerp(0.55, 1, d / lo);
     if (d <= hi) return 1;
-    if (d <= reach) return lerp(1, 0.4, (d - hi) / Math.max(0.01, reach - hi));
-    return 0.2;
+    return lerp(1, 0.4, Math.min(1, (d - hi) / Math.max(0.01, reach - hi)));
   }
 
   hit(p: Player, kind: ShotKind, c: Ctrl) {
@@ -657,15 +681,17 @@ export class Game {
     const net = this.atNet(p);
     const dxBody = b.x - p.x;
     const m = p.mod;
-    const q = this.contactQuality(Math.abs(dxBody), TUNE.reach * (net ? TUNE.volleyReachMul : 1), m.control);
-    p.lunge = q < 0.6 && Math.abs(dxBody) > TUNE.sweetMax;
-    if (q <= 0.25 && kind !== 'smash') kind = 'lob'; // lunging: just get it back
+    // A dive only scoops the ball back: a weak, floaty lob aimed loosely at the middle (ticket 40).
+    const diving = p.state === 'dive';
+    const q = diving ? 0.2 : this.contactQuality(Math.abs(dxBody), TUNE.reach * (net ? TUNE.volleyReachMul : 1), m.control);
+    p.lunge = !diving && q < 0.6 && Math.abs(dxBody) > TUNE.sweetMax;
+    if (diving) kind = 'lob';
     if ((kind === 'top' || kind === 'slice' || kind === 'flat') && net) kind = 'volley';
     const dropVolley = kind === 'drop' && net;
     const star = kind === 'smash' && this.smashMark?.side === p.side &&
       Math.hypot(p.x - this.smashMark.x, p.y - this.smashMark.y) <= TUNE.starRadius;
-    const aimX = c.mx;
-    const push = p.side === NEAR ? -c.my : c.my; // +1 = deeper
+    const aimX = diving ? 0 : c.mx;
+    const push = diving ? 0 : p.side === NEAR ? -c.my : c.my; // +1 = deeper
 
     let depth: number; // meters in from the opponent's baseline
     if (kind === 'smash') depth = push > 0.3 ? 2.2 : push < -0.3 ? 6.5 : 4.0;
@@ -770,13 +796,41 @@ export class Game {
       this.spawn(sx, sy, Math.cos(a) * v, Math.sin(a) * v, rand(0.15, 0.35), sweet && i % 3 === 0 ? '#ffffff' : SHOT_COLORS[kind], 0);
     }
 
-    p.setState('swing');
-    p.chargeT = 0;
-    p.swingKind = kind === 'smash' ? 'smash' : kind === 'volley' || dropVolley ? 'volley' : dxBody * p.fhSign >= 0 ? 'fore' : 'back';
-    if (p.swingKind === 'volley') p.stateT = TUNE.swingTime * 0.45; // short punch: recover sooner
     this.smashMark = this.predictSmash((1 - p.side) as Side);
     this.hitCount++;
     this.rally++;
+    p.chargeT = 0;
+    if (diving) { p.diveHit = true; return; } // the dive carries on to the ground
+    p.setState('swing');
+    p.swingKind = kind === 'smash' ? 'smash' : kind === 'volley' || dropVolley ? 'volley' : dxBody * p.fhSign >= 0 ? 'fore' : 'back';
+    if (p.swingKind === 'volley') p.stateT = TUNE.swingTime * 0.45; // short punch: recover sooner
+  }
+
+  /**
+   * Dive (ticket 40): a player with a shot readied or charging throws themselves sideways at a ball that
+   * will pass out of reach within `diveLead` seconds, but no further than `diveReach` past it. Only while
+   * pushing toward the ball's side, so letting a ball go never dives. CPU and touch players follow the same
+   * rule: it reads only the controller.
+   */
+  tryDive(p: Player, c: Ctrl) {
+    const b = this.ball;
+    if (!p.preparing || !this.incoming(p) || (b.isServe && this.bounces === 0)) return false;
+    const rel = (b.y - p.y) * p.front, closing = -b.vy * p.front;
+    if (rel < 0 || closing < 0.5) return false;
+    const t = rel / closing;
+    if (t > TUNE.diveLead) return false;
+    if (b.z + b.vz * t - 0.5 * b.g * t * t > 2.3) return false; // a high ball is a smash, not a dive
+    const gap = b.x + b.vx * t - (p.x + p.vx * t);
+    const reach = TUNE.reach * (this.atNet(p) ? TUNE.volleyReachMul : 1);
+    if (Math.abs(gap) <= reach || Math.abs(gap) > reach + TUNE.diveReach) return false;
+    if (c.mx * Math.sign(gap) < 0.5) return false;
+    p.setState('dive');
+    p.diveDir = Math.sign(gap);
+    p.diveHit = false;
+    p.vx = p.vy = 0;
+    p.sliding = false;
+    sfx.dive();
+    return true;
   }
 
   toss(p: Player) {

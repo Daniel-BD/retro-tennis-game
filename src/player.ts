@@ -1,7 +1,7 @@
 import { TUNE, NEAR, Side } from './config';
 import { CharDef, Mods, NEUTRAL, ROSTER, modsOf } from './characters';
 
-export type PState = 'idle' | 'ready' | 'charging' | 'swing' | 'serveReady' | 'serveToss';
+export type PState = 'idle' | 'ready' | 'charging' | 'swing' | 'serveReady' | 'serveToss' | 'dive' | 'down';
 export type Shot = 'top' | 'slice' | 'lob' | 'drop' | 'flat';
 
 export class Player {
@@ -18,6 +18,8 @@ export class Player {
   bufB = 0;
   firstT = 0; // seconds since the first shot button press (A+B "together" window)
   lunge = false; // last hit was a stretch: draw a lunge
+  diveDir = 1; // world x direction of the current or last dive (ticket 40)
+  diveHit = false; // the ball was returned during this dive
   serveWait = 0; // seconds left before the serve goes off (A+B grace)
   serveA = false;
   serveB = false;
@@ -50,6 +52,8 @@ export class Player {
     return this.state === 'ready' ? Math.min(TUNE.readyChargeCap, c) : c;
   }
   get preparing() { return this.state === 'ready' || this.state === 'charging'; }
+  /** Diving or lying on the court: no running and no shots (ticket 40). */
+  get grounded() { return this.state === 'dive' || this.state === 'down'; }
 
   reset(x: number, y: number, state: PState) {
     this.x = x; this.y = y; this.vx = 0; this.vy = 0;

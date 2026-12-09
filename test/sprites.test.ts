@@ -2,13 +2,16 @@ import { describe, it, expect } from 'vitest';
 import meta from '../src/assets/players.json';
 import { HEAD_STYLES } from '../src/characters';
 
-const POSES = ['idle', 'run0', 'run1', 'run2', 'run3', 'slide', 'crouch', 'lunge', 'jump', 'victory0', 'victory1', 'defeat'];
+const POSES = [
+  'idle', 'run0', 'run1', 'run2', 'run3', 'slide', 'crouch', 'lunge', 'jump', 'victory0', 'victory1', 'defeat', 'getup', 'dive', 'down',
+];
+const FLAT = ['dive', 'down'];
 
 describe('player sprite sheet (#34)', () => {
   it('uses the larger handheld-sized frame with the anchor at the bottom centre', () => {
-    expect(meta.frameW).toBe(24);
+    expect(meta.frameW).toBe(32); // wide enough for a body lying flat (#40)
     expect(meta.frameH).toBe(32);
-    expect(meta.anchor).toEqual({ x: 12, y: 31 });
+    expect(meta.anchor).toEqual({ x: 16, y: 31 });
   });
 
   it('has every pose for every head style and facing, with the hands inside the frame', () => {
@@ -26,6 +29,7 @@ describe('player sprite sheet (#34)', () => {
             expect(f.bodyY + y).toBeLessThan(meta.frameH);
           }
           // the hands are at the sides of the body, forehand and backhand on opposite sides
+          if (FLAT.includes(pose)) continue; // a dive has one hand, out in front
           expect(Math.sign(f.fhX - (f.bodyW - 1) / 2)).toBe(-Math.sign(f.bhX - (f.bodyW - 1) / 2));
         }
   });
