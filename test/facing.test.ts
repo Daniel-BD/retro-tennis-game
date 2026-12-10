@@ -84,7 +84,77 @@ describe('facing eight ways (ticket 45)', () => {
     expect(animFrame(p, g)).toMatchObject({ view: 'back', pose: 'foreW' });
     g.ball.x = p.x - 2;
     expect(animFrame(p, g).pose).toBe('backW');
-    expect(runAt(g, p, 6, 0).view).toBe('back'); // running with the racket ready
+    expect(runAt(g, p, 0, -6).view).toBe('back'); // running up the court with the racket ready
+  });
+
+  it('a readied player running sideways turns side-on with the racket already back (ticket 46)', () => {
+    const { g, p } = setup();
+    p.setState('ready');
+    expect(runAt(g, p, 6, 0)).toMatchObject({ view: 'side', mirror: false });
+    expect(animFrame(p, g).pose).toMatch(/^wrun[0-5]$/);
+    const l = setup();
+    l.p.setState('charging');
+    expect(runAt(l.g, l.p, -6, 0)).toMatchObject({ view: 'side', mirror: true });
+  });
+
+  it('a stroke started on the run sideways is played in profile, start to finish (ticket 46)', () => {
+    for (const [vx, kind] of [[6, 'fore'], [-6, 'back']] as const) {
+      const { g, p } = setup();
+      p.setState('ready');
+      runAt(g, p, vx, 0);
+      p.setState('swing');
+      p.swingKind = kind;
+      const seen: string[] = [];
+      const t0 = g.time;
+      for (let t = 0; t < TUNE.swingTime; t += 1 / 120) {
+        p.stateT = t;
+        g.time = t0 + t; // the swing and the game clock run together
+        p.vx = vx * (1 - t / TUNE.swingTime); // slowing down through the swing doesn't turn the body
+        const f = animFrame(p, g);
+        expect(f.view).toBe('side');
+        expect(f.mirror).toBe(vx < 0);
+        if (seen[seen.length - 1] !== f.pose) seen.push(f.pose);
+      }
+      expect(seen).toEqual([`${kind}0`, `${kind}1`, `${kind}2`]);
+      p.setState('idle');
+      p.vx = 0;
+      p.stateT = FINISH_T / 2;
+      expect(animFrame(p, g)).toMatchObject({ view: 'side', pose: `${kind}2` });
+    }
+  });
+
+  it('a stroke from standing still faces the net as before', () => {
+    const { g, p } = setup();
+    p.setState('swing');
+    p.swingKind = 'back';
+    expect(animFrame(p, g)).toMatchObject({ view: 'back', pose: 'back0' });
+  });
+
+  it('a smash jumped on the run sideways is in profile too; a serve never is (ticket 46)', () => {
+    const { g, p } = setup();
+    p.setState('charging');
+    runAt(g, p, -6, 0);
+    p.setState('swing');
+    p.swingKind = 'smash';
+    p.jump(TUNE.smashAirTime);
+    const seen: string[] = [];
+    while (p.airT >= 0 && p.airT < p.airDur) {
+      const f = animFrame(p, g);
+      expect(f).toMatchObject({ view: 'side', mirror: true });
+      if (seen[seen.length - 1] !== f.pose) seen.push(f.pose);
+      p.airT += 1 / 60; p.stateT += 1 / 60; g.time += 1 / 60;
+    }
+    expect(seen).toEqual(['jump0', 'jump1', 'jump2']);
+    p.airT = -1; p.landT = 0;
+    expect(animFrame(p, g)).toMatchObject({ view: 'side', pose: 'land' });
+
+    const s = setup();
+    s.p.setState('ready');
+    runAt(s.g, s.p, 6, 0);
+    s.p.setState('swing');
+    s.p.swingKind = 'serve';
+    s.p.jump(TUNE.serveAirTime);
+    expect(animFrame(s.p, s.g)).toMatchObject({ view: 'back', pose: 'reach' });
   });
 
   it('a groundstroke steps through contact, follow-through and finish, which holds a moment after', () => {

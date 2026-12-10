@@ -762,6 +762,23 @@ export function runSector(p: Player, time: number): number | null {
   return m.k < 0 ? null : m.k;
 }
 
+/**
+ * Is this swing played in profile (ticket 46), and facing left? Decided once, as the swing starts: a player
+ * running sideways when it starts swings sideways, a player squared up to the net swings facing it. Null for
+ * swings facing the net (and always for serves).
+ */
+const swingMemo = new WeakMap<Player, { start: number; mirror: boolean | null }>();
+export function swingSide(p: Player, game: Game): boolean | null {
+  if (p.swingKind === 'serve') return null;
+  const start = Math.round((game.time - p.stateT) * 1000);
+  const m = swingMemo.get(p);
+  if (m && Math.abs(m.start - start) <= 1) return m.mirror;
+  const k = faceMemo.get(p)?.k;
+  const mirror = Math.hypot(p.vx, p.vy) > FACE_SPEED && (k === 0 || k === 4) ? k === 4 : null;
+  swingMemo.set(p, { start, mirror });
+  return mirror;
+}
+
 /** How long a stroke's finish shows on after the swing has ended, unless the player runs off. */
 export const FINISH_T = 0.12;
 
@@ -783,16 +800,29 @@ export function animFrame(p: Player, game: Game): { view: View; pose: string; mi
     const pose = t < TUNE.diveSlideTime + 0.15 ? 'belly' : t < TUNE.downTime + TUNE.getupTime * 0.4 ? 'kneel' : 'rise';
     return at(pose, 'side', p.diveDir < 0);
   }
+  // Swings on the run sideways are played in profile (ticket 46).
+  const prof = p.state === 'swing' ? swingSide(p, game) : null;
+  const sideAt = (pose: string) => at(pose, 'side', prof === true);
   // Jumps: up with the arm high, knees tucked at the top, legs reaching down, then a squat on landing.
   if (p.airT >= 0) {
     if (p.swingKind === 'serve') return at('reach');
     const u = p.airT / p.airDur;
-    return at(u < 0.35 ? 'jump0' : u < 0.7 ? 'jump1' : 'jump2');
+    const pose = u < 0.35 ? 'jump0' : u < 0.7 ? 'jump1' : 'jump2';
+    return prof === null ? at(pose) : sideAt(pose);
   }
-  if (p.landT >= 0) return at(p.landT < TUNE.landTime * 0.6 ? 'land' : 'crouch');
+  if (p.landT >= 0) {
+    const early = p.landT < TUNE.landTime * 0.6;
+    return prof === null ? at(early ? 'land' : 'crouch') : sideAt(early ? 'land' : 'rise');
+  }
   if (p.state === 'serveReady') return at('serve0');
   if (p.state === 'serveToss') return at(p.stateT < 0.08 ? 'toss0' : game.ball.vz > 0 ? 'toss1' : 'toss2');
   const running = Math.hypot(p.vx, p.vy) > FACE_SPEED;
+  if (p.state === 'swing' && prof !== null && p.swingKind !== 'smash') {
+    // In profile: the volley punches and the stretch reaches with the contact frame.
+    const kind = p.swingKind === 'back' ? 'back' : 'fore', t = p.stateT / TUNE.swingTime;
+    if (p.swingKind === 'volley' || p.lunge) return sideAt(`${kind}0`);
+    return sideAt(`${kind}${t < 0.3 ? 0 : t < 0.7 ? 1 : 2}`);
+  }
   if (p.state === 'swing') {
     const back = p.swingKind === 'back';
     if (p.lunge) return at(back ? 'lungeB' : 'lungeF');
@@ -802,8 +832,10 @@ export function animFrame(p: Player, game: Game): { view: View; pose: string; mi
     else if (p.swingKind === 'fore' || back) return at(`${back ? 'back' : 'fore'}${t < 0.3 ? 0 : t < 0.7 ? 1 : 2}`);
   }
   // The finish holds a moment after the swing, unless the player is already running off.
-  if (p.state === 'idle' && p.prev === 'swing' && p.stateT < FINISH_T && !running && (p.swingKind === 'fore' || p.swingKind === 'back') && !p.lunge)
-    return at(`${p.swingKind}2`);
+  if (p.state === 'idle' && p.prev === 'swing' && p.stateT < FINISH_T && !running && (p.swingKind === 'fore' || p.swingKind === 'back') && !p.lunge) {
+    const was = swingMemo.get(p)?.mirror ?? null;
+    return was === null ? at(`${p.swingKind}2`) : at(`${p.swingKind}2`, 'side', was);
+  }
   if (p.sliding) return at('slide');
   if (p.preparing && !running) {
     // Readied or charging: the racket taken back on the side the ball is coming to (a high ball keeps the
@@ -813,8 +845,12 @@ export function animFrame(p: Player, game: Game): { view: View; pose: string; mi
   }
   if (running) {
     const step = `run${Math.floor(p.animDist / RUN_STEP) % 6}`;
-    if (p.preparing) return at(step); // racket ready: still squared up to the net
     const k = runSector(p, game.time);
+    if (p.preparing) {
+      // Racket ready: squared up to the net, unless running sideways, then in profile with the racket back.
+      if (k === 0 || k === 4) return at(`w${step}`, 'side', k === 4);
+      return at(step);
+    }
     if (k === null) return at(step);
     const [view, mirror] = SECTOR_VIEW[k];
     return at(step, view, view === 'back' || view === 'front' ? p.lefty : mirror);
@@ -865,7 +901,8 @@ function drawPlayer(g: CanvasRenderingContext2D, p: Player, cam: number, game: G
   const racket = () => drawRacket(g, ox + f.bodyX + hx, oy + f.bodyY + rp.hy, a);
   // A racket on the far side of the body from the camera goes under the sprite, so the body hides it. In
   // profile the racket is in the near hand, in front of the body.
-  const behind = view !== 'side' && racketBehind(view === 'back' || view === 'back3', side, a);
+  // In profile the racket is in the near hand, in front, except when it points up and back over the head.
+  const behind = view === 'side' ? rp.a > -90 && rp.a < -5 : racketBehind(view === 'back' || view === 'back3', side, a);
   if (behind) { racket(); body(); } else { body(); racket(); }
 }
 

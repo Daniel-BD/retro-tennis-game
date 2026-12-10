@@ -11,7 +11,11 @@ const POSES = [
 const RUN = ['idle0', 'idle1', 'run0', 'run1', 'run2', 'run3', 'run4', 'run5'];
 /** The turned views (ticket 45) and their poses. */
 const TURNED: Record<string, string[]> = {
-  back3: RUN, front3: RUN, side: [...RUN, 'kneel', 'rise', 'diveA', 'diveB', 'belly'],
+  back3: RUN, front3: RUN,
+  side: [
+    ...RUN, 'kneel', 'rise', 'diveA', 'diveB', 'belly', ...RUN.slice(2).map((r) => `w${r}`),
+    'foreW', 'fore0', 'fore1', 'fore2', 'backW', 'back0', 'back1', 'back2', 'jump0', 'jump1', 'jump2', 'land',
+  ],
 };
 const FLAT = ['diveA', 'diveB', 'belly'];
 type Frame = (typeof meta.frames)['back/cap/idle0'] & { flat?: boolean };
@@ -71,6 +75,29 @@ describe('player sprite sheet (#34, #42, #45)', () => {
     // getting up: kneeling is lower than rising, which is lower than standing
     expect(f('kneel').bodyY).toBeGreaterThan(f('rise').bodyY);
     expect(f('rise').bodyY).toBeGreaterThan(f('idle0').bodyY);
+  });
+
+  it('profile strokes and smash (ticket 46): the racket comes from behind, raised hands clear of the head', () => {
+    for (const style of HEAD_STYLES) {
+      const f = (p: string) => frame('side', style, p) as Frame & { ra: number };
+      for (const k of ['fore', 'back']) {
+        expect(f(`${k}W`).fh.x, k).toBeLessThan(f('idle0').fh.x); // wound back
+        expect(f(`${k}W`).ra, k).toBeLessThan(-90); // racket pointing behind
+        expect(f(`${k}0`).ra, k).toBeGreaterThan(45); // out in front at contact
+        expect(f(`${k}1`).fh.y, k).toBeLessThan(f(`${k}0`).fh.y); // rising through the follow-through
+      }
+      expect(f('backW').bh.x).toBeLessThan(f('idle0').bh.x); // two hands: the far hand goes back with the racket
+      // the smash: cocked behind the head, straight up at the top, swung down in front
+      expect(f('jump0').fh.x).toBeLessThan(2);
+      expect(Math.abs(f('jump1').ra)).toBeLessThan(20);
+      expect(f('jump2').ra).toBeGreaterThan(120);
+      // Raised hands sit beside the head (in front of the face or behind it), not over it.
+      for (const p of ['fore2', 'back2', 'jump0', 'jump1']) {
+        const h = f(p).fh;
+        expect(h.y, p).toBeLessThan(f(p).shoulder);
+        expect(h.x < 2 || h.x > 11, `${style} ${p} x=${h.x}`).toBe(true);
+      }
+    }
   });
 
   it('strokes: wind-up behind, contact out to the side, follow-through across, finish over the far shoulder', () => {

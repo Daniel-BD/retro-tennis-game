@@ -358,20 +358,48 @@ const S = {
   pumpB: { pts: [[-1, 1], [-2, 2]] },
   down: { pts: [[0, 3]] },
   push: { pts: [[1, 2], [2, 4]] }, // hand down on a knee
+  back: { pts: [[-1, 1], [-3, 2], [-5, 1]] }, // racket taken back behind the hip
 } satisfies Record<string, Arm>;
+/** Step i of the six-step run in profile. */
+function runSide(i: number): SidePose {
+  return ([
+    { legH: 2, near: S.hold, far: S.pumpB, nl: { dx: 3 }, fl: { dx: -3, lift: 1, kick: true } },
+    { legH: 2, up: 1, near: S.hold, far: S.down, nl: { dx: 1 }, fl: { dx: -1, lift: 3, kick: true } },
+    { legH: 2, up: 1, near: S.holdUp, far: S.pumpF, nl: { dx: -1 }, fl: { dx: 2, lift: 1 } },
+    { legH: 2, near: S.hold, far: S.pumpF, nl: { dx: -3, lift: 1, kick: true }, fl: { dx: 3 } },
+    { legH: 2, up: 1, near: S.hold, far: S.down, nl: { dx: -1, lift: 3, kick: true }, fl: { dx: 1 } },
+    { legH: 2, up: 1, near: S.holdUp, far: S.pumpB, nl: { dx: 2, lift: 1 }, fl: { dx: -1 } },
+  ] as SidePose[])[i];
+}
 const SIDE_POSES: Record<string, SidePose> = {
   idle0: { legH: 2, near: S.hold, far: S.pumpF, nl: { dx: 1 }, fl: { dx: -1 } },
   idle1: { legH: 1, near: S.hold, far: S.pumpF, nl: { dx: 1 }, fl: { dx: -1 } },
   // Running: a full stride, far arm pumping, the racket held out in front.
-  run0: { legH: 2, near: S.hold, far: S.pumpB, nl: { dx: 3 }, fl: { dx: -3, lift: 1, kick: true } },
-  run1: { legH: 2, up: 1, near: S.hold, far: S.down, nl: { dx: 1 }, fl: { dx: -1, lift: 3, kick: true } },
-  run2: { legH: 2, up: 1, near: S.holdUp, far: S.pumpF, nl: { dx: -1 }, fl: { dx: 2, lift: 1 } },
-  run3: { legH: 2, near: S.hold, far: S.pumpF, nl: { dx: -3, lift: 1, kick: true }, fl: { dx: 3 } },
-  run4: { legH: 2, up: 1, near: S.hold, far: S.down, nl: { dx: -1, lift: 3, kick: true }, fl: { dx: 1 } },
-  run5: { legH: 2, up: 1, near: S.holdUp, far: S.pumpB, nl: { dx: 2, lift: 1 }, fl: { dx: -1 } },
+  ...Object.fromEntries([0, 1, 2, 3, 4, 5].map((i) => [`run${i}`, runSide(i)])),
   // Back up after a dive: sitting up on the knees, then one foot planted and rising.
   kneel: { legH: 0, near: S.hold, far: S.push, nl: { dx: 0 }, fl: { dx: 0 }, fold: true },
   rise: { legH: 1, near: S.hold, far: S.push, nl: { dx: 3 }, fl: { dx: -2, lift: 1, kick: true } },
+  // Running sideways with a shot readied (ticket 46): the same stride, the racket already taken back.
+  ...Object.fromEntries([0, 1, 2, 3, 4, 5].map((i) => [`wrun${i}`, { ...runSide(i), near: S.back }])),
+  // Groundstrokes in profile (ticket 46), played on the run: the racket from behind the hip, out in front at
+  // contact, up through the follow-through and over the shoulder at the finish. A raised hand goes in front of
+  // the face or behind the head, never over it: the big head covers the shoulders in profile. The forehand is one-handed
+  // with the free arm out for balance; on the backhand the far hand joins the racket.
+  foreW: { legH: 1, near: S.back, far: { pts: [[1, 0], [3, 0]] }, nl: { dx: -2 }, fl: { dx: 3 } },
+  fore0: { legH: 1, near: { pts: [[1, 1], [3, 2], [5, 2]] }, far: { pts: [[-1, 1], [-2, 2]] }, nl: { dx: 3 }, fl: { dx: -2 } },
+  fore1: { legH: 2, near: { pts: [[1, 0], [4, -1], [6, -3]] }, far: S.down, nl: { dx: 2 }, fl: { dx: -2, lift: 1, kick: true } },
+  fore2: { legH: 2, near: { pts: [[1, -1], [4, -3], [6, -6]] }, far: S.down, nl: { dx: 1 }, fl: { dx: -2, lift: 1, kick: true } },
+  backW: { legH: 1, near: { pts: [[-1, 1], [-3, 2], [-5, 1]] }, far: { pts: [[-1, 1], [-3, 2], [-4, 1]] }, nl: { dx: -2 }, fl: { dx: 3 } },
+  back0: { legH: 1, near: { pts: [[1, 1], [3, 1], [5, 1]] }, far: { pts: [[1, 1], [3, 1], [4, 1]] }, nl: { dx: 3 }, fl: { dx: -2 } },
+  back1: { legH: 2, near: { pts: [[1, 0], [4, -1], [6, -3]] }, far: { pts: [[1, 0], [4, -1], [5, -3]] }, nl: { dx: 2 }, fl: { dx: -2, lift: 1, kick: true } },
+  back2: { legH: 2, near: { pts: [[1, -1], [4, -3], [6, -6]] }, far: { pts: [[1, -1], [4, -3], [5, -5]] }, nl: { dx: 1 }, fl: { dx: -2, lift: 1, kick: true } },
+  // Smash in profile (ticket 46): up with the racket cocked behind the head and the free arm pointing at the
+  // ball, the racket straight up at the top with the knees tucked, swung down in front with the legs reaching
+  // for the court, then the landing squat.
+  jump0: { legH: 2, near: { pts: [[-1, -1], [-4, -3], [-7, -5]] }, far: { pts: [[1, -1], [4, -4], [6, -7]] }, nl: { dx: 1 }, fl: { dx: -1, lift: 1 } },
+  jump1: { legH: 1, near: { pts: [[1, -1], [4, -4], [6, -8]] }, far: { pts: [[1, 1], [2, 2]] }, nl: { dx: 2, lift: 2 }, fl: { dx: -1, lift: 3, kick: true } },
+  jump2: { legH: 2, near: { pts: [[1, 0], [3, 1], [4, 3]] }, far: { pts: [[-1, 0], [-3, 1]] }, nl: { dx: 2 }, fl: { dx: -1, lift: 1 } },
+  land: { legH: 0, near: { pts: [[1, 1], [3, 2], [4, 3]] }, far: { pts: [[-1, 0], [-3, 1]] }, nl: { dx: 3 }, fl: { dx: -3 } },
 };
 
 function buildSide(head: string[], pose: SidePose) {
@@ -484,6 +512,14 @@ const SIDE_DIVES = ['diveA', 'diveB', 'belly'] as const;
 const STROKE_RA: Record<string, number> = {
   foreW: 140, fore0: 90, fore1: -40, fore2: -160, backW: -140, back0: -90, back1: 40, back2: 160,
 };
+/**
+ * Racket angles for the profile strokes and smash (ticket 46), facing +x: groundstrokes swing from behind the
+ * hip, out in front, up, and over the shoulder; the smash from behind the head, straight up, down in front.
+ */
+const SIDE_RA: Record<string, number> = {
+  foreW: -110, fore0: 100, fore1: 35, fore2: -30, backW: -115, back0: 95, back1: 30, back2: -35,
+  jump0: -150, jump1: 5, jump2: 150, land: 165,
+};
 const TURNED_POSES = ['idle0', 'idle1', 'run0', 'run1', 'run2', 'run3', 'run4', 'run5'];
 /** Racket angle in the turned views: held out ahead, the way the body faces. */
 const TURNED_RA = { back3: 45, front3: 105, side: 90 };
@@ -522,7 +558,7 @@ const sideCells: Cell[] = [
       const fh = rel(b.hands.near, b.top);
       return {
         px: b.px,
-        info: { bodyX: LEFT, bodyY: b.top, bodyW: GW, shoulder: b.bodyTop + 1 - b.top, fh, bh: rel(b.hands.far, b.top), up: fh, ra: pose.near === S.holdUp ? 70 : TURNED_RA.side },
+        info: { bodyX: LEFT, bodyY: b.top, bodyW: GW, shoulder: b.bodyTop + 1 - b.top, fh, bh: rel(b.hands.far, b.top), up: fh, ra: SIDE_RA[pn] ?? (pn.startsWith('wrun') ? SIDE_RA.foreW : pose.near === S.holdUp ? 70 : TURNED_RA.side) },
       };
     },
   })),
