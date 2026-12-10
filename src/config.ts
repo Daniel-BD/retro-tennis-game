@@ -16,6 +16,8 @@ export const SERVE_APEX = 3.3;
 export const JUDGE_CALL_T = 1.4;
 /** Seconds a ball kid stoops to pick up the ball before running back with it. */
 export const KID_PICK_T = 0.25;
+/** How long a bumper stays lit after the ball bounces off it (Bumper Depot court). */
+export const BUMP_FLASH = 0.35;
 
 export const FAR = 0 as const;
 export const NEAR = 1 as const;

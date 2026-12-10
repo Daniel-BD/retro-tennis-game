@@ -1,6 +1,6 @@
 import {
   TUNE, L, HALF, SW, DW, SERVICE, SERVE_APEX, NEAR, FAR, Side, VIEW, WORLD_W, WORLD_H, clamp, lerp, rand, random,
-  JUDGE_CALL_T, KID_PICK_T,
+  JUDGE_CALL_T, KID_PICK_T, BUMP_FLASH,
 } from './config';
 import { Ball, BallEvent, ShotKind, solveShot, solveApex } from './ball';
 import { Player, Shot, PState } from './player';
@@ -456,7 +456,7 @@ export class Game {
       b.y = u.y + ny * 0.72;
       b.vz = Math.max(b.vz, 2);
       b.rolling = false;
-      u.flash = 0.35;
+      u.flash = BUMP_FLASH;
       this.shake = 4;
       sfx.combo();
     }

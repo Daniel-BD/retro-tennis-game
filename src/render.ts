@@ -18,6 +18,7 @@ import {
   diamond, markVisible, BOUNCE_MARK_T, HIT_MARK_SIZE, HIT_MARK_COLOR, HIT_SPARK_COLOR, BOUNCE_MARK_SIZE, BOUNCE_MARK_COLOR,
 } from './markers';
 import type { Court, CourtLook } from './courts';
+import { blink, bumperLook, hash, drift, flake, forklift, leaf, sway, whitecap, windowLit } from './scenery';
 import {
   CROWD_HAIR, CROWD_SKIN, JUDGE_PALS, KID_PALS, STAFF_AX, STAFF_AY, judgePose, kidPose, spectator, staffCanvas,
 } from './staff';
@@ -141,9 +142,53 @@ export function drawCourtPreview(g: CanvasRenderingContext2D, look: CourtLook, x
   g.fillRect(Math.round(cx - hn), row(HALF) - 1, Math.round(hn * 2), 2);
 }
 
+/** Where the backdrop's pieces stand (ticket 44), shared by the static image and the live layer. */
+interface Scenery {
+  h: number;
+  trees: { x: number; th: number; c: string }[];
+  pines: { x: number; th: number }[];
+  towers: { x: number; bh: number; c: string; windows: { x: number; y: number }[]; mast: boolean }[];
+  crates: { x: number; ch: number; c: string; beacon: boolean }[];
+}
+const sceneryCache = new Map<string, Scenery>();
+function scenery(look: CourtLook): Scenery {
+  const key = look.stands;
+  let sc = sceneryCache.get(key);
+  if (sc) return sc;
+  let seed = 23;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  const h = Math.floor(yToRow(-5)) - 3;
+  sc = { h, trees: [], pines: [], towers: [], crates: [] };
+  if (look.stands === 'trees')
+    for (let x = -4; x < WORLD_W; x += 9) sc.trees.push({ x, th: 6 + Math.floor(rnd() * 3), c: rnd() < 0.5 ? '#2c6a30' : '#387a38' });
+  if (look.stands === 'snow') for (let x = -3; x < WORLD_W; x += 7) sc.pines.push({ x, th: 5 + Math.floor(rnd() * 4) });
+  if (look.stands === 'city') {
+    for (let x = 0; x < WORLD_W; x += 8) {
+      const bh = 4 + Math.floor(rnd() * (h - 5)); // the tallest leave room for a mast and its light
+      const windows: { x: number; y: number }[] = [];
+      for (let wy = h - bh + 2; wy < h - 1; wy += 2) for (let wx = x + 1; wx < x + 6; wx += 2) windows.push({ x: wx, y: wy });
+      sc.towers.push({ x, bh, c: rnd() < 0.5 ? '#283050' : '#30385c', windows, mast: bh >= h - 3 });
+    }
+  }
+  if (look.stands === 'warehouse')
+    for (let x = 0; x < WORLD_W; x += 12) {
+      const ch = 3 + Math.floor(rnd() * (h - 3));
+      sc.crates.push({ x, ch, c: rnd() < 0.5 ? '#8a6038' : '#7a5430', beacon: false });
+    }
+  // A warning beacon on every third stack, set where the tallest of each group stands.
+  for (let i = 0; i + 2 < sc.crates.length; i += 3) {
+    const tall = sc.crates.slice(i, i + 3).reduce((a, c) => (c.ch > a.ch ? c : a));
+    tall.beacon = true;
+  }
+  sceneryCache.set(key, sc);
+  return sc;
+}
+
+/** The backdrop's still parts, baked into the court image. Everything that moves is drawn by drawScenery. */
 function drawStands(g: CanvasRenderingContext2D, look: CourtLook, h: number, rnd: () => number) {
   g.fillStyle = look.standsBg;
   g.fillRect(0, 0, WORLD_W, h);
+  const sc = scenery(look);
   switch (look.stands) {
     case 'crowd': {
       const crowd = ['#f8d878', '#e86848', '#68a8f8', '#f8f8f8', '#a8e070', '#f8a8c8'];
@@ -154,57 +199,174 @@ function drawStands(g: CanvasRenderingContext2D, look: CourtLook, h: number, rnd
         }
       break;
     }
-    case 'trees':
-      for (let x = -4; x < WORLD_W; x += 9) {
-        const th = 6 + Math.floor(rnd() * 6);
-        g.fillStyle = rnd() < 0.5 ? '#2c6a30' : '#387a38';
-        g.fillRect(x, h - th, 9, th);
-        g.fillRect(x + 2, h - th - 2, 5, 2);
-        g.fillStyle = '#4c9a48';
-        g.fillRect(x + 2, h - th + 1, 2, 2);
-      }
+    case 'trees': // trunks and a darker hedge; the crowns sway live
+      g.fillStyle = '#163018';
+      g.fillRect(0, h - 2, WORLD_W, 2);
+      g.fillStyle = '#4a3420';
+      for (const t of sc.trees) g.fillRect(t.x + 4, h - 3, 1, 1);
       break;
-    case 'sea':
+    case 'sea': {
+      const sky = Math.floor(h / 2);
       g.fillStyle = '#88c8f8';
-      g.fillRect(0, 0, WORLD_W, Math.floor(h / 2));
+      g.fillRect(0, 0, WORLD_W, sky);
+      g.fillStyle = '#a8d8f8'; // haze along the horizon
+      g.fillRect(0, sky - 1, WORLD_W, 1);
       g.fillStyle = '#3880d0';
-      g.fillRect(0, Math.floor(h / 2), WORLD_W, h - Math.floor(h / 2));
-      g.fillStyle = '#f8f8f8';
-      for (let x = 0; x < WORLD_W; x += 7) g.fillRect(x + Math.floor(rnd() * 4), Math.floor(h / 2) + 2 + Math.floor(rnd() * 4), 3, 1);
-      g.fillStyle = '#f8f0a0';
-      g.fillRect(CX - 68, 2, 4, 4);
+      g.fillRect(0, sky, WORLD_W, h - sky);
+      g.fillStyle = '#2c70c0';
+      for (let r = sky + 1; r < h; r += 2) g.fillRect(0, r, WORLD_W, 1);
+      g.fillStyle = '#f8f0a0'; // the sun, with its glitter path drawn live
+      g.fillRect(CX - 67, 1, 2, 4);
+      g.fillRect(CX - 68, 2, 4, 2);
       break;
+    }
     case 'city':
-      for (let x = 0; x < WORLD_W; x += 8) {
-        const bh = 4 + Math.floor(rnd() * (h - 4));
-        g.fillStyle = rnd() < 0.5 ? '#283050' : '#30385c';
-        g.fillRect(x, h - bh, 7, bh);
-        g.fillStyle = '#f8e078';
-        for (let wy = h - bh + 2; wy < h - 1; wy += 3) if (rnd() < 0.5) g.fillRect(x + 2 + Math.floor(rnd() * 3), wy, 1, 1);
+      g.fillStyle = '#f8f8f8'; // stars
+      for (let i = 0; i < 26; i++) g.fillRect(Math.floor(rnd() * WORLD_W), Math.floor(rnd() * (h - 4)), 1, 1);
+      for (const b of sc.towers) {
+        g.fillStyle = b.c;
+        g.fillRect(b.x, h - b.bh, 7, b.bh);
+        g.fillStyle = '#1c2440';
+        g.fillRect(b.x + 6, h - b.bh, 1, b.bh);
+        if (b.mast) { g.fillStyle = '#606878'; g.fillRect(b.x + 3, h - b.bh - 1, 1, 1); }
       }
       break;
     case 'warehouse':
-      // Crates and shelving.
-      for (let x = 0; x < WORLD_W; x += 12) {
-        const ch = 3 + Math.floor(rnd() * (h - 3));
-        g.fillStyle = rnd() < 0.5 ? '#8a6038' : '#7a5430';
-        g.fillRect(x + 1, h - ch, 10, ch);
+      g.fillStyle = '#3a3438'; // shelving uprights behind the stacks
+      for (let x = 5; x < WORLD_W; x += 24) g.fillRect(x, 0, 1, h);
+      g.fillRect(0, 2, WORLD_W, 1);
+      for (const c of sc.crates) {
+        g.fillStyle = c.c;
+        g.fillRect(c.x + 1, h - c.ch, 10, c.ch);
         g.fillStyle = '#5a3820';
-        g.fillRect(x + 1, h - ch, 10, 1);
-        g.fillRect(x + 5, h - ch, 1, ch);
+        g.fillRect(c.x + 1, h - c.ch, 10, 1);
+        g.fillRect(c.x + 5, h - c.ch, 1, c.ch);
+        g.fillStyle = '#a07448';
+        g.fillRect(c.x + 1, h - c.ch + 1, 1, c.ch - 1);
       }
       break;
     case 'snow':
-      for (let x = -3; x < WORLD_W; x += 7) {
-        const th = 5 + Math.floor(rnd() * 6);
+      for (const p of sc.pines) {
         g.fillStyle = '#285a48';
-        for (let k = 0; k < th; k++) g.fillRect(x + 3 - Math.floor(k / 2), h - th + k, 1 + Math.floor(k / 2) * 2, 1);
-        g.fillStyle = '#f8f8f8';
-        g.fillRect(x + 3, h - th, 1, 1);
+        for (let k = 0; k < p.th; k++) g.fillRect(p.x + 3 - Math.floor(k / 2), h - p.th + k, 1 + Math.floor(k / 2) * 2, 1);
+        g.fillStyle = '#f8f8f8'; // snow on the tips and branches
+        g.fillRect(p.x + 3, h - p.th, 1, 1);
+        g.fillRect(p.x + 2, h - p.th + 3, 1, 1);
+        g.fillRect(p.x + 5, h - p.th + 4, 1, 1);
       }
-      g.fillStyle = '#f8f8f8';
-      for (let i = 0; i < 30; i++) g.fillRect(Math.floor(rnd() * WORLD_W), Math.floor(rnd() * (h - 2)), 1, 1);
+      g.fillStyle = '#e8f0f8';
+      g.fillRect(0, h - 1, WORLD_W, 1);
       break;
+  }
+}
+
+/**
+ * The backdrop's moving parts (ticket 44), over the court image. Pass 'back' draws before everything else;
+ * 'glow' draws after the night overlay, for lights that shine through the dark.
+ */
+function drawScenery(g: CanvasRenderingContext2D, game: Game, cam: number, pass: 'back' | 'glow') {
+  const look = game.opts.court.look, sc = scenery(look), h = sc.h, t = game.time;
+  if (h - cam <= 0 && look.stands !== 'snow') return;
+  const dot = (x: number, y: number, w = 1, hh = 1) => g.fillRect(x, y - cam, w, hh);
+  if (pass === 'glow') {
+    if (look.stands !== 'city') return;
+    g.fillStyle = '#f8e078';
+    let i = 0;
+    for (const b of sc.towers) for (const w of b.windows) if (windowLit(i++, t)) dot(w.x, w.y);
+    g.fillStyle = '#f84838'; // aircraft warning lights on the tallest towers
+    sc.towers.forEach((b, j) => { if (b.mast && blink(t, 0.8, 0.35, j * 0.37)) dot(b.x + 3, h - b.bh - 2); });
+    const px0 = drift(t, 7, WORLD_W, 10, 40); // a plane crossing high up
+    g.fillStyle = '#f8f8f8';
+    dot(px0, 1);
+    if (blink(t, 1.5, 0.3)) { g.fillStyle = '#f84838'; dot(px0 - 1, 1); }
+    return;
+  }
+  switch (look.stands) {
+    case 'trees':
+      sc.trees.forEach((tr, j) => {
+        const s = sway(t, tr.x), top = h - tr.th - 1;
+        g.fillStyle = tr.c;
+        dot(tr.x, top + 3, 9, tr.th - 4); // lower crown: steady
+        g.fillStyle = '#1e4a22'; // its shaded side keeps neighbouring trees apart
+        dot(tr.x + 8, top + 3, 1, tr.th - 4);
+        g.fillStyle = tr.c;
+        dot(tr.x + s, top + 1, 9, 2); // upper crown leans with the breeze
+        dot(tr.x + 2 + s, top - 1, 5, 2);
+        g.fillStyle = '#4c9a48'; // sunlit leaves
+        dot(tr.x + 2 + s, top + (j % 2), 2, 1);
+        dot(tr.x + 5 + s, top + 2, 1, 1);
+      });
+      g.fillStyle = '#78c060';
+      for (let i = 0; i < 4; i++) { const l = leaf(i, t, WORLD_W, h); if (l) dot(l.x, l.y); }
+      break;
+    case 'sea': {
+      const sky = Math.floor(h / 2), wind = game.ball.wind ?? 0;
+      g.fillStyle = '#f8f8f8';
+      for (let i = 0; i < 30; i++) {
+        const c = whitecap(i, t, wind, WORLD_W);
+        if (c.len) dot(c.x, sky + 1 + (i % (h - sky - 1)), c.len);
+      }
+      g.fillStyle = '#f8f0a0'; // glitter under the sun
+      for (let r = sky; r < h; r++) if (blink(t, 2.5, 0.5, r * 0.31)) dot(CX - 68 + Math.round(Math.sin(t * 2 + r) * 2), r, 2);
+      const bx = drift(t, 2 + wind * 1.2, WORLD_W, 8, 120); // a sailboat, pushed along by the wind
+      g.fillStyle = '#f8f8f8';
+      dot(bx + 2, sky - 3, 1, 3);
+      dot(bx + 1, sky - 2, 1, 2);
+      g.fillStyle = '#c84030';
+      dot(bx, sky, 5, 1);
+      dot(bx + 1, sky + 1, 3, 1);
+      const gx = drift(t, -11, WORLD_W, 6, 60), up = blink(t, 3); // a gull
+      g.fillStyle = '#404858';
+      dot(gx, up ? 1 : 2);
+      dot(gx + 1, 2);
+      dot(gx + 2, up ? 1 : 2);
+      break;
+    }
+    case 'warehouse': {
+      sc.crates.forEach((c, j) => {
+        if (!c.beacon) return;
+        const on = blink(t, 1.2, 0.5, j * 0.29);
+        g.fillStyle = on ? '#f8a838' : '#804018';
+        dot(c.x + 3, h - c.ch - 1, 2, 1);
+        if (on) { g.fillStyle = 'rgba(248,168,56,0.35)'; dot(c.x + 1, h - c.ch - 2, 6, 1); }
+      });
+      const f = forklift(t, WORLD_W), x = f.x, y = h - 1; // facing its direction of travel
+      const at = (dx: number) => (f.dir > 0 ? x + dx : x + 7 - dx);
+      g.fillStyle = '#f8c838'; // body and cab
+      dot(Math.min(at(0), at(4)), y - 3, 5, 2);
+      dot(Math.min(at(1), at(3)), y - 5, 3, 1);
+      g.fillStyle = '#202028';
+      dot(at(1), y - 4, 1, 1);
+      dot(at(3), y - 4, 1, 1);
+      g.fillStyle = '#383840'; // mast and forks, raised while loading
+      dot(at(5), y - 5, 1, 4);
+      const fy = f.moving ? y - 1 : y - 2;
+      dot(Math.min(at(6), at(7)), fy, 2, 1);
+      if (f.loaded) { // a fresh crate, lighter than the stacks behind
+        g.fillStyle = '#d8a060';
+        dot(Math.min(at(6), at(8)), fy - 3, 3, 3);
+        g.fillStyle = '#7a5430';
+        dot(Math.min(at(6), at(8)), fy - 3, 3, 1);
+      }
+      g.fillStyle = f.wheel ? '#101018' : '#303038';
+      dot(at(1), y - 1, 1, 1);
+      dot(at(4), y - 1, 1, 1);
+      break;
+    }
+    case 'snow':
+      g.fillStyle = '#f8f8f8';
+      for (let i = 0; i < 24; i++) { const s = flake(i, t, WORLD_W, h); dot(s.x, s.y); }
+      break;
+  }
+}
+
+/** Snow over the frozen lake (ticket 44): a few flakes drifting down across the whole view. */
+function drawSnowfall(g: CanvasRenderingContext2D, game: Game, camX: number) {
+  if (game.opts.court.look.stands !== 'snow') return;
+  for (let i = 0; i < 28; i++) {
+    const s = flake(i + 100, game.time, VIEW, VIEW, 9);
+    g.fillStyle = i % 3 ? '#ffffff' : '#d8e8f8';
+    g.fillRect(camX + s.x, s.y, 1, 1);
   }
 }
 
@@ -250,6 +412,7 @@ export function render(g: CanvasRenderingContext2D, game: Game) {
   g.fillRect(camX - 4, -4, VIEW + 8, VIEW + 8);
   g.drawImage(courtImage(game.opts.court), 0, -cam);
   drawCrowd(g, game, cam);
+  drawScenery(g, game, cam, 'back');
   if (game.outMark && game.outMark.t > 0 && Math.floor(game.outMark.t * 6) % 2 === 0) {
     // Ring around the spot where the ball landed out.
     const ox = Math.round(px(game.outMark.x, game.outMark.y)), oy = Math.round(py(game.outMark.y)) - cam;
@@ -325,10 +488,12 @@ export function render(g: CanvasRenderingContext2D, game: Game) {
   game.kids.forEach((k, i) => items.push({ y: k.y, draw: () => drawKid(g, k, i, cam, game) }));
   game.judges.forEach((j, i) => items.push({ y: j.y, draw: () => drawJudge(g, j, i, cam, game) }));
   if (b.visible) items.push({ y: b.y + 0.01, draw: () => drawBall(g, game, cam) });
-  for (const u of game.bumpers) items.push({ y: u.y, draw: () => drawBumper(g, u, cam) });
+  game.bumpers.forEach((u, i) => items.push({ y: u.y, draw: () => drawBumper(g, u, i, cam, game.time) }));
   items.sort((a, c) => a.y - c.y).forEach((i) => i.draw());
 
   if (game.gimmick === 'night') drawNight(g, game, cam, camX);
+  drawScenery(g, game, cam, 'glow');
+  drawSnowfall(g, game, camX);
   for (const p of game.parts) {
     if (p.life < p.max * 0.3 && Math.floor(game.time * 30) % 2) continue;
     g.fillStyle = p.color;
@@ -725,16 +890,44 @@ function drawRacket(g: CanvasRenderingContext2D, ox: number, oy: number, deg: nu
 
 // ───────────────────────────── court gimmicks (ticket 26) ─────────────────────────────
 
-function drawBumper(g: CanvasRenderingContext2D, u: Game['bumpers'][number], cam: number) {
+/**
+ * A pinball bumper (ticket 44): rim lights chase round while it waits; when the ball bounces off, it flashes
+ * white, the cap sinks in and a ring spreads out across the floor.
+ */
+function drawBumper(g: CanvasRenderingContext2D, u: Game['bumpers'][number], i: number, cam: number, t: number) {
   const x = Math.round(px(u.x, u.y)), y = Math.round(py(u.y)) - cam;
-  const lit = u.flash > 0;
-  g.fillStyle = '#202028';
-  g.fillRect(x - 4, y - 1, 9, 2);
-  g.fillStyle = lit ? '#f8f8f8' : '#f87838';
-  g.fillRect(x - 3, y - 6, 7, 5);
-  g.fillRect(x - 4, y - 5, 9, 3);
-  g.fillStyle = lit ? '#f8f848' : '#f8d048';
-  g.fillRect(x - 1, y - 5, 3, 2);
+  const k = bumperLook(t, u.flash, i * 0.25);
+  if (k.ring) { // the ring, an ellipse outline on the floor, thinning out as it spreads
+    const rx = k.ring, ry = Math.max(2, Math.round(k.ring / 2));
+    g.fillStyle = k.ring > 9 ? 'rgba(248,248,72,0.45)' : '#f8f848';
+    for (let a = 0; a < 32; a++) {
+      if (k.ring > 9 && a % 2) continue;
+      const th = (a / 32) * Math.PI * 2;
+      g.fillRect(Math.round(x + Math.cos(th) * rx), Math.round(y - 1 + Math.sin(th) * ry), 1, 1);
+    }
+  }
+  const top = y - 7 + k.press;
+  g.fillStyle = '#202028'; // foot and metal rim
+  g.fillRect(x - 3, y, 7, 1);
+  g.fillStyle = '#585868';
+  g.fillRect(x - 4, y - 1, 9, 1);
+  g.fillStyle = '#a0a0b0';
+  g.fillRect(x - 3, y - 1, 2, 1);
+  g.fillStyle = k.lit ? '#f8f8f8' : '#c05020'; // body: darker below, bright on top
+  g.fillRect(x - 4, top + 3, 9, y - 1 - (top + 3));
+  g.fillStyle = k.lit ? '#f8f8f8' : '#f87838';
+  g.fillRect(x - 3, top + 1, 7, 2);
+  g.fillRect(x - 4, top + 2, 9, 1);
+  g.fillStyle = k.lit ? '#f8f8f8' : '#f8d048'; // cap
+  g.fillRect(x - 2, top, 5, 2);
+  g.fillStyle = '#ffffff';
+  g.fillRect(x - 1, top, 1, 1);
+  // Rim lights round the front: left, front-left, front-right, right.
+  const lights: [number, number][] = [[-4, top + 3], [-2, y - 3], [2, y - 3], [4, top + 3]];
+  lights.forEach(([dx, ly], j) => {
+    g.fillStyle = k.lit || j === k.light ? '#f8f848' : '#802818';
+    g.fillRect(x + dx, ly, 1, 1);
+  });
 }
 
 let nightCv: HTMLCanvasElement | null = null;
@@ -830,8 +1023,9 @@ function drawCrowd(g: CanvasRenderingContext2D, game: Game, cam: number) {
   // row's heads sit in front of the shirts of the row behind.
   const t = game.time, cheer = game.cheerT > 0;
   const b = game.ball, bx = b.visible ? px(b.x, b.y) : null;
-  for (const d of c.dots) {
-    if (d.y < cam - 4 || d.y > cam + VIEW + 2) continue;
+  const snap = Math.floor(t * 12);
+  c.dots.forEach((d, i) => {
+    if (d.y < cam - 4 || d.y > cam + VIEW + 2) return;
     const s = spectator(t, d.ph, cheer, bx === null ? null : bx - d.x);
     const y = d.y - s.up - cam;
     g.fillStyle = d.c;
@@ -845,7 +1039,13 @@ function drawCrowd(g: CanvasRenderingContext2D, game: Game, cam: number) {
       g.fillRect(d.x - 1, y - 2, 1, 2);
       g.fillRect(d.x + 2, y - 2, 1, 2);
     } else if (s.arms === 'clap') g.fillRect(d.x + (Math.floor(t * 12 + d.ph) & 1), y, 1, 1);
-  }
+    if (cheer && hash(i, snap) < 0.004) { // a camera flash (ticket 44)
+      g.fillStyle = '#ffffff';
+      g.fillRect(d.x, y - 2, 2, 2);
+      g.fillStyle = 'rgba(255,255,255,0.5)';
+      g.fillRect(d.x - 1, y - 3, 4, 4);
+    }
+  });
 }
 
 // ───────────────────────────── HUD ─────────────────────────────
