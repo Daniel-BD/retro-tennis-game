@@ -291,9 +291,10 @@ export function render(g: CanvasRenderingContext2D, game: Game) {
   g.fillStyle = P.shadow;
   for (const p of game.players) {
     const fx = Math.round(px(p.x, p.y)), fy = Math.round(py(p.y)) - cam;
-    g.fillRect(fx - 4, fy - 1, 9, 1);
-    g.fillRect(fx - 6, fy, 13, 1);
-    g.fillRect(fx - 4, fy + 1, 9, 1);
+    const k = p.airLift > 0.5 ? 2 : p.airLift > 0.15 ? 1 : 0; // the shadow tightens under a jumping player
+    g.fillRect(fx - 4 + k, fy - 1, 9 - 2 * k, 1);
+    g.fillRect(fx - 6 + k, fy, 13 - 2 * k, 1);
+    g.fillRect(fx - 4 + k, fy + 1, 9 - 2 * k, 1);
   }
   if (b.visible) {
     ballPx = stepSize(ballDiameter(b.y, b.z), ballPx);
@@ -455,10 +456,13 @@ function drawBall(g: CanvasRenderingContext2D, game: Game, cam: number) {
 
 const easeOut = (u: number) => 1 - (1 - u) * (1 - u);
 
-/** Racket pose: hand position in sprite coords + angle in degrees (0 = up, clockwise). */
+/**
+ * Racket pose: hand position in sprite coords + angle in degrees (0 = up, clockwise). The racket sits in the
+ * hand the frame draws, so it follows the arms through runs, strokes, the toss and the jumps.
+ */
 function racketPose(p: Player, game: Game, f: FrameInfo): { hx: number; hy: number; a: number; side?: number } {
   const near = p.side === NEAR;
-  const { hand: handRow, fhX, bhX, shoulder } = f;
+  const { fh, bh, up, shoulder } = f;
   const mid = (f.bodyW - 1) / 2;
   const ballFore = (game.ball.x - p.x) * p.fhSign >= 0;
   switch (p.state) {
@@ -466,58 +470,88 @@ function racketPose(p: Player, game: Game, f: FrameInfo): { hx: number; hy: numb
     case 'charging': {
       const wob = p.state === 'charging' && p.charge() >= 1 ? Math.sin(game.time * 40) * 6 : 0;
       // High ball: racket cocked in the raised hand, beside the head where the big racket stays visible.
-      if (game.ball.z > 2.3) return { hx: f.handUp.x, hy: f.handUp.y + 2, a: (near ? 175 : -15) + wob };
-      if (ballFore) return { hx: fhX, hy: handRow, a: (near ? 135 : -55) + wob };
-      return { hx: bhX, hy: handRow, a: (near ? -135 : 55) + wob };
+      if (game.ball.z > 2.3) return { hx: up.x, hy: up.y + 2, a: (near ? 175 : -15) + wob };
+      if (ballFore) return { hx: fh.x, hy: fh.y, a: (near ? 135 : -55) + wob };
+      return { hx: bh.x, hy: bh.y, a: (near ? -135 : 55) + wob };
     }
     case 'swing': {
       const u = easeOut(Math.min(1, p.stateT / (TUNE.swingTime * 0.75)));
       const tbl = near
-        ? { fore: [135, -60], back: [-135, 60], smash: [180, -150], serve: [180, -150], volley: [50, -10] }
+        ? { fore: [135, -60], back: [-135, 60], smash: [15, -150], serve: [15, -150], volley: [50, -10] }
         // The far player's overhead sweeps outward and down, so the racket never passes behind the head.
         : { fore: [-55, -220], back: [55, 220], smash: [-15, -200], serve: [-15, -200], volley: [-130, -190] };
       const [a0, a1] = tbl[p.swingKind];
       const over = p.swingKind === 'smash' || p.swingKind === 'serve';
-      // Overheads start from the raised hand beside the head, then come down to the shoulder.
-      const hx0 = over ? f.handUp.x : p.swingKind === 'back' ? bhX : fhX;
-      const hy0 = over ? f.handUp.y : handRow;
+      // Overheads start from the hand raised in the jump frames; strokes from the hand at the hip.
+      const h0 = p.swingKind === 'back' ? bh : fh;
       const a = a0 + (a1 - a0) * u;
-      if (!near || p.swingKind === 'volley') {
-        return over ? { hx: hx0 + (fhX - hx0) * u, hy: hy0 + (shoulder - hy0) * u, a } : { hx: hx0, hy: hy0, a };
-      }
-      const side = hx0 > mid ? 1 : -1; // the hand the swing started on; hx itself crosses the middle below
+      if (!near || p.swingKind === 'volley') return { hx: h0.x, hy: h0.y, a };
+      const side = h0.x > mid ? 1 : -1; // the hand the swing started on; hx itself crosses the middle below
       // Near player (seen from behind): the follow-through carries the hand across the body to the other arm,
       // so the racket (drawn under the sprite by then) wraps out past the opposite shoulder, or to the opposite
       // hip on an overhead, instead of disappearing behind the back and the big head.
       const w = Math.max(0, Math.min(1, (u - 0.45) / 0.55));
-      const crossX = hx0 > mid ? Math.min(fhX, bhX) - 1 : Math.max(fhX, bhX) + 1;
-      const crossY = over ? handRow + 1 : shoulder - 2;
-      return { hx: hx0 + (crossX - hx0) * w, hy: hy0 + (crossY - hy0) * w, a, side };
+      // Just past the far shoulder column, wherever the frame happens to swing the other arm.
+      const crossX = h0.x > mid ? 0 : f.bodyW - 1;
+      const crossY = over ? shoulder + 4 : shoulder - 2;
+      return { hx: h0.x + (crossX - h0.x) * w, hy: h0.y + (crossY - h0.y) * w, a, side };
     }
-    case 'serveToss':
-      return { hx: fhX, hy: shoulder, a: near ? 160 : -20 };
+    case 'serveToss': // racket swung back, then cocked behind the head (the trophy pose)
+      return { hx: fh.x, hy: fh.y, a: near ? 160 : -20 };
     case 'serveReady':
-      return { hx: fhX, hy: handRow, a: near ? 150 : -150 };
+      return { hx: fh.x, hy: fh.y, a: near ? 150 : -150 };
     default:
-      return { hx: fhX, hy: handRow, a: near ? 40 : -40 };
+      return { hx: fh.x, hy: fh.y, a: near ? 40 : -40 };
   }
 }
 
+/** Peak height in pixels of a smash jump and of the hop into a serve. */
+export const JUMP_PX = { smash: 8, serve: 3 };
+/** How many pixels a jumping player is lifted off their shadow right now. */
+export function jumpLift(p: Player) {
+  return Math.round(p.airLift * (p.swingKind === 'smash' ? JUMP_PX.smash : JUMP_PX.serve));
+}
+
+/** Metres run per step of the six-step run cycle. */
+const RUN_STEP = 0.3;
+
 /** Which sheet frame a player shows right now. */
-function animPose(p: Player, game: Game) {
+export function animPose(p: Player, game: Game) {
   const sc = game.score;
   if (game.phase === 'over' && sc.winner !== null) {
-    return sc.winner === p.side ? (Math.floor(game.time * 4) % 2 ? 'victory1' : 'victory0') : 'defeat';
+    if (sc.winner === p.side) return ['victory0', 'victory1', 'victory2', 'victory1'][Math.floor(game.time * 8) % 4];
+    return Math.floor(game.time * 1.5) % 2 ? 'defeat1' : 'defeat0';
   }
   if (p.state === 'hit') return 'hit';
   if (p.state === 'dive') return 'dive';
-  if (p.state === 'down') return p.stateT < TUNE.downTime ? 'down' : 'getup';
-  if (p.state === 'swing' && p.swingKind === 'smash' && p.stateT < 0.2) return 'jump';
-  if (p.lunge && p.state === 'swing') return 'lunge';
+  if (p.state === 'down') {
+    if (p.stateT < TUNE.downTime) return 'down';
+    return p.stateT < TUNE.downTime + TUNE.getupTime / 2 ? 'getup0' : 'getup1';
+  }
+  // Jumps: up with the arm high, knees tucked at the top, legs reaching down, then a squat on landing.
+  if (p.airT >= 0) {
+    if (p.swingKind === 'serve') return 'reach';
+    const u = p.airT / p.airDur;
+    return u < 0.35 ? 'jump0' : u < 0.7 ? 'jump1' : 'jump2';
+  }
+  if (p.landT >= 0) return p.landT < TUNE.landTime * 0.6 ? 'land' : 'crouch';
+  if (p.state === 'serveReady') return 'serve0';
+  if (p.state === 'serveToss') return p.stateT < 0.08 ? 'toss0' : game.ball.vz > 0 ? 'toss1' : 'toss2';
+  if (p.state === 'swing') {
+    const back = p.swingKind === 'back';
+    if (p.lunge) return back ? 'lungeB' : 'lungeF';
+    // Contact with the weight going in, then the follow-through with the body turned.
+    const t = p.stateT / TUNE.swingTime;
+    if (p.swingKind === 'volley') { if (t < 0.75) return 'fore0'; }
+    else if (t < 0.3) return back ? 'back0' : 'fore0';
+    else if (t < 0.8) return back ? 'back1' : 'fore1';
+  }
   if (p.sliding) return 'slide';
-  if (p.state === 'charging' || (p.state === 'swing' && p.stateT < 0.08)) return 'crouch';
-  if (Math.hypot(p.vx, p.vy) > 0.6) return `run${Math.floor(p.animDist / 0.42) % 4}`;
-  return 'idle';
+  if (p.state === 'charging') return 'crouch';
+  if (Math.hypot(p.vx, p.vy) > 0.6) return `run${Math.floor(p.animDist / RUN_STEP) % 6}`;
+  // Standing in play: bouncing lightly on the toes, partners out of step.
+  if (game.phase === 'rally' || game.phase === 'serve') return `idle${Math.floor(game.time * 3 + p.idx * 0.5) % 2}`;
+  return 'idle0';
 }
 
 /** Blink rates (flashes per second) while preparing a shot: readied, charging, fully charged. */
@@ -539,26 +573,25 @@ function drawPlayer(g: CanvasRenderingContext2D, p: Player, cam: number, game: G
   const pose = animPose(p, game);
   const f = SHEET.frames[`${facing}/${p.char.style}/${pose}`];
   const fx = Math.round(px(p.x, p.y)), fy = Math.round(py(p.y)) - cam;
-  const ox = fx - SHEET.anchor.x, oy = fy - SHEET.anchor.y;
+  // In a jump the body rises off its shadow and comes back down (the shadow stays on the court).
+  const ox = fx - SHEET.anchor.x, oy = fy - SHEET.anchor.y - jumpLift(p);
   const flash = chargeFlash(p);
   const body = () => g.drawImage(frameCanvas(facing, p.char.style, pose, p.char.pal, p.lefty, flash), ox, oy);
-  if (!f || pose === 'defeat') { body(); return; }
+  if (!f || pose.startsWith('defeat')) { body(); return; }
   if (f.flat) { drawFlat(g, p, f, pose, facing, ox, oy); return; }
   const mirrorX = (x: number) => (p.lefty ? f.bodyW - 1 - x : x); // the frame is mirrored for left-handers
   if (pose.startsWith('victory') || pose === 'hit') { // racket held up high in the raised hand (flung out when hit)
-    const ux = mirrorX(f.handUp.x);
+    const ux = mirrorX(f.up.x);
     const tilt = pose === 'hit' ? 50 : 15;
     body();
-    drawRacket(g, ox + f.bodyX + ux, oy + f.bodyY + f.handUp.y, ux > f.bodyW / 2 ? tilt : -tilt);
+    drawRacket(g, ox + f.bodyX + ux, oy + f.bodyY + f.up.y, ux > f.bodyW / 2 ? tilt : -tilt);
     return;
   }
   const rp = racketPose(p, game, f);
   const mid = (f.bodyW - 1) / 2;
   let hx = rp.hx, a = rp.a, side = rp.side ?? (hx > mid ? 1 : -1);
   if (p.lefty) { hx = mirrorX(hx); a = -a; side = -side; } // mirror the racket along with the frame
-  const lunging = pose === 'lunge';
-  const reachOut = lunging ? side * 2 : 0;
-  const racket = () => drawRacket(g, ox + f.bodyX + hx + reachOut, oy + f.bodyY + rp.hy + (lunging ? 1 : 0), a);
+  const racket = () => drawRacket(g, ox + f.bodyX + hx, oy + f.bodyY + rp.hy, a);
   // A racket on the far side of the body from the camera goes under the sprite, so the body hides it.
   if (racketBehind(near, side, a)) { racket(); body(); } else { body(); racket(); }
 }
@@ -610,8 +643,8 @@ function drawFlat(g: CanvasRenderingContext2D, p: Player, f: FrameInfo, pose: st
   const u = Math.min(1, p.stateT / TUNE.diveTime);
   const lift = p.state === 'dive' ? Math.round(Math.sin(Math.PI * u) * 6) : 0;
   g.drawImage(frameCanvas(facing, p.char.style, pose, p.char.pal, mirror), ox, oy - lift);
-  const hand = f.bodyX + f.fhX;
-  drawRacket(g, ox + (mirror ? SHEET.frameW - 1 - hand : hand), oy - lift + f.bodyY + f.hand, mirror ? -90 : 90);
+  const hand = f.bodyX + f.fh.x;
+  drawRacket(g, ox + (mirror ? SHEET.frameW - 1 - hand : hand), oy - lift + f.bodyY + f.fh.y, mirror ? -90 : 90);
 }
 
 /**

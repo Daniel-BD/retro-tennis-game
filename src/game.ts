@@ -579,6 +579,21 @@ export class Game {
         if (p.stateT >= TUNE.downTime + TUNE.getupTime) p.setState('idle');
         return;
       case 'swing':
+        if (p.jumping) {
+          // Smash or serve jump: no steering in the air; the landing squats and glides on a little.
+          p.bufA = p.bufB = 0;
+          const ev = p.stepJump(dt, { x: 0, y: p.front }, minX, maxX, minY, maxY);
+          if (ev === 'landed') {
+            sfx.land();
+            const fx = px(p.x, p.y), fy = py(p.y);
+            for (const s of [-1, 1]) for (let i = 0; i < 3; i++) {
+              this.spawn(fx + s * rand(3, 7), fy, s * rand(10, 24), rand(-10, -3), rand(0.2, 0.35), '#c8d8f0', 25);
+            }
+          }
+          if (ev === 'done') p.setState('idle');
+          else if (p.sliding && this.frame % 3 === 0) this.spawn(px(p.x, p.y) + rand(-3, 3), py(p.y), rand(-8, 8), rand(-12, -4), 0.3, '#c8d8f0', 20);
+          return;
+        }
         mul = TUNE.swingMoveMul;
         if (p.stateT > TUNE.swingTime) p.setState('idle');
         break;
@@ -862,6 +877,7 @@ export class Game {
     p.setState('swing');
     p.swingKind = kind === 'smash' ? 'smash' : kind === 'volley' || dropVolley ? 'volley' : dxBody * p.fhSign >= 0 ? 'fore' : 'back';
     if (p.swingKind === 'volley') p.stateT = TUNE.swingTime * 0.45; // short punch: recover sooner
+    if (p.swingKind === 'smash') p.jump(TUNE.smashAirTime);
   }
 
   /**
@@ -942,6 +958,8 @@ export class Game {
     this.phase = 'rally';
     p.setState('swing');
     p.swingKind = 'serve';
+    p.vx = p.vy = 0;
+    p.jump(TUNE.serveAirTime); // up on the toes to hit, landing a step into the court
     this.hitstop = perfect ? TUNE.hitstopMax : 2;
     sfx.hit(perfect ? 1 : q * 0.5);
     if (perfect && p.side === NEAR) this.msg('PERFECT!', '#f8d048', 0.8, p);

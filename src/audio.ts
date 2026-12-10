@@ -186,6 +186,8 @@ export const sfx = {
   /** Diving for a ball (ticket 40): a whoosh on take-off, a thud on landing. */
   dive() { noise(0.2, 0.35, 1800); tone(500, 260, 0.12, 'triangle', 0.2); },
   thud() { tone(130, 55, 0.12, 'triangle', 0.7); noise(0.08, 0.45, 450); },
+  /** Touching down after a smash or serve jump: a soft scuff. */
+  land() { noise(0.07, 0.22, 700); },
   /** The ball hits a player's body (ticket 41). */
   bonk() { tone(260, 90, 0.14, 'square', 0.55); tone(900, 1300, 0.06, 'triangle', 0.25, 0.04); },
   fault() { tone(320, 140, 0.25, 'square', 0.35); },

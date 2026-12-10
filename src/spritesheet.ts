@@ -3,13 +3,16 @@ import sheetUrl from './assets/players.png';
 import meta from './assets/players.json';
 import type { Pal, HeadStyle } from './characters';
 
+export interface Pt { x: number; y: number }
 /**
- * One frame on the sheet. bodyX/bodyY is the top-left of the head; the hand positions are relative to it:
- * `hand`/`shoulder` rows, `fhX`/`bhX` the forehand/backhand hand columns, `handUp` the raised forehand hand.
+ * One frame on the sheet. bodyX is the left of the body grid (bodyW wide, centred in the frame), bodyY the top
+ * of the head. Hand positions are relative to (bodyX, bodyY), where the pose draws them: `fh` the racket hand,
+ * `bh` the other hand (a two-handed backhand holds the racket there), `up` the racket hand raised beside the
+ * head, `shoulder` the shoulder row.
  */
 export interface FrameInfo {
   x: number; y: number; bodyX: number; bodyY: number; bodyW: number;
-  hand: number; shoulder: number; fhX: number; bhX: number; handUp: { x: number; y: number };
+  shoulder: number; fh: Pt; bh: Pt; up: Pt;
   /** A body lying flat (dive, down), drawn diving toward +x: one hand, out in front (ticket 40). */
   flat?: boolean;
 }

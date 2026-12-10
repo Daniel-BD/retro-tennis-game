@@ -21,6 +21,9 @@ export class Player {
   diveDir = 1; // world x direction of the current or last dive (ticket 40)
   diveHit = false; // the ball was returned during this dive
   kbx = 0; kby = 0; // knockback after being hit by the ball (ticket 41): total push in meters
+  // Jump (smash, serve): seconds since take-off while airborne (-1 on the ground), how long the flight lasts,
+  // then seconds since touch-down while the landing glides on (-1 otherwise).
+  airT = -1; airDur = 0; landT = -1;
   serveWait = 0; // seconds left before the serve goes off (A+B grace)
   serveA = false;
   serveB = false;
@@ -56,14 +59,67 @@ export class Player {
   /** Diving or lying on the court: no running and no shots (ticket 40). */
   get grounded() { return this.state === 'dive' || this.state === 'down'; }
 
+  /** Airborne or still gliding out of a landing: the feet don't answer the controls. */
+  get jumping() { return this.airT >= 0 || this.landT >= 0; }
+  /** 0..1 height of the jump arc right now (0 on the ground). */
+  get airLift() { return this.airT >= 0 ? Math.sin(Math.PI * Math.min(1, this.airT / this.airDur)) : 0; }
+
   reset(x: number, y: number, state: PState) {
     this.x = x; this.y = y; this.vx = 0; this.vy = 0;
     this.state = state; this.stateT = 0; this.chargeT = 0;
+    this.airT = this.landT = -1;
   }
 
+  /** Any new state ends a jump, except a swing that starts one (`jump` is called after it). */
   setState(s: PState) {
     this.state = s;
     this.stateT = 0;
+    this.airT = this.landT = -1;
+  }
+
+  /** Leave the ground for `dur` seconds, carrying the current velocity. */
+  jump(dur: number) {
+    this.airT = 0;
+    this.airDur = dur;
+    this.landT = -1;
+    this.sliding = false;
+  }
+
+  /**
+   * One step of a jump: drift with the take-off velocity, and on touch-down glide on at no less than
+   * `glideSpeed` (along the drift, or `dir` when standing still), braking gently. Returns 'landed' on the
+   * step the feet touch the court, 'done' when the glide is over.
+   */
+  stepJump(dt: number, dir: { x: number; y: number }, minX: number, maxX: number, minY: number, maxY: number) {
+    let ev: 'landed' | 'done' | null = null;
+    if (this.airT >= 0) {
+      this.airT += dt;
+      if (this.airT >= this.airDur) {
+        this.airT = -1;
+        this.landT = 0;
+        const v = Math.hypot(this.vx, this.vy);
+        if (v < TUNE.glideSpeed) {
+          const [ux, uy] = v > 0.3 ? [this.vx / v, this.vy / v] : [dir.x, dir.y];
+          this.vx = ux * TUNE.glideSpeed;
+          this.vy = uy * TUNE.glideSpeed;
+        }
+        ev = 'landed';
+      }
+    } else if (this.landT >= 0) {
+      this.landT += dt;
+      const v = Math.hypot(this.vx, this.vy);
+      const k = v > 0 ? Math.max(0, v - TUNE.glideFriction * dt) / v : 0;
+      this.vx *= k;
+      this.vy *= k;
+      this.sliding = v > 0.5;
+      if (this.landT >= TUNE.landTime) { this.landT = -1; ev = 'done'; }
+    }
+    const x = this.x + this.vx * dt, y = this.y + this.vy * dt;
+    this.x = Math.min(maxX, Math.max(minX, x));
+    this.y = Math.min(maxY, Math.max(minY, y));
+    if (this.x !== x) this.vx = 0;
+    if (this.y !== y) this.vy = 0;
+    return ev;
   }
 
   /** Momentum-based movement: accelerate toward input, slide to a stop on release. */

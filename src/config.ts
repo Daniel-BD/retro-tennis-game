@@ -36,6 +36,12 @@ export const DEFAULT_TUNE = {
   diveLead: 0.25, // a dive starts when the ball is at most this many seconds from the player's depth
   downTime: 0.6, // seconds lying on the court after a dive
   getupTime: 0.2, // seconds getting back up
+  // Jumps (smash, serve): seconds in the air, then a landing squat that glides on a little
+  smashAirTime: 0.3,
+  serveAirTime: 0.2,
+  landTime: 0.12,
+  glideSpeed: 1.6, // m/s: the least speed a landing glides on with
+  glideFriction: 7, // m/s² braking while gliding (running friction is much harder)
   // Getting hit by the ball (ticket 41): the body box, knockback and how long the player stays dazed
   bodyHalfW: 0.35, // meters sideways from the centre
   bodyHalfD: 0.3, // meters in depth

@@ -20,21 +20,25 @@
   "S": "#996633",
   "W": "#808080",
   "P": "#800080",
-  "E": "#808000"
+  "E": "#808000",
+  "L": "#664c33"
  },
  "anims": {
   "idle": {
    "frames": [
-    "idle"
+    "idle0",
+    "idle1"
    ],
-   "fps": 1
+   "fps": 3
   },
   "run": {
    "frames": [
     "run0",
     "run1",
     "run2",
-    "run3"
+    "run3",
+    "run4",
+    "run5"
    ],
    "fps": 0
   },
@@ -52,28 +56,60 @@
   },
   "lunge": {
    "frames": [
-    "lunge"
+    "lungeF",
+    "lungeB"
    ],
-   "fps": 1
+   "fps": 0
+  },
+  "fore": {
+   "frames": [
+    "fore0",
+    "fore1"
+   ],
+   "fps": 0
+  },
+  "back": {
+   "frames": [
+    "back0",
+    "back1"
+   ],
+   "fps": 0
   },
   "smash": {
    "frames": [
-    "jump"
+    "jump0",
+    "jump1",
+    "jump2",
+    "land"
    ],
-   "fps": 1
+   "fps": 0
+  },
+  "serve": {
+   "frames": [
+    "serve0",
+    "toss0",
+    "toss1",
+    "toss2",
+    "reach",
+    "land"
+   ],
+   "fps": 0
   },
   "victory": {
    "frames": [
     "victory0",
+    "victory1",
+    "victory2",
     "victory1"
    ],
-   "fps": 4
+   "fps": 8
   },
   "defeat": {
    "frames": [
-    "defeat"
+    "defeat0",
+    "defeat1"
    ],
-   "fps": 1
+   "fps": 1.5
   },
   "dive": {
    "frames": [
@@ -89,9 +125,10 @@
   },
   "getup": {
    "frames": [
-    "getup"
+    "getup0",
+    "getup1"
    ],
-   "fps": 1
+   "fps": 0
   },
   "hit": {
    "frames": [
@@ -101,1937 +138,5617 @@
   }
  },
  "frames": {
-  "back/cap/idle": {
+  "back/cap/idle0": {
    "x": 0,
    "y": 0,
    "bodyX": 9,
    "bodyY": 9,
    "bodyW": 14,
-   "hand": 15,
    "shoulder": 12,
-   "fhX": 12,
-   "bhX": 1,
-   "handUp": {
+   "fh": {
+    "x": 12,
+    "y": 15
+   },
+   "bh": {
+    "x": 1,
+    "y": 15
+   },
+   "up": {
+    "x": 14,
+    "y": 5
+   }
+  },
+  "back/cap/idle1": {
+   "x": 32,
+   "y": 0,
+   "bodyX": 9,
+   "bodyY": 10,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": 12,
+    "y": 15
+   },
+   "bh": {
+    "x": 1,
+    "y": 15
+   },
+   "up": {
     "x": 14,
     "y": 5
    }
   },
   "back/cap/run0": {
-   "x": 32,
+   "x": 64,
    "y": 0,
    "bodyX": 9,
    "bodyY": 9,
    "bodyW": 14,
-   "hand": 15,
    "shoulder": 12,
-   "fhX": 12,
-   "bhX": 1,
-   "handUp": {
+   "fh": {
+    "x": 13,
+    "y": 15
+   },
+   "bh": {
+    "x": 1,
+    "y": 14
+   },
+   "up": {
     "x": 14,
     "y": 5
    }
   },
   "back/cap/run1": {
-   "x": 64,
+   "x": 96,
    "y": 0,
    "bodyX": 9,
    "bodyY": 8,
    "bodyW": 14,
-   "hand": 15,
    "shoulder": 12,
-   "fhX": 12,
-   "bhX": 1,
-   "handUp": {
+   "fh": {
+    "x": 14,
+    "y": 15
+   },
+   "bh": {
+    "x": 1,
+    "y": 14
+   },
+   "up": {
     "x": 14,
     "y": 5
    }
   },
   "back/cap/run2": {
-   "x": 96,
+   "x": 128,
    "y": 0,
    "bodyX": 9,
    "bodyY": 9,
    "bodyW": 14,
-   "hand": 15,
    "shoulder": 12,
-   "fhX": 12,
-   "bhX": 1,
-   "handUp": {
+   "fh": {
+    "x": 12,
+    "y": 15
+   },
+   "bh": {
+    "x": 1,
+    "y": 15
+   },
+   "up": {
     "x": 14,
     "y": 5
    }
   },
   "back/cap/run3": {
-   "x": 128,
-   "y": 0,
-   "bodyX": 9,
-   "bodyY": 8,
-   "bodyW": 14,
-   "hand": 15,
-   "shoulder": 12,
-   "fhX": 12,
-   "bhX": 1,
-   "handUp": {
-    "x": 14,
-    "y": 5
-   }
-  },
-  "back/cap/slide": {
    "x": 160,
    "y": 0,
    "bodyX": 9,
    "bodyY": 9,
    "bodyW": 14,
-   "hand": 15,
    "shoulder": 12,
-   "fhX": 12,
-   "bhX": 1,
-   "handUp": {
+   "fh": {
+    "x": 12,
+    "y": 14
+   },
+   "bh": {
+    "x": 0,
+    "y": 15
+   },
+   "up": {
     "x": 14,
     "y": 5
    }
   },
-  "back/cap/crouch": {
+  "back/cap/run4": {
    "x": 192,
    "y": 0,
    "bodyX": 9,
-   "bodyY": 10,
+   "bodyY": 8,
    "bodyW": 14,
-   "hand": 15,
    "shoulder": 12,
-   "fhX": 12,
-   "bhX": 1,
-   "handUp": {
+   "fh": {
+    "x": 12,
+    "y": 14
+   },
+   "bh": {
+    "x": -1,
+    "y": 15
+   },
+   "up": {
     "x": 14,
     "y": 5
    }
   },
-  "back/cap/lunge": {
+  "back/cap/run5": {
    "x": 224,
-   "y": 0,
-   "bodyX": 9,
-   "bodyY": 10,
-   "bodyW": 14,
-   "hand": 15,
-   "shoulder": 12,
-   "fhX": 12,
-   "bhX": 1,
-   "handUp": {
-    "x": 14,
-    "y": 5
-   }
-  },
-  "back/cap/jump": {
-   "x": 256,
-   "y": 0,
-   "bodyX": 9,
-   "bodyY": 6,
-   "bodyW": 14,
-   "hand": 15,
-   "shoulder": 12,
-   "fhX": 12,
-   "bhX": 1,
-   "handUp": {
-    "x": 14,
-    "y": 5
-   }
-  },
-  "back/cap/victory0": {
-   "x": 288,
    "y": 0,
    "bodyX": 9,
    "bodyY": 9,
    "bodyW": 14,
-   "hand": 15,
    "shoulder": 12,
-   "fhX": 12,
-   "bhX": 1,
-   "handUp": {
+   "fh": {
+    "x": 12,
+    "y": 15
+   },
+   "bh": {
+    "x": 1,
+    "y": 15
+   },
+   "up": {
+    "x": 14,
+    "y": 5
+   }
+  },
+  "back/cap/slide": {
+   "x": 256,
+   "y": 0,
+   "bodyX": 9,
+   "bodyY": 10,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": 11,
+    "y": 15
+   },
+   "bh": {
+    "x": -3,
+    "y": 14
+   },
+   "up": {
+    "x": 13,
+    "y": 5
+   }
+  },
+  "back/cap/crouch": {
+   "x": 288,
+   "y": 0,
+   "bodyX": 9,
+   "bodyY": 10,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": 13,
+    "y": 14
+   },
+   "bh": {
+    "x": 0,
+    "y": 14
+   },
+   "up": {
+    "x": 14,
+    "y": 5
+   }
+  },
+  "back/cap/lungeF": {
+   "x": 320,
+   "y": 0,
+   "bodyX": 9,
+   "bodyY": 11,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": 16,
+    "y": 11
+   },
+   "bh": {
+    "x": 0,
+    "y": 15
+   },
+   "up": {
+    "x": 15,
+    "y": 5
+   }
+  },
+  "back/cap/lungeB": {
+   "x": 352,
+   "y": 0,
+   "bodyX": 9,
+   "bodyY": 11,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": 13,
+    "y": 15
+   },
+   "bh": {
+    "x": -3,
+    "y": 11
+   },
+   "up": {
+    "x": 13,
+    "y": 5
+   }
+  },
+  "back/cap/fore0": {
+   "x": 384,
+   "y": 0,
+   "bodyX": 9,
+   "bodyY": 10,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": 16,
+    "y": 14
+   },
+   "bh": {
+    "x": 1,
+    "y": 14
+   },
+   "up": {
+    "x": 15,
+    "y": 5
+   }
+  },
+  "back/cap/fore1": {
+   "x": 416,
+   "y": 0,
+   "bodyX": 9,
+   "bodyY": 9,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": 11,
+    "y": 14
+   },
+   "bh": {
+    "x": -3,
+    "y": 14
+   },
+   "up": {
+    "x": 13,
+    "y": 5
+   }
+  },
+  "back/cap/back0": {
+   "x": 448,
+   "y": 0,
+   "bodyX": 9,
+   "bodyY": 10,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": 12,
+    "y": 14
+   },
+   "bh": {
+    "x": -3,
+    "y": 14
+   },
+   "up": {
+    "x": 13,
+    "y": 5
+   }
+  },
+  "back/cap/back1": {
+   "x": 480,
+   "y": 0,
+   "bodyX": 9,
+   "bodyY": 9,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": 16,
+    "y": 14
+   },
+   "bh": {
+    "x": 2,
+    "y": 14
+   },
+   "up": {
+    "x": 15,
+    "y": 5
+   }
+  },
+  "back/cap/jump0": {
+   "x": 512,
+   "y": 0,
+   "bodyX": 9,
+   "bodyY": 9,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": 14,
+    "y": 3
+   },
+   "bh": {
+    "x": -1,
+    "y": 8
+   },
+   "up": {
+    "x": 14,
+    "y": 3
+   }
+  },
+  "back/cap/jump1": {
+   "x": 544,
+   "y": 0,
+   "bodyX": 9,
+   "bodyY": 10,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": 15,
+    "y": 5
+   },
+   "bh": {
+    "x": -2,
+    "y": 14
+   },
+   "up": {
+    "x": 15,
+    "y": 5
+   }
+  },
+  "back/cap/jump2": {
+   "x": 576,
+   "y": 0,
+   "bodyX": 9,
+   "bodyY": 9,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": 15,
+    "y": 14
+   },
+   "bh": {
+    "x": -2,
+    "y": 14
+   },
+   "up": {
+    "x": 14,
+    "y": 5
+   }
+  },
+  "back/cap/land": {
+   "x": 608,
+   "y": 0,
+   "bodyX": 9,
+   "bodyY": 11,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": 15,
+    "y": 14
+   },
+   "bh": {
+    "x": -2,
+    "y": 14
+   },
+   "up": {
+    "x": 14,
+    "y": 5
+   }
+  },
+  "back/cap/serve0": {
+   "x": 640,
+   "y": 0,
+   "bodyX": 9,
+   "bodyY": 9,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": 12,
+    "y": 15
+   },
+   "bh": {
+    "x": 0,
+    "y": 10
+   },
+   "up": {
+    "x": 14,
+    "y": 5
+   }
+  },
+  "back/cap/toss0": {
+   "x": 672,
+   "y": 0,
+   "bodyX": 9,
+   "bodyY": 9,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": 14,
+    "y": 15
+   },
+   "bh": {
+    "x": -1,
+    "y": 8
+   },
+   "up": {
+    "x": 14,
+    "y": 5
+   }
+  },
+  "back/cap/toss1": {
+   "x": 704,
+   "y": 0,
+   "bodyX": 9,
+   "bodyY": 9,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": 15,
+    "y": 7
+   },
+   "bh": {
+    "x": -1,
+    "y": 3
+   },
+   "up": {
+    "x": 15,
+    "y": 7
+   }
+  },
+  "back/cap/toss2": {
+   "x": 736,
+   "y": 0,
+   "bodyX": 9,
+   "bodyY": 10,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": 15,
+    "y": 7
+   },
+   "bh": {
+    "x": -1,
+    "y": 5
+   },
+   "up": {
+    "x": 15,
+    "y": 7
+   }
+  },
+  "back/cap/reach": {
+   "x": 768,
+   "y": 0,
+   "bodyX": 9,
+   "bodyY": 9,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": 14,
+    "y": 3
+   },
+   "bh": {
+    "x": 1,
+    "y": 14
+   },
+   "up": {
+    "x": 14,
+    "y": 3
+   }
+  },
+  "back/cap/victory0": {
+   "x": 800,
+   "y": 0,
+   "bodyX": 9,
+   "bodyY": 10,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": 14,
+    "y": 5
+   },
+   "bh": {
+    "x": -1,
+    "y": 5
+   },
+   "up": {
     "x": 14,
     "y": 5
    }
   },
   "back/cap/victory1": {
-   "x": 320,
+   "x": 832,
    "y": 0,
    "bodyX": 9,
-   "bodyY": 6,
+   "bodyY": 7,
    "bodyW": 14,
-   "hand": 15,
    "shoulder": 12,
-   "fhX": 12,
-   "bhX": 1,
-   "handUp": {
+   "fh": {
+    "x": 14,
+    "y": 5
+   },
+   "bh": {
+    "x": -1,
+    "y": 5
+   },
+   "up": {
     "x": 14,
     "y": 5
    }
   },
-  "back/cap/defeat": {
-   "x": 352,
+  "back/cap/victory2": {
+   "x": 864,
+   "y": 0,
+   "bodyX": 9,
+   "bodyY": 5,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": 15,
+    "y": 5
+   },
+   "bh": {
+    "x": -2,
+    "y": 5
+   },
+   "up": {
+    "x": 15,
+    "y": 5
+   }
+  },
+  "back/cap/defeat0": {
+   "x": 896,
    "y": 0,
    "bodyX": 9,
    "bodyY": 10,
    "bodyW": 14,
-   "hand": 14,
    "shoulder": 11,
-   "fhX": 12,
-   "bhX": 1,
-   "handUp": {
+   "fh": {
+    "x": 12,
+    "y": 14
+   },
+   "bh": {
+    "x": 1,
+    "y": 14
+   },
+   "up": {
     "x": 14,
     "y": 4
    }
   },
-  "back/cap/getup": {
-   "x": 384,
+  "back/cap/defeat1": {
+   "x": 928,
    "y": 0,
    "bodyX": 9,
    "bodyY": 11,
    "bodyW": 14,
-   "hand": 15,
+   "shoulder": 10,
+   "fh": {
+    "x": 12,
+    "y": 13
+   },
+   "bh": {
+    "x": 1,
+    "y": 13
+   },
+   "up": {
+    "x": 14,
+    "y": 3
+   }
+  },
+  "back/cap/getup0": {
+   "x": 960,
+   "y": 0,
+   "bodyX": 9,
+   "bodyY": 11,
+   "bodyW": 14,
    "shoulder": 12,
-   "fhX": 12,
-   "bhX": 1,
-   "handUp": {
+   "fh": {
+    "x": 14,
+    "y": 14
+   },
+   "bh": {
+    "x": 2,
+    "y": 15
+   },
+   "up": {
+    "x": 15,
+    "y": 5
+   }
+  },
+  "back/cap/getup1": {
+   "x": 992,
+   "y": 0,
+   "bodyX": 9,
+   "bodyY": 10,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": 13,
+    "y": 14
+   },
+   "bh": {
+    "x": 0,
+    "y": 14
+   },
+   "up": {
     "x": 14,
     "y": 5
    }
   },
   "back/cap/hit": {
-   "x": 416,
+   "x": 1024,
    "y": 0,
    "bodyX": 9,
    "bodyY": 8,
    "bodyW": 14,
-   "hand": 15,
    "shoulder": 12,
-   "fhX": 12,
-   "bhX": 1,
-   "handUp": {
+   "fh": {
+    "x": 15,
+    "y": 9
+   },
+   "bh": {
+    "x": -2,
+    "y": 9
+   },
+   "up": {
     "x": 15,
     "y": 9
    }
   },
   "back/cap/dive": {
-   "x": 448,
+   "x": 1056,
    "y": 0,
    "bodyX": 16,
    "bodyY": 18,
    "bodyW": 14,
-   "hand": 11,
    "shoulder": 11,
-   "fhX": 14,
-   "bhX": 14,
-   "handUp": {
+   "fh": {
+    "x": 14,
+    "y": 11
+   },
+   "bh": {
+    "x": 14,
+    "y": 11
+   },
+   "up": {
     "x": 14,
     "y": 11
    },
    "flat": true
   },
   "back/cap/down": {
-   "x": 480,
+   "x": 1088,
    "y": 0,
    "bodyX": 16,
    "bodyY": 18,
    "bodyW": 14,
-   "hand": 11,
    "shoulder": 11,
-   "fhX": 14,
-   "bhX": 14,
-   "handUp": {
+   "fh": {
+    "x": 14,
+    "y": 11
+   },
+   "bh": {
+    "x": 14,
+    "y": 11
+   },
+   "up": {
     "x": 14,
     "y": 11
    },
    "flat": true
   },
-  "back/spiky/idle": {
+  "back/spiky/idle0": {
    "x": 0,
    "y": 32,
    "bodyX": 9,
    "bodyY": 9,
    "bodyW": 14,
-   "hand": 15,
    "shoulder": 12,
-   "fhX": 12,
-   "bhX": 1,
-   "handUp": {
+   "fh": {
+    "x": 12,
+    "y": 15
+   },
+   "bh": {
+    "x": 1,
+    "y": 15
+   },
+   "up": {
+    "x": 14,
+    "y": 5
+   }
+  },
+  "back/spiky/idle1": {
+   "x": 32,
+   "y": 32,
+   "bodyX": 9,
+   "bodyY": 10,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": 12,
+    "y": 15
+   },
+   "bh": {
+    "x": 1,
+    "y": 15
+   },
+   "up": {
     "x": 14,
     "y": 5
    }
   },
   "back/spiky/run0": {
-   "x": 32,
+   "x": 64,
    "y": 32,
    "bodyX": 9,
    "bodyY": 9,
    "bodyW": 14,
-   "hand": 15,
    "shoulder": 12,
-   "fhX": 12,
-   "bhX": 1,
-   "handUp": {
+   "fh": {
+    "x": 13,
+    "y": 15
+   },
+   "bh": {
+    "x": 1,
+    "y": 14
+   },
+   "up": {
     "x": 14,
     "y": 5
    }
   },
   "back/spiky/run1": {
-   "x": 64,
+   "x": 96,
    "y": 32,
    "bodyX": 9,
    "bodyY": 8,
    "bodyW": 14,
-   "hand": 15,
    "shoulder": 12,
-   "fhX": 12,
-   "bhX": 1,
-   "handUp": {
+   "fh": {
+    "x": 14,
+    "y": 15
+   },
+   "bh": {
+    "x": 1,
+    "y": 14
+   },
+   "up": {
     "x": 14,
     "y": 5
    }
   },
   "back/spiky/run2": {
-   "x": 96,
+   "x": 128,
    "y": 32,
    "bodyX": 9,
    "bodyY": 9,
    "bodyW": 14,
-   "hand": 15,
    "shoulder": 12,
-   "fhX": 12,
-   "bhX": 1,
-   "handUp": {
+   "fh": {
+    "x": 12,
+    "y": 15
+   },
+   "bh": {
+    "x": 1,
+    "y": 15
+   },
+   "up": {
     "x": 14,
     "y": 5
    }
   },
   "back/spiky/run3": {
-   "x": 128,
-   "y": 32,
-   "bodyX": 9,
-   "bodyY": 8,
-   "bodyW": 14,
-   "hand": 15,
-   "shoulder": 12,
-   "fhX": 12,
-   "bhX": 1,
-   "handUp": {
-    "x": 14,
-    "y": 5
-   }
-  },
-  "back/spiky/slide": {
    "x": 160,
    "y": 32,
    "bodyX": 9,
    "bodyY": 9,
    "bodyW": 14,
-   "hand": 15,
    "shoulder": 12,
-   "fhX": 12,
-   "bhX": 1,
-   "handUp": {
+   "fh": {
+    "x": 12,
+    "y": 14
+   },
+   "bh": {
+    "x": 0,
+    "y": 15
+   },
+   "up": {
     "x": 14,
     "y": 5
    }
   },
-  "back/spiky/crouch": {
+  "back/spiky/run4": {
    "x": 192,
    "y": 32,
    "bodyX": 9,
-   "bodyY": 10,
+   "bodyY": 8,
    "bodyW": 14,
-   "hand": 15,
    "shoulder": 12,
-   "fhX": 12,
-   "bhX": 1,
-   "handUp": {
+   "fh": {
+    "x": 12,
+    "y": 14
+   },
+   "bh": {
+    "x": -1,
+    "y": 15
+   },
+   "up": {
     "x": 14,
     "y": 5
    }
   },
-  "back/spiky/lunge": {
+  "back/spiky/run5": {
    "x": 224,
-   "y": 32,
-   "bodyX": 9,
-   "bodyY": 10,
-   "bodyW": 14,
-   "hand": 15,
-   "shoulder": 12,
-   "fhX": 12,
-   "bhX": 1,
-   "handUp": {
-    "x": 14,
-    "y": 5
-   }
-  },
-  "back/spiky/jump": {
-   "x": 256,
-   "y": 32,
-   "bodyX": 9,
-   "bodyY": 6,
-   "bodyW": 14,
-   "hand": 15,
-   "shoulder": 12,
-   "fhX": 12,
-   "bhX": 1,
-   "handUp": {
-    "x": 14,
-    "y": 5
-   }
-  },
-  "back/spiky/victory0": {
-   "x": 288,
    "y": 32,
    "bodyX": 9,
    "bodyY": 9,
    "bodyW": 14,
-   "hand": 15,
    "shoulder": 12,
-   "fhX": 12,
-   "bhX": 1,
-   "handUp": {
+   "fh": {
+    "x": 12,
+    "y": 15
+   },
+   "bh": {
+    "x": 1,
+    "y": 15
+   },
+   "up": {
+    "x": 14,
+    "y": 5
+   }
+  },
+  "back/spiky/slide": {
+   "x": 256,
+   "y": 32,
+   "bodyX": 9,
+   "bodyY": 10,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": 11,
+    "y": 15
+   },
+   "bh": {
+    "x": -3,
+    "y": 14
+   },
+   "up": {
+    "x": 13,
+    "y": 5
+   }
+  },
+  "back/spiky/crouch": {
+   "x": 288,
+   "y": 32,
+   "bodyX": 9,
+   "bodyY": 10,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": 13,
+    "y": 14
+   },
+   "bh": {
+    "x": 0,
+    "y": 14
+   },
+   "up": {
+    "x": 14,
+    "y": 5
+   }
+  },
+  "back/spiky/lungeF": {
+   "x": 320,
+   "y": 32,
+   "bodyX": 9,
+   "bodyY": 11,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": 16,
+    "y": 11
+   },
+   "bh": {
+    "x": 0,
+    "y": 15
+   },
+   "up": {
+    "x": 15,
+    "y": 5
+   }
+  },
+  "back/spiky/lungeB": {
+   "x": 352,
+   "y": 32,
+   "bodyX": 9,
+   "bodyY": 11,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": 13,
+    "y": 15
+   },
+   "bh": {
+    "x": -3,
+    "y": 11
+   },
+   "up": {
+    "x": 13,
+    "y": 5
+   }
+  },
+  "back/spiky/fore0": {
+   "x": 384,
+   "y": 32,
+   "bodyX": 9,
+   "bodyY": 10,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": 16,
+    "y": 14
+   },
+   "bh": {
+    "x": 1,
+    "y": 14
+   },
+   "up": {
+    "x": 15,
+    "y": 5
+   }
+  },
+  "back/spiky/fore1": {
+   "x": 416,
+   "y": 32,
+   "bodyX": 9,
+   "bodyY": 9,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": 11,
+    "y": 14
+   },
+   "bh": {
+    "x": -3,
+    "y": 14
+   },
+   "up": {
+    "x": 13,
+    "y": 5
+   }
+  },
+  "back/spiky/back0": {
+   "x": 448,
+   "y": 32,
+   "bodyX": 9,
+   "bodyY": 10,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": 12,
+    "y": 14
+   },
+   "bh": {
+    "x": -3,
+    "y": 14
+   },
+   "up": {
+    "x": 13,
+    "y": 5
+   }
+  },
+  "back/spiky/back1": {
+   "x": 480,
+   "y": 32,
+   "bodyX": 9,
+   "bodyY": 9,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": 16,
+    "y": 14
+   },
+   "bh": {
+    "x": 2,
+    "y": 14
+   },
+   "up": {
+    "x": 15,
+    "y": 5
+   }
+  },
+  "back/spiky/jump0": {
+   "x": 512,
+   "y": 32,
+   "bodyX": 9,
+   "bodyY": 9,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": 14,
+    "y": 3
+   },
+   "bh": {
+    "x": -1,
+    "y": 8
+   },
+   "up": {
+    "x": 14,
+    "y": 3
+   }
+  },
+  "back/spiky/jump1": {
+   "x": 544,
+   "y": 32,
+   "bodyX": 9,
+   "bodyY": 10,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": 15,
+    "y": 5
+   },
+   "bh": {
+    "x": -2,
+    "y": 14
+   },
+   "up": {
+    "x": 15,
+    "y": 5
+   }
+  },
+  "back/spiky/jump2": {
+   "x": 576,
+   "y": 32,
+   "bodyX": 9,
+   "bodyY": 9,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": 15,
+    "y": 14
+   },
+   "bh": {
+    "x": -2,
+    "y": 14
+   },
+   "up": {
+    "x": 14,
+    "y": 5
+   }
+  },
+  "back/spiky/land": {
+   "x": 608,
+   "y": 32,
+   "bodyX": 9,
+   "bodyY": 11,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": 15,
+    "y": 14
+   },
+   "bh": {
+    "x": -2,
+    "y": 14
+   },
+   "up": {
+    "x": 14,
+    "y": 5
+   }
+  },
+  "back/spiky/serve0": {
+   "x": 640,
+   "y": 32,
+   "bodyX": 9,
+   "bodyY": 9,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": 12,
+    "y": 15
+   },
+   "bh": {
+    "x": 0,
+    "y": 10
+   },
+   "up": {
+    "x": 14,
+    "y": 5
+   }
+  },
+  "back/spiky/toss0": {
+   "x": 672,
+   "y": 32,
+   "bodyX": 9,
+   "bodyY": 9,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": 14,
+    "y": 15
+   },
+   "bh": {
+    "x": -1,
+    "y": 8
+   },
+   "up": {
+    "x": 14,
+    "y": 5
+   }
+  },
+  "back/spiky/toss1": {
+   "x": 704,
+   "y": 32,
+   "bodyX": 9,
+   "bodyY": 9,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": 15,
+    "y": 7
+   },
+   "bh": {
+    "x": -1,
+    "y": 3
+   },
+   "up": {
+    "x": 15,
+    "y": 7
+   }
+  },
+  "back/spiky/toss2": {
+   "x": 736,
+   "y": 32,
+   "bodyX": 9,
+   "bodyY": 10,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": 15,
+    "y": 7
+   },
+   "bh": {
+    "x": -1,
+    "y": 5
+   },
+   "up": {
+    "x": 15,
+    "y": 7
+   }
+  },
+  "back/spiky/reach": {
+   "x": 768,
+   "y": 32,
+   "bodyX": 9,
+   "bodyY": 9,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": 14,
+    "y": 3
+   },
+   "bh": {
+    "x": 1,
+    "y": 14
+   },
+   "up": {
+    "x": 14,
+    "y": 3
+   }
+  },
+  "back/spiky/victory0": {
+   "x": 800,
+   "y": 32,
+   "bodyX": 9,
+   "bodyY": 10,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": 14,
+    "y": 5
+   },
+   "bh": {
+    "x": -1,
+    "y": 5
+   },
+   "up": {
     "x": 14,
     "y": 5
    }
   },
   "back/spiky/victory1": {
-   "x": 320,
+   "x": 832,
    "y": 32,
    "bodyX": 9,
-   "bodyY": 6,
+   "bodyY": 7,
    "bodyW": 14,
-   "hand": 15,
    "shoulder": 12,
-   "fhX": 12,
-   "bhX": 1,
-   "handUp": {
+   "fh": {
+    "x": 14,
+    "y": 5
+   },
+   "bh": {
+    "x": -1,
+    "y": 5
+   },
+   "up": {
     "x": 14,
     "y": 5
    }
   },
-  "back/spiky/defeat": {
-   "x": 352,
+  "back/spiky/victory2": {
+   "x": 864,
+   "y": 32,
+   "bodyX": 9,
+   "bodyY": 5,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": 15,
+    "y": 5
+   },
+   "bh": {
+    "x": -2,
+    "y": 5
+   },
+   "up": {
+    "x": 15,
+    "y": 5
+   }
+  },
+  "back/spiky/defeat0": {
+   "x": 896,
    "y": 32,
    "bodyX": 9,
    "bodyY": 10,
    "bodyW": 14,
-   "hand": 14,
    "shoulder": 11,
-   "fhX": 12,
-   "bhX": 1,
-   "handUp": {
+   "fh": {
+    "x": 12,
+    "y": 14
+   },
+   "bh": {
+    "x": 1,
+    "y": 14
+   },
+   "up": {
     "x": 14,
     "y": 4
    }
   },
-  "back/spiky/getup": {
-   "x": 384,
+  "back/spiky/defeat1": {
+   "x": 928,
    "y": 32,
    "bodyX": 9,
    "bodyY": 11,
    "bodyW": 14,
-   "hand": 15,
+   "shoulder": 10,
+   "fh": {
+    "x": 12,
+    "y": 13
+   },
+   "bh": {
+    "x": 1,
+    "y": 13
+   },
+   "up": {
+    "x": 14,
+    "y": 3
+   }
+  },
+  "back/spiky/getup0": {
+   "x": 960,
+   "y": 32,
+   "bodyX": 9,
+   "bodyY": 11,
+   "bodyW": 14,
    "shoulder": 12,
-   "fhX": 12,
-   "bhX": 1,
-   "handUp": {
+   "fh": {
+    "x": 14,
+    "y": 14
+   },
+   "bh": {
+    "x": 2,
+    "y": 15
+   },
+   "up": {
+    "x": 15,
+    "y": 5
+   }
+  },
+  "back/spiky/getup1": {
+   "x": 992,
+   "y": 32,
+   "bodyX": 9,
+   "bodyY": 10,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": 13,
+    "y": 14
+   },
+   "bh": {
+    "x": 0,
+    "y": 14
+   },
+   "up": {
     "x": 14,
     "y": 5
    }
   },
   "back/spiky/hit": {
-   "x": 416,
+   "x": 1024,
    "y": 32,
    "bodyX": 9,
    "bodyY": 8,
    "bodyW": 14,
-   "hand": 15,
    "shoulder": 12,
-   "fhX": 12,
-   "bhX": 1,
-   "handUp": {
+   "fh": {
+    "x": 15,
+    "y": 9
+   },
+   "bh": {
+    "x": -2,
+    "y": 9
+   },
+   "up": {
     "x": 15,
     "y": 9
    }
   },
   "back/spiky/dive": {
-   "x": 448,
+   "x": 1056,
    "y": 32,
    "bodyX": 16,
    "bodyY": 18,
    "bodyW": 14,
-   "hand": 11,
    "shoulder": 11,
-   "fhX": 14,
-   "bhX": 14,
-   "handUp": {
+   "fh": {
+    "x": 14,
+    "y": 11
+   },
+   "bh": {
+    "x": 14,
+    "y": 11
+   },
+   "up": {
     "x": 14,
     "y": 11
    },
    "flat": true
   },
   "back/spiky/down": {
-   "x": 480,
+   "x": 1088,
    "y": 32,
    "bodyX": 16,
    "bodyY": 18,
    "bodyW": 14,
-   "hand": 11,
    "shoulder": 11,
-   "fhX": 14,
-   "bhX": 14,
-   "handUp": {
+   "fh": {
+    "x": 14,
+    "y": 11
+   },
+   "bh": {
+    "x": 14,
+    "y": 11
+   },
+   "up": {
     "x": 14,
     "y": 11
    },
    "flat": true
   },
-  "back/bun/idle": {
+  "back/bun/idle0": {
    "x": 0,
    "y": 64,
    "bodyX": 9,
    "bodyY": 9,
    "bodyW": 14,
-   "hand": 15,
    "shoulder": 12,
-   "fhX": 12,
-   "bhX": 1,
-   "handUp": {
+   "fh": {
+    "x": 12,
+    "y": 15
+   },
+   "bh": {
+    "x": 1,
+    "y": 15
+   },
+   "up": {
+    "x": 14,
+    "y": 5
+   }
+  },
+  "back/bun/idle1": {
+   "x": 32,
+   "y": 64,
+   "bodyX": 9,
+   "bodyY": 10,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": 12,
+    "y": 15
+   },
+   "bh": {
+    "x": 1,
+    "y": 15
+   },
+   "up": {
     "x": 14,
     "y": 5
    }
   },
   "back/bun/run0": {
-   "x": 32,
+   "x": 64,
    "y": 64,
    "bodyX": 9,
    "bodyY": 9,
    "bodyW": 14,
-   "hand": 15,
    "shoulder": 12,
-   "fhX": 12,
-   "bhX": 1,
-   "handUp": {
+   "fh": {
+    "x": 13,
+    "y": 15
+   },
+   "bh": {
+    "x": 1,
+    "y": 14
+   },
+   "up": {
     "x": 14,
     "y": 5
    }
   },
   "back/bun/run1": {
-   "x": 64,
+   "x": 96,
    "y": 64,
    "bodyX": 9,
    "bodyY": 8,
    "bodyW": 14,
-   "hand": 15,
    "shoulder": 12,
-   "fhX": 12,
-   "bhX": 1,
-   "handUp": {
+   "fh": {
+    "x": 14,
+    "y": 15
+   },
+   "bh": {
+    "x": 1,
+    "y": 14
+   },
+   "up": {
     "x": 14,
     "y": 5
    }
   },
   "back/bun/run2": {
-   "x": 96,
+   "x": 128,
    "y": 64,
    "bodyX": 9,
    "bodyY": 9,
    "bodyW": 14,
-   "hand": 15,
    "shoulder": 12,
-   "fhX": 12,
-   "bhX": 1,
-   "handUp": {
+   "fh": {
+    "x": 12,
+    "y": 15
+   },
+   "bh": {
+    "x": 1,
+    "y": 15
+   },
+   "up": {
     "x": 14,
     "y": 5
    }
   },
   "back/bun/run3": {
-   "x": 128,
-   "y": 64,
-   "bodyX": 9,
-   "bodyY": 8,
-   "bodyW": 14,
-   "hand": 15,
-   "shoulder": 12,
-   "fhX": 12,
-   "bhX": 1,
-   "handUp": {
-    "x": 14,
-    "y": 5
-   }
-  },
-  "back/bun/slide": {
    "x": 160,
    "y": 64,
    "bodyX": 9,
    "bodyY": 9,
    "bodyW": 14,
-   "hand": 15,
    "shoulder": 12,
-   "fhX": 12,
-   "bhX": 1,
-   "handUp": {
+   "fh": {
+    "x": 12,
+    "y": 14
+   },
+   "bh": {
+    "x": 0,
+    "y": 15
+   },
+   "up": {
     "x": 14,
     "y": 5
    }
   },
-  "back/bun/crouch": {
+  "back/bun/run4": {
    "x": 192,
    "y": 64,
    "bodyX": 9,
-   "bodyY": 10,
+   "bodyY": 8,
    "bodyW": 14,
-   "hand": 15,
    "shoulder": 12,
-   "fhX": 12,
-   "bhX": 1,
-   "handUp": {
+   "fh": {
+    "x": 12,
+    "y": 14
+   },
+   "bh": {
+    "x": -1,
+    "y": 15
+   },
+   "up": {
     "x": 14,
     "y": 5
    }
   },
-  "back/bun/lunge": {
+  "back/bun/run5": {
    "x": 224,
-   "y": 64,
-   "bodyX": 9,
-   "bodyY": 10,
-   "bodyW": 14,
-   "hand": 15,
-   "shoulder": 12,
-   "fhX": 12,
-   "bhX": 1,
-   "handUp": {
-    "x": 14,
-    "y": 5
-   }
-  },
-  "back/bun/jump": {
-   "x": 256,
-   "y": 64,
-   "bodyX": 9,
-   "bodyY": 6,
-   "bodyW": 14,
-   "hand": 15,
-   "shoulder": 12,
-   "fhX": 12,
-   "bhX": 1,
-   "handUp": {
-    "x": 14,
-    "y": 5
-   }
-  },
-  "back/bun/victory0": {
-   "x": 288,
    "y": 64,
    "bodyX": 9,
    "bodyY": 9,
    "bodyW": 14,
-   "hand": 15,
    "shoulder": 12,
-   "fhX": 12,
-   "bhX": 1,
-   "handUp": {
+   "fh": {
+    "x": 12,
+    "y": 15
+   },
+   "bh": {
+    "x": 1,
+    "y": 15
+   },
+   "up": {
+    "x": 14,
+    "y": 5
+   }
+  },
+  "back/bun/slide": {
+   "x": 256,
+   "y": 64,
+   "bodyX": 9,
+   "bodyY": 10,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": 11,
+    "y": 15
+   },
+   "bh": {
+    "x": -3,
+    "y": 14
+   },
+   "up": {
+    "x": 13,
+    "y": 5
+   }
+  },
+  "back/bun/crouch": {
+   "x": 288,
+   "y": 64,
+   "bodyX": 9,
+   "bodyY": 10,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": 13,
+    "y": 14
+   },
+   "bh": {
+    "x": 0,
+    "y": 14
+   },
+   "up": {
+    "x": 14,
+    "y": 5
+   }
+  },
+  "back/bun/lungeF": {
+   "x": 320,
+   "y": 64,
+   "bodyX": 9,
+   "bodyY": 11,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": 16,
+    "y": 11
+   },
+   "bh": {
+    "x": 0,
+    "y": 15
+   },
+   "up": {
+    "x": 15,
+    "y": 5
+   }
+  },
+  "back/bun/lungeB": {
+   "x": 352,
+   "y": 64,
+   "bodyX": 9,
+   "bodyY": 11,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": 13,
+    "y": 15
+   },
+   "bh": {
+    "x": -3,
+    "y": 11
+   },
+   "up": {
+    "x": 13,
+    "y": 5
+   }
+  },
+  "back/bun/fore0": {
+   "x": 384,
+   "y": 64,
+   "bodyX": 9,
+   "bodyY": 10,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": 16,
+    "y": 14
+   },
+   "bh": {
+    "x": 1,
+    "y": 14
+   },
+   "up": {
+    "x": 15,
+    "y": 5
+   }
+  },
+  "back/bun/fore1": {
+   "x": 416,
+   "y": 64,
+   "bodyX": 9,
+   "bodyY": 9,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": 11,
+    "y": 14
+   },
+   "bh": {
+    "x": -3,
+    "y": 14
+   },
+   "up": {
+    "x": 13,
+    "y": 5
+   }
+  },
+  "back/bun/back0": {
+   "x": 448,
+   "y": 64,
+   "bodyX": 9,
+   "bodyY": 10,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": 12,
+    "y": 14
+   },
+   "bh": {
+    "x": -3,
+    "y": 14
+   },
+   "up": {
+    "x": 13,
+    "y": 5
+   }
+  },
+  "back/bun/back1": {
+   "x": 480,
+   "y": 64,
+   "bodyX": 9,
+   "bodyY": 9,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": 16,
+    "y": 14
+   },
+   "bh": {
+    "x": 2,
+    "y": 14
+   },
+   "up": {
+    "x": 15,
+    "y": 5
+   }
+  },
+  "back/bun/jump0": {
+   "x": 512,
+   "y": 64,
+   "bodyX": 9,
+   "bodyY": 9,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": 14,
+    "y": 3
+   },
+   "bh": {
+    "x": -1,
+    "y": 8
+   },
+   "up": {
+    "x": 14,
+    "y": 3
+   }
+  },
+  "back/bun/jump1": {
+   "x": 544,
+   "y": 64,
+   "bodyX": 9,
+   "bodyY": 10,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": 15,
+    "y": 5
+   },
+   "bh": {
+    "x": -2,
+    "y": 14
+   },
+   "up": {
+    "x": 15,
+    "y": 5
+   }
+  },
+  "back/bun/jump2": {
+   "x": 576,
+   "y": 64,
+   "bodyX": 9,
+   "bodyY": 9,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": 15,
+    "y": 14
+   },
+   "bh": {
+    "x": -2,
+    "y": 14
+   },
+   "up": {
+    "x": 14,
+    "y": 5
+   }
+  },
+  "back/bun/land": {
+   "x": 608,
+   "y": 64,
+   "bodyX": 9,
+   "bodyY": 11,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": 15,
+    "y": 14
+   },
+   "bh": {
+    "x": -2,
+    "y": 14
+   },
+   "up": {
+    "x": 14,
+    "y": 5
+   }
+  },
+  "back/bun/serve0": {
+   "x": 640,
+   "y": 64,
+   "bodyX": 9,
+   "bodyY": 9,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": 12,
+    "y": 15
+   },
+   "bh": {
+    "x": 0,
+    "y": 10
+   },
+   "up": {
+    "x": 14,
+    "y": 5
+   }
+  },
+  "back/bun/toss0": {
+   "x": 672,
+   "y": 64,
+   "bodyX": 9,
+   "bodyY": 9,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": 14,
+    "y": 15
+   },
+   "bh": {
+    "x": -1,
+    "y": 8
+   },
+   "up": {
+    "x": 14,
+    "y": 5
+   }
+  },
+  "back/bun/toss1": {
+   "x": 704,
+   "y": 64,
+   "bodyX": 9,
+   "bodyY": 9,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": 15,
+    "y": 7
+   },
+   "bh": {
+    "x": -1,
+    "y": 3
+   },
+   "up": {
+    "x": 15,
+    "y": 7
+   }
+  },
+  "back/bun/toss2": {
+   "x": 736,
+   "y": 64,
+   "bodyX": 9,
+   "bodyY": 10,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": 15,
+    "y": 7
+   },
+   "bh": {
+    "x": -1,
+    "y": 5
+   },
+   "up": {
+    "x": 15,
+    "y": 7
+   }
+  },
+  "back/bun/reach": {
+   "x": 768,
+   "y": 64,
+   "bodyX": 9,
+   "bodyY": 9,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": 14,
+    "y": 3
+   },
+   "bh": {
+    "x": 1,
+    "y": 14
+   },
+   "up": {
+    "x": 14,
+    "y": 3
+   }
+  },
+  "back/bun/victory0": {
+   "x": 800,
+   "y": 64,
+   "bodyX": 9,
+   "bodyY": 10,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": 14,
+    "y": 5
+   },
+   "bh": {
+    "x": -1,
+    "y": 5
+   },
+   "up": {
     "x": 14,
     "y": 5
    }
   },
   "back/bun/victory1": {
-   "x": 320,
+   "x": 832,
    "y": 64,
    "bodyX": 9,
-   "bodyY": 6,
+   "bodyY": 7,
    "bodyW": 14,
-   "hand": 15,
    "shoulder": 12,
-   "fhX": 12,
-   "bhX": 1,
-   "handUp": {
+   "fh": {
+    "x": 14,
+    "y": 5
+   },
+   "bh": {
+    "x": -1,
+    "y": 5
+   },
+   "up": {
     "x": 14,
     "y": 5
    }
   },
-  "back/bun/defeat": {
-   "x": 352,
+  "back/bun/victory2": {
+   "x": 864,
+   "y": 64,
+   "bodyX": 9,
+   "bodyY": 5,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": 15,
+    "y": 5
+   },
+   "bh": {
+    "x": -2,
+    "y": 5
+   },
+   "up": {
+    "x": 15,
+    "y": 5
+   }
+  },
+  "back/bun/defeat0": {
+   "x": 896,
    "y": 64,
    "bodyX": 9,
    "bodyY": 10,
    "bodyW": 14,
-   "hand": 14,
    "shoulder": 11,
-   "fhX": 12,
-   "bhX": 1,
-   "handUp": {
+   "fh": {
+    "x": 12,
+    "y": 14
+   },
+   "bh": {
+    "x": 1,
+    "y": 14
+   },
+   "up": {
     "x": 14,
     "y": 4
    }
   },
-  "back/bun/getup": {
-   "x": 384,
+  "back/bun/defeat1": {
+   "x": 928,
    "y": 64,
    "bodyX": 9,
    "bodyY": 11,
    "bodyW": 14,
-   "hand": 15,
+   "shoulder": 10,
+   "fh": {
+    "x": 12,
+    "y": 13
+   },
+   "bh": {
+    "x": 1,
+    "y": 13
+   },
+   "up": {
+    "x": 14,
+    "y": 3
+   }
+  },
+  "back/bun/getup0": {
+   "x": 960,
+   "y": 64,
+   "bodyX": 9,
+   "bodyY": 11,
+   "bodyW": 14,
    "shoulder": 12,
-   "fhX": 12,
-   "bhX": 1,
-   "handUp": {
+   "fh": {
+    "x": 14,
+    "y": 14
+   },
+   "bh": {
+    "x": 2,
+    "y": 15
+   },
+   "up": {
+    "x": 15,
+    "y": 5
+   }
+  },
+  "back/bun/getup1": {
+   "x": 992,
+   "y": 64,
+   "bodyX": 9,
+   "bodyY": 10,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": 13,
+    "y": 14
+   },
+   "bh": {
+    "x": 0,
+    "y": 14
+   },
+   "up": {
     "x": 14,
     "y": 5
    }
   },
   "back/bun/hit": {
-   "x": 416,
+   "x": 1024,
    "y": 64,
    "bodyX": 9,
    "bodyY": 8,
    "bodyW": 14,
-   "hand": 15,
    "shoulder": 12,
-   "fhX": 12,
-   "bhX": 1,
-   "handUp": {
+   "fh": {
+    "x": 15,
+    "y": 9
+   },
+   "bh": {
+    "x": -2,
+    "y": 9
+   },
+   "up": {
     "x": 15,
     "y": 9
    }
   },
   "back/bun/dive": {
-   "x": 448,
+   "x": 1056,
    "y": 64,
    "bodyX": 16,
    "bodyY": 18,
    "bodyW": 14,
-   "hand": 11,
    "shoulder": 11,
-   "fhX": 14,
-   "bhX": 14,
-   "handUp": {
+   "fh": {
+    "x": 14,
+    "y": 11
+   },
+   "bh": {
+    "x": 14,
+    "y": 11
+   },
+   "up": {
     "x": 14,
     "y": 11
    },
    "flat": true
   },
   "back/bun/down": {
-   "x": 480,
+   "x": 1088,
    "y": 64,
    "bodyX": 16,
    "bodyY": 18,
    "bodyW": 14,
-   "hand": 11,
    "shoulder": 11,
-   "fhX": 14,
-   "bhX": 14,
-   "handUp": {
+   "fh": {
+    "x": 14,
+    "y": 11
+   },
+   "bh": {
+    "x": 14,
+    "y": 11
+   },
+   "up": {
     "x": 14,
     "y": 11
    },
    "flat": true
   },
-  "back/band/idle": {
+  "back/band/idle0": {
    "x": 0,
    "y": 96,
    "bodyX": 9,
    "bodyY": 9,
    "bodyW": 14,
-   "hand": 15,
    "shoulder": 12,
-   "fhX": 12,
-   "bhX": 1,
-   "handUp": {
+   "fh": {
+    "x": 12,
+    "y": 15
+   },
+   "bh": {
+    "x": 1,
+    "y": 15
+   },
+   "up": {
+    "x": 14,
+    "y": 5
+   }
+  },
+  "back/band/idle1": {
+   "x": 32,
+   "y": 96,
+   "bodyX": 9,
+   "bodyY": 10,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": 12,
+    "y": 15
+   },
+   "bh": {
+    "x": 1,
+    "y": 15
+   },
+   "up": {
     "x": 14,
     "y": 5
    }
   },
   "back/band/run0": {
-   "x": 32,
+   "x": 64,
    "y": 96,
    "bodyX": 9,
    "bodyY": 9,
    "bodyW": 14,
-   "hand": 15,
    "shoulder": 12,
-   "fhX": 12,
-   "bhX": 1,
-   "handUp": {
+   "fh": {
+    "x": 13,
+    "y": 15
+   },
+   "bh": {
+    "x": 1,
+    "y": 14
+   },
+   "up": {
     "x": 14,
     "y": 5
    }
   },
   "back/band/run1": {
-   "x": 64,
+   "x": 96,
    "y": 96,
    "bodyX": 9,
    "bodyY": 8,
    "bodyW": 14,
-   "hand": 15,
    "shoulder": 12,
-   "fhX": 12,
-   "bhX": 1,
-   "handUp": {
+   "fh": {
+    "x": 14,
+    "y": 15
+   },
+   "bh": {
+    "x": 1,
+    "y": 14
+   },
+   "up": {
     "x": 14,
     "y": 5
    }
   },
   "back/band/run2": {
-   "x": 96,
+   "x": 128,
    "y": 96,
    "bodyX": 9,
    "bodyY": 9,
    "bodyW": 14,
-   "hand": 15,
    "shoulder": 12,
-   "fhX": 12,
-   "bhX": 1,
-   "handUp": {
+   "fh": {
+    "x": 12,
+    "y": 15
+   },
+   "bh": {
+    "x": 1,
+    "y": 15
+   },
+   "up": {
     "x": 14,
     "y": 5
    }
   },
   "back/band/run3": {
-   "x": 128,
-   "y": 96,
-   "bodyX": 9,
-   "bodyY": 8,
-   "bodyW": 14,
-   "hand": 15,
-   "shoulder": 12,
-   "fhX": 12,
-   "bhX": 1,
-   "handUp": {
-    "x": 14,
-    "y": 5
-   }
-  },
-  "back/band/slide": {
    "x": 160,
    "y": 96,
    "bodyX": 9,
    "bodyY": 9,
    "bodyW": 14,
-   "hand": 15,
    "shoulder": 12,
-   "fhX": 12,
-   "bhX": 1,
-   "handUp": {
+   "fh": {
+    "x": 12,
+    "y": 14
+   },
+   "bh": {
+    "x": 0,
+    "y": 15
+   },
+   "up": {
     "x": 14,
     "y": 5
    }
   },
-  "back/band/crouch": {
+  "back/band/run4": {
    "x": 192,
    "y": 96,
    "bodyX": 9,
-   "bodyY": 10,
+   "bodyY": 8,
    "bodyW": 14,
-   "hand": 15,
    "shoulder": 12,
-   "fhX": 12,
-   "bhX": 1,
-   "handUp": {
+   "fh": {
+    "x": 12,
+    "y": 14
+   },
+   "bh": {
+    "x": -1,
+    "y": 15
+   },
+   "up": {
     "x": 14,
     "y": 5
    }
   },
-  "back/band/lunge": {
+  "back/band/run5": {
    "x": 224,
-   "y": 96,
-   "bodyX": 9,
-   "bodyY": 10,
-   "bodyW": 14,
-   "hand": 15,
-   "shoulder": 12,
-   "fhX": 12,
-   "bhX": 1,
-   "handUp": {
-    "x": 14,
-    "y": 5
-   }
-  },
-  "back/band/jump": {
-   "x": 256,
-   "y": 96,
-   "bodyX": 9,
-   "bodyY": 6,
-   "bodyW": 14,
-   "hand": 15,
-   "shoulder": 12,
-   "fhX": 12,
-   "bhX": 1,
-   "handUp": {
-    "x": 14,
-    "y": 5
-   }
-  },
-  "back/band/victory0": {
-   "x": 288,
    "y": 96,
    "bodyX": 9,
    "bodyY": 9,
    "bodyW": 14,
-   "hand": 15,
    "shoulder": 12,
-   "fhX": 12,
-   "bhX": 1,
-   "handUp": {
+   "fh": {
+    "x": 12,
+    "y": 15
+   },
+   "bh": {
+    "x": 1,
+    "y": 15
+   },
+   "up": {
+    "x": 14,
+    "y": 5
+   }
+  },
+  "back/band/slide": {
+   "x": 256,
+   "y": 96,
+   "bodyX": 9,
+   "bodyY": 10,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": 11,
+    "y": 15
+   },
+   "bh": {
+    "x": -3,
+    "y": 14
+   },
+   "up": {
+    "x": 13,
+    "y": 5
+   }
+  },
+  "back/band/crouch": {
+   "x": 288,
+   "y": 96,
+   "bodyX": 9,
+   "bodyY": 10,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": 13,
+    "y": 14
+   },
+   "bh": {
+    "x": 0,
+    "y": 14
+   },
+   "up": {
+    "x": 14,
+    "y": 5
+   }
+  },
+  "back/band/lungeF": {
+   "x": 320,
+   "y": 96,
+   "bodyX": 9,
+   "bodyY": 11,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": 16,
+    "y": 11
+   },
+   "bh": {
+    "x": 0,
+    "y": 15
+   },
+   "up": {
+    "x": 15,
+    "y": 5
+   }
+  },
+  "back/band/lungeB": {
+   "x": 352,
+   "y": 96,
+   "bodyX": 9,
+   "bodyY": 11,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": 13,
+    "y": 15
+   },
+   "bh": {
+    "x": -3,
+    "y": 11
+   },
+   "up": {
+    "x": 13,
+    "y": 5
+   }
+  },
+  "back/band/fore0": {
+   "x": 384,
+   "y": 96,
+   "bodyX": 9,
+   "bodyY": 10,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": 16,
+    "y": 14
+   },
+   "bh": {
+    "x": 1,
+    "y": 14
+   },
+   "up": {
+    "x": 15,
+    "y": 5
+   }
+  },
+  "back/band/fore1": {
+   "x": 416,
+   "y": 96,
+   "bodyX": 9,
+   "bodyY": 9,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": 11,
+    "y": 14
+   },
+   "bh": {
+    "x": -3,
+    "y": 14
+   },
+   "up": {
+    "x": 13,
+    "y": 5
+   }
+  },
+  "back/band/back0": {
+   "x": 448,
+   "y": 96,
+   "bodyX": 9,
+   "bodyY": 10,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": 12,
+    "y": 14
+   },
+   "bh": {
+    "x": -3,
+    "y": 14
+   },
+   "up": {
+    "x": 13,
+    "y": 5
+   }
+  },
+  "back/band/back1": {
+   "x": 480,
+   "y": 96,
+   "bodyX": 9,
+   "bodyY": 9,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": 16,
+    "y": 14
+   },
+   "bh": {
+    "x": 2,
+    "y": 14
+   },
+   "up": {
+    "x": 15,
+    "y": 5
+   }
+  },
+  "back/band/jump0": {
+   "x": 512,
+   "y": 96,
+   "bodyX": 9,
+   "bodyY": 9,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": 14,
+    "y": 3
+   },
+   "bh": {
+    "x": -1,
+    "y": 8
+   },
+   "up": {
+    "x": 14,
+    "y": 3
+   }
+  },
+  "back/band/jump1": {
+   "x": 544,
+   "y": 96,
+   "bodyX": 9,
+   "bodyY": 10,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": 15,
+    "y": 5
+   },
+   "bh": {
+    "x": -2,
+    "y": 14
+   },
+   "up": {
+    "x": 15,
+    "y": 5
+   }
+  },
+  "back/band/jump2": {
+   "x": 576,
+   "y": 96,
+   "bodyX": 9,
+   "bodyY": 9,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": 15,
+    "y": 14
+   },
+   "bh": {
+    "x": -2,
+    "y": 14
+   },
+   "up": {
+    "x": 14,
+    "y": 5
+   }
+  },
+  "back/band/land": {
+   "x": 608,
+   "y": 96,
+   "bodyX": 9,
+   "bodyY": 11,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": 15,
+    "y": 14
+   },
+   "bh": {
+    "x": -2,
+    "y": 14
+   },
+   "up": {
+    "x": 14,
+    "y": 5
+   }
+  },
+  "back/band/serve0": {
+   "x": 640,
+   "y": 96,
+   "bodyX": 9,
+   "bodyY": 9,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": 12,
+    "y": 15
+   },
+   "bh": {
+    "x": 0,
+    "y": 10
+   },
+   "up": {
+    "x": 14,
+    "y": 5
+   }
+  },
+  "back/band/toss0": {
+   "x": 672,
+   "y": 96,
+   "bodyX": 9,
+   "bodyY": 9,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": 14,
+    "y": 15
+   },
+   "bh": {
+    "x": -1,
+    "y": 8
+   },
+   "up": {
+    "x": 14,
+    "y": 5
+   }
+  },
+  "back/band/toss1": {
+   "x": 704,
+   "y": 96,
+   "bodyX": 9,
+   "bodyY": 9,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": 15,
+    "y": 7
+   },
+   "bh": {
+    "x": -1,
+    "y": 3
+   },
+   "up": {
+    "x": 15,
+    "y": 7
+   }
+  },
+  "back/band/toss2": {
+   "x": 736,
+   "y": 96,
+   "bodyX": 9,
+   "bodyY": 10,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": 15,
+    "y": 7
+   },
+   "bh": {
+    "x": -1,
+    "y": 5
+   },
+   "up": {
+    "x": 15,
+    "y": 7
+   }
+  },
+  "back/band/reach": {
+   "x": 768,
+   "y": 96,
+   "bodyX": 9,
+   "bodyY": 9,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": 14,
+    "y": 3
+   },
+   "bh": {
+    "x": 1,
+    "y": 14
+   },
+   "up": {
+    "x": 14,
+    "y": 3
+   }
+  },
+  "back/band/victory0": {
+   "x": 800,
+   "y": 96,
+   "bodyX": 9,
+   "bodyY": 10,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": 14,
+    "y": 5
+   },
+   "bh": {
+    "x": -1,
+    "y": 5
+   },
+   "up": {
     "x": 14,
     "y": 5
    }
   },
   "back/band/victory1": {
-   "x": 320,
+   "x": 832,
    "y": 96,
    "bodyX": 9,
-   "bodyY": 6,
+   "bodyY": 7,
    "bodyW": 14,
-   "hand": 15,
    "shoulder": 12,
-   "fhX": 12,
-   "bhX": 1,
-   "handUp": {
+   "fh": {
+    "x": 14,
+    "y": 5
+   },
+   "bh": {
+    "x": -1,
+    "y": 5
+   },
+   "up": {
     "x": 14,
     "y": 5
    }
   },
-  "back/band/defeat": {
-   "x": 352,
+  "back/band/victory2": {
+   "x": 864,
+   "y": 96,
+   "bodyX": 9,
+   "bodyY": 5,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": 15,
+    "y": 5
+   },
+   "bh": {
+    "x": -2,
+    "y": 5
+   },
+   "up": {
+    "x": 15,
+    "y": 5
+   }
+  },
+  "back/band/defeat0": {
+   "x": 896,
    "y": 96,
    "bodyX": 9,
    "bodyY": 10,
    "bodyW": 14,
-   "hand": 14,
    "shoulder": 11,
-   "fhX": 12,
-   "bhX": 1,
-   "handUp": {
+   "fh": {
+    "x": 12,
+    "y": 14
+   },
+   "bh": {
+    "x": 1,
+    "y": 14
+   },
+   "up": {
     "x": 14,
     "y": 4
    }
   },
-  "back/band/getup": {
-   "x": 384,
+  "back/band/defeat1": {
+   "x": 928,
    "y": 96,
    "bodyX": 9,
    "bodyY": 11,
    "bodyW": 14,
-   "hand": 15,
+   "shoulder": 10,
+   "fh": {
+    "x": 12,
+    "y": 13
+   },
+   "bh": {
+    "x": 1,
+    "y": 13
+   },
+   "up": {
+    "x": 14,
+    "y": 3
+   }
+  },
+  "back/band/getup0": {
+   "x": 960,
+   "y": 96,
+   "bodyX": 9,
+   "bodyY": 11,
+   "bodyW": 14,
    "shoulder": 12,
-   "fhX": 12,
-   "bhX": 1,
-   "handUp": {
+   "fh": {
+    "x": 14,
+    "y": 14
+   },
+   "bh": {
+    "x": 2,
+    "y": 15
+   },
+   "up": {
+    "x": 15,
+    "y": 5
+   }
+  },
+  "back/band/getup1": {
+   "x": 992,
+   "y": 96,
+   "bodyX": 9,
+   "bodyY": 10,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": 13,
+    "y": 14
+   },
+   "bh": {
+    "x": 0,
+    "y": 14
+   },
+   "up": {
     "x": 14,
     "y": 5
    }
   },
   "back/band/hit": {
-   "x": 416,
+   "x": 1024,
    "y": 96,
    "bodyX": 9,
    "bodyY": 8,
    "bodyW": 14,
-   "hand": 15,
    "shoulder": 12,
-   "fhX": 12,
-   "bhX": 1,
-   "handUp": {
+   "fh": {
+    "x": 15,
+    "y": 9
+   },
+   "bh": {
+    "x": -2,
+    "y": 9
+   },
+   "up": {
     "x": 15,
     "y": 9
    }
   },
   "back/band/dive": {
-   "x": 448,
+   "x": 1056,
    "y": 96,
    "bodyX": 16,
    "bodyY": 18,
    "bodyW": 14,
-   "hand": 11,
    "shoulder": 11,
-   "fhX": 14,
-   "bhX": 14,
-   "handUp": {
+   "fh": {
+    "x": 14,
+    "y": 11
+   },
+   "bh": {
+    "x": 14,
+    "y": 11
+   },
+   "up": {
     "x": 14,
     "y": 11
    },
    "flat": true
   },
   "back/band/down": {
-   "x": 480,
+   "x": 1088,
    "y": 96,
    "bodyX": 16,
    "bodyY": 18,
    "bodyW": 14,
-   "hand": 11,
    "shoulder": 11,
-   "fhX": 14,
-   "bhX": 14,
-   "handUp": {
+   "fh": {
+    "x": 14,
+    "y": 11
+   },
+   "bh": {
+    "x": 14,
+    "y": 11
+   },
+   "up": {
     "x": 14,
     "y": 11
    },
    "flat": true
   },
-  "front/cap/idle": {
+  "front/cap/idle0": {
    "x": 0,
    "y": 128,
    "bodyX": 9,
    "bodyY": 9,
    "bodyW": 14,
-   "hand": 15,
    "shoulder": 12,
-   "fhX": 1,
-   "bhX": 12,
-   "handUp": {
+   "fh": {
+    "x": 1,
+    "y": 15
+   },
+   "bh": {
+    "x": 12,
+    "y": 15
+   },
+   "up": {
+    "x": -1,
+    "y": 5
+   }
+  },
+  "front/cap/idle1": {
+   "x": 32,
+   "y": 128,
+   "bodyX": 9,
+   "bodyY": 10,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": 1,
+    "y": 15
+   },
+   "bh": {
+    "x": 12,
+    "y": 15
+   },
+   "up": {
     "x": -1,
     "y": 5
    }
   },
   "front/cap/run0": {
-   "x": 32,
+   "x": 64,
    "y": 128,
    "bodyX": 9,
    "bodyY": 9,
    "bodyW": 14,
-   "hand": 15,
    "shoulder": 12,
-   "fhX": 1,
-   "bhX": 12,
-   "handUp": {
+   "fh": {
+    "x": 0,
+    "y": 15
+   },
+   "bh": {
+    "x": 12,
+    "y": 14
+   },
+   "up": {
     "x": -1,
     "y": 5
    }
   },
   "front/cap/run1": {
-   "x": 64,
+   "x": 96,
    "y": 128,
    "bodyX": 9,
    "bodyY": 8,
    "bodyW": 14,
-   "hand": 15,
    "shoulder": 12,
-   "fhX": 1,
-   "bhX": 12,
-   "handUp": {
+   "fh": {
+    "x": -1,
+    "y": 15
+   },
+   "bh": {
+    "x": 12,
+    "y": 14
+   },
+   "up": {
     "x": -1,
     "y": 5
    }
   },
   "front/cap/run2": {
-   "x": 96,
+   "x": 128,
    "y": 128,
    "bodyX": 9,
    "bodyY": 9,
    "bodyW": 14,
-   "hand": 15,
    "shoulder": 12,
-   "fhX": 1,
-   "bhX": 12,
-   "handUp": {
+   "fh": {
+    "x": 1,
+    "y": 15
+   },
+   "bh": {
+    "x": 12,
+    "y": 15
+   },
+   "up": {
     "x": -1,
     "y": 5
    }
   },
   "front/cap/run3": {
-   "x": 128,
-   "y": 128,
-   "bodyX": 9,
-   "bodyY": 8,
-   "bodyW": 14,
-   "hand": 15,
-   "shoulder": 12,
-   "fhX": 1,
-   "bhX": 12,
-   "handUp": {
-    "x": -1,
-    "y": 5
-   }
-  },
-  "front/cap/slide": {
    "x": 160,
    "y": 128,
    "bodyX": 9,
    "bodyY": 9,
    "bodyW": 14,
-   "hand": 15,
    "shoulder": 12,
-   "fhX": 1,
-   "bhX": 12,
-   "handUp": {
+   "fh": {
+    "x": 1,
+    "y": 14
+   },
+   "bh": {
+    "x": 13,
+    "y": 15
+   },
+   "up": {
     "x": -1,
     "y": 5
    }
   },
-  "front/cap/crouch": {
+  "front/cap/run4": {
    "x": 192,
    "y": 128,
    "bodyX": 9,
-   "bodyY": 10,
+   "bodyY": 8,
    "bodyW": 14,
-   "hand": 15,
    "shoulder": 12,
-   "fhX": 1,
-   "bhX": 12,
-   "handUp": {
+   "fh": {
+    "x": 1,
+    "y": 14
+   },
+   "bh": {
+    "x": 14,
+    "y": 15
+   },
+   "up": {
     "x": -1,
     "y": 5
    }
   },
-  "front/cap/lunge": {
+  "front/cap/run5": {
    "x": 224,
-   "y": 128,
-   "bodyX": 9,
-   "bodyY": 10,
-   "bodyW": 14,
-   "hand": 15,
-   "shoulder": 12,
-   "fhX": 1,
-   "bhX": 12,
-   "handUp": {
-    "x": -1,
-    "y": 5
-   }
-  },
-  "front/cap/jump": {
-   "x": 256,
-   "y": 128,
-   "bodyX": 9,
-   "bodyY": 6,
-   "bodyW": 14,
-   "hand": 15,
-   "shoulder": 12,
-   "fhX": 1,
-   "bhX": 12,
-   "handUp": {
-    "x": -1,
-    "y": 5
-   }
-  },
-  "front/cap/victory0": {
-   "x": 288,
    "y": 128,
    "bodyX": 9,
    "bodyY": 9,
    "bodyW": 14,
-   "hand": 15,
    "shoulder": 12,
-   "fhX": 1,
-   "bhX": 12,
-   "handUp": {
+   "fh": {
+    "x": 1,
+    "y": 15
+   },
+   "bh": {
+    "x": 12,
+    "y": 15
+   },
+   "up": {
+    "x": -1,
+    "y": 5
+   }
+  },
+  "front/cap/slide": {
+   "x": 256,
+   "y": 128,
+   "bodyX": 9,
+   "bodyY": 10,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": 2,
+    "y": 15
+   },
+   "bh": {
+    "x": 16,
+    "y": 14
+   },
+   "up": {
+    "x": 0,
+    "y": 5
+   }
+  },
+  "front/cap/crouch": {
+   "x": 288,
+   "y": 128,
+   "bodyX": 9,
+   "bodyY": 10,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": 0,
+    "y": 14
+   },
+   "bh": {
+    "x": 13,
+    "y": 14
+   },
+   "up": {
+    "x": -1,
+    "y": 5
+   }
+  },
+  "front/cap/lungeF": {
+   "x": 320,
+   "y": 128,
+   "bodyX": 9,
+   "bodyY": 11,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": -3,
+    "y": 11
+   },
+   "bh": {
+    "x": 13,
+    "y": 15
+   },
+   "up": {
+    "x": -2,
+    "y": 5
+   }
+  },
+  "front/cap/lungeB": {
+   "x": 352,
+   "y": 128,
+   "bodyX": 9,
+   "bodyY": 11,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": 0,
+    "y": 15
+   },
+   "bh": {
+    "x": 16,
+    "y": 11
+   },
+   "up": {
+    "x": 0,
+    "y": 5
+   }
+  },
+  "front/cap/fore0": {
+   "x": 384,
+   "y": 128,
+   "bodyX": 9,
+   "bodyY": 10,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": -3,
+    "y": 14
+   },
+   "bh": {
+    "x": 12,
+    "y": 14
+   },
+   "up": {
+    "x": -2,
+    "y": 5
+   }
+  },
+  "front/cap/fore1": {
+   "x": 416,
+   "y": 128,
+   "bodyX": 9,
+   "bodyY": 9,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": 2,
+    "y": 14
+   },
+   "bh": {
+    "x": 16,
+    "y": 14
+   },
+   "up": {
+    "x": 0,
+    "y": 5
+   }
+  },
+  "front/cap/back0": {
+   "x": 448,
+   "y": 128,
+   "bodyX": 9,
+   "bodyY": 10,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": 1,
+    "y": 14
+   },
+   "bh": {
+    "x": 16,
+    "y": 14
+   },
+   "up": {
+    "x": 0,
+    "y": 5
+   }
+  },
+  "front/cap/back1": {
+   "x": 480,
+   "y": 128,
+   "bodyX": 9,
+   "bodyY": 9,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": -3,
+    "y": 14
+   },
+   "bh": {
+    "x": 11,
+    "y": 14
+   },
+   "up": {
+    "x": -2,
+    "y": 5
+   }
+  },
+  "front/cap/jump0": {
+   "x": 512,
+   "y": 128,
+   "bodyX": 9,
+   "bodyY": 9,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": -1,
+    "y": 3
+   },
+   "bh": {
+    "x": 14,
+    "y": 8
+   },
+   "up": {
+    "x": -1,
+    "y": 3
+   }
+  },
+  "front/cap/jump1": {
+   "x": 544,
+   "y": 128,
+   "bodyX": 9,
+   "bodyY": 10,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": -2,
+    "y": 5
+   },
+   "bh": {
+    "x": 15,
+    "y": 14
+   },
+   "up": {
+    "x": -2,
+    "y": 5
+   }
+  },
+  "front/cap/jump2": {
+   "x": 576,
+   "y": 128,
+   "bodyX": 9,
+   "bodyY": 9,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": -2,
+    "y": 14
+   },
+   "bh": {
+    "x": 15,
+    "y": 14
+   },
+   "up": {
+    "x": -1,
+    "y": 5
+   }
+  },
+  "front/cap/land": {
+   "x": 608,
+   "y": 128,
+   "bodyX": 9,
+   "bodyY": 11,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": -2,
+    "y": 14
+   },
+   "bh": {
+    "x": 15,
+    "y": 14
+   },
+   "up": {
+    "x": -1,
+    "y": 5
+   }
+  },
+  "front/cap/serve0": {
+   "x": 640,
+   "y": 128,
+   "bodyX": 9,
+   "bodyY": 9,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": 1,
+    "y": 15
+   },
+   "bh": {
+    "x": 13,
+    "y": 10
+   },
+   "up": {
+    "x": -1,
+    "y": 5
+   }
+  },
+  "front/cap/toss0": {
+   "x": 672,
+   "y": 128,
+   "bodyX": 9,
+   "bodyY": 9,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": -1,
+    "y": 15
+   },
+   "bh": {
+    "x": 14,
+    "y": 8
+   },
+   "up": {
+    "x": -1,
+    "y": 5
+   }
+  },
+  "front/cap/toss1": {
+   "x": 704,
+   "y": 128,
+   "bodyX": 9,
+   "bodyY": 9,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": -2,
+    "y": 7
+   },
+   "bh": {
+    "x": 14,
+    "y": 3
+   },
+   "up": {
+    "x": -2,
+    "y": 7
+   }
+  },
+  "front/cap/toss2": {
+   "x": 736,
+   "y": 128,
+   "bodyX": 9,
+   "bodyY": 10,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": -2,
+    "y": 7
+   },
+   "bh": {
+    "x": 14,
+    "y": 5
+   },
+   "up": {
+    "x": -2,
+    "y": 7
+   }
+  },
+  "front/cap/reach": {
+   "x": 768,
+   "y": 128,
+   "bodyX": 9,
+   "bodyY": 9,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": -1,
+    "y": 3
+   },
+   "bh": {
+    "x": 12,
+    "y": 14
+   },
+   "up": {
+    "x": -1,
+    "y": 3
+   }
+  },
+  "front/cap/victory0": {
+   "x": 800,
+   "y": 128,
+   "bodyX": 9,
+   "bodyY": 10,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": -1,
+    "y": 5
+   },
+   "bh": {
+    "x": 14,
+    "y": 5
+   },
+   "up": {
     "x": -1,
     "y": 5
    }
   },
   "front/cap/victory1": {
-   "x": 320,
+   "x": 832,
    "y": 128,
    "bodyX": 9,
-   "bodyY": 6,
+   "bodyY": 7,
    "bodyW": 14,
-   "hand": 15,
    "shoulder": 12,
-   "fhX": 1,
-   "bhX": 12,
-   "handUp": {
+   "fh": {
+    "x": -1,
+    "y": 5
+   },
+   "bh": {
+    "x": 14,
+    "y": 5
+   },
+   "up": {
     "x": -1,
     "y": 5
    }
   },
-  "front/cap/defeat": {
-   "x": 352,
+  "front/cap/victory2": {
+   "x": 864,
+   "y": 128,
+   "bodyX": 9,
+   "bodyY": 5,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": -2,
+    "y": 5
+   },
+   "bh": {
+    "x": 15,
+    "y": 5
+   },
+   "up": {
+    "x": -2,
+    "y": 5
+   }
+  },
+  "front/cap/defeat0": {
+   "x": 896,
    "y": 128,
    "bodyX": 9,
    "bodyY": 10,
    "bodyW": 14,
-   "hand": 14,
    "shoulder": 11,
-   "fhX": 1,
-   "bhX": 12,
-   "handUp": {
+   "fh": {
+    "x": 1,
+    "y": 14
+   },
+   "bh": {
+    "x": 12,
+    "y": 14
+   },
+   "up": {
     "x": -1,
     "y": 4
    }
   },
-  "front/cap/getup": {
-   "x": 384,
+  "front/cap/defeat1": {
+   "x": 928,
    "y": 128,
    "bodyX": 9,
    "bodyY": 11,
    "bodyW": 14,
-   "hand": 15,
+   "shoulder": 10,
+   "fh": {
+    "x": 1,
+    "y": 13
+   },
+   "bh": {
+    "x": 12,
+    "y": 13
+   },
+   "up": {
+    "x": -1,
+    "y": 3
+   }
+  },
+  "front/cap/getup0": {
+   "x": 960,
+   "y": 128,
+   "bodyX": 9,
+   "bodyY": 11,
+   "bodyW": 14,
    "shoulder": 12,
-   "fhX": 1,
-   "bhX": 12,
-   "handUp": {
+   "fh": {
+    "x": -1,
+    "y": 14
+   },
+   "bh": {
+    "x": 11,
+    "y": 15
+   },
+   "up": {
+    "x": -2,
+    "y": 5
+   }
+  },
+  "front/cap/getup1": {
+   "x": 992,
+   "y": 128,
+   "bodyX": 9,
+   "bodyY": 10,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": 0,
+    "y": 14
+   },
+   "bh": {
+    "x": 13,
+    "y": 14
+   },
+   "up": {
     "x": -1,
     "y": 5
    }
   },
   "front/cap/hit": {
-   "x": 416,
+   "x": 1024,
    "y": 128,
    "bodyX": 9,
    "bodyY": 8,
    "bodyW": 14,
-   "hand": 15,
    "shoulder": 12,
-   "fhX": 1,
-   "bhX": 12,
-   "handUp": {
+   "fh": {
+    "x": -2,
+    "y": 9
+   },
+   "bh": {
+    "x": 15,
+    "y": 9
+   },
+   "up": {
     "x": -2,
     "y": 9
    }
   },
   "front/cap/dive": {
-   "x": 448,
+   "x": 1056,
    "y": 128,
    "bodyX": 16,
    "bodyY": 18,
    "bodyW": 14,
-   "hand": 11,
    "shoulder": 11,
-   "fhX": 14,
-   "bhX": 14,
-   "handUp": {
+   "fh": {
+    "x": 14,
+    "y": 11
+   },
+   "bh": {
+    "x": 14,
+    "y": 11
+   },
+   "up": {
     "x": 14,
     "y": 11
    },
    "flat": true
   },
   "front/cap/down": {
-   "x": 480,
+   "x": 1088,
    "y": 128,
    "bodyX": 16,
    "bodyY": 18,
    "bodyW": 14,
-   "hand": 11,
    "shoulder": 11,
-   "fhX": 14,
-   "bhX": 14,
-   "handUp": {
+   "fh": {
+    "x": 14,
+    "y": 11
+   },
+   "bh": {
+    "x": 14,
+    "y": 11
+   },
+   "up": {
     "x": 14,
     "y": 11
    },
    "flat": true
   },
-  "front/spiky/idle": {
+  "front/spiky/idle0": {
    "x": 0,
    "y": 160,
    "bodyX": 9,
    "bodyY": 9,
    "bodyW": 14,
-   "hand": 15,
    "shoulder": 12,
-   "fhX": 1,
-   "bhX": 12,
-   "handUp": {
+   "fh": {
+    "x": 1,
+    "y": 15
+   },
+   "bh": {
+    "x": 12,
+    "y": 15
+   },
+   "up": {
+    "x": -1,
+    "y": 5
+   }
+  },
+  "front/spiky/idle1": {
+   "x": 32,
+   "y": 160,
+   "bodyX": 9,
+   "bodyY": 10,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": 1,
+    "y": 15
+   },
+   "bh": {
+    "x": 12,
+    "y": 15
+   },
+   "up": {
     "x": -1,
     "y": 5
    }
   },
   "front/spiky/run0": {
-   "x": 32,
+   "x": 64,
    "y": 160,
    "bodyX": 9,
    "bodyY": 9,
    "bodyW": 14,
-   "hand": 15,
    "shoulder": 12,
-   "fhX": 1,
-   "bhX": 12,
-   "handUp": {
+   "fh": {
+    "x": 0,
+    "y": 15
+   },
+   "bh": {
+    "x": 12,
+    "y": 14
+   },
+   "up": {
     "x": -1,
     "y": 5
    }
   },
   "front/spiky/run1": {
-   "x": 64,
+   "x": 96,
    "y": 160,
    "bodyX": 9,
    "bodyY": 8,
    "bodyW": 14,
-   "hand": 15,
    "shoulder": 12,
-   "fhX": 1,
-   "bhX": 12,
-   "handUp": {
+   "fh": {
+    "x": -1,
+    "y": 15
+   },
+   "bh": {
+    "x": 12,
+    "y": 14
+   },
+   "up": {
     "x": -1,
     "y": 5
    }
   },
   "front/spiky/run2": {
-   "x": 96,
+   "x": 128,
    "y": 160,
    "bodyX": 9,
    "bodyY": 9,
    "bodyW": 14,
-   "hand": 15,
    "shoulder": 12,
-   "fhX": 1,
-   "bhX": 12,
-   "handUp": {
+   "fh": {
+    "x": 1,
+    "y": 15
+   },
+   "bh": {
+    "x": 12,
+    "y": 15
+   },
+   "up": {
     "x": -1,
     "y": 5
    }
   },
   "front/spiky/run3": {
-   "x": 128,
-   "y": 160,
-   "bodyX": 9,
-   "bodyY": 8,
-   "bodyW": 14,
-   "hand": 15,
-   "shoulder": 12,
-   "fhX": 1,
-   "bhX": 12,
-   "handUp": {
-    "x": -1,
-    "y": 5
-   }
-  },
-  "front/spiky/slide": {
    "x": 160,
    "y": 160,
    "bodyX": 9,
    "bodyY": 9,
    "bodyW": 14,
-   "hand": 15,
    "shoulder": 12,
-   "fhX": 1,
-   "bhX": 12,
-   "handUp": {
+   "fh": {
+    "x": 1,
+    "y": 14
+   },
+   "bh": {
+    "x": 13,
+    "y": 15
+   },
+   "up": {
     "x": -1,
     "y": 5
    }
   },
-  "front/spiky/crouch": {
+  "front/spiky/run4": {
    "x": 192,
    "y": 160,
    "bodyX": 9,
-   "bodyY": 10,
+   "bodyY": 8,
    "bodyW": 14,
-   "hand": 15,
    "shoulder": 12,
-   "fhX": 1,
-   "bhX": 12,
-   "handUp": {
+   "fh": {
+    "x": 1,
+    "y": 14
+   },
+   "bh": {
+    "x": 14,
+    "y": 15
+   },
+   "up": {
     "x": -1,
     "y": 5
    }
   },
-  "front/spiky/lunge": {
+  "front/spiky/run5": {
    "x": 224,
-   "y": 160,
-   "bodyX": 9,
-   "bodyY": 10,
-   "bodyW": 14,
-   "hand": 15,
-   "shoulder": 12,
-   "fhX": 1,
-   "bhX": 12,
-   "handUp": {
-    "x": -1,
-    "y": 5
-   }
-  },
-  "front/spiky/jump": {
-   "x": 256,
-   "y": 160,
-   "bodyX": 9,
-   "bodyY": 6,
-   "bodyW": 14,
-   "hand": 15,
-   "shoulder": 12,
-   "fhX": 1,
-   "bhX": 12,
-   "handUp": {
-    "x": -1,
-    "y": 5
-   }
-  },
-  "front/spiky/victory0": {
-   "x": 288,
    "y": 160,
    "bodyX": 9,
    "bodyY": 9,
    "bodyW": 14,
-   "hand": 15,
    "shoulder": 12,
-   "fhX": 1,
-   "bhX": 12,
-   "handUp": {
+   "fh": {
+    "x": 1,
+    "y": 15
+   },
+   "bh": {
+    "x": 12,
+    "y": 15
+   },
+   "up": {
+    "x": -1,
+    "y": 5
+   }
+  },
+  "front/spiky/slide": {
+   "x": 256,
+   "y": 160,
+   "bodyX": 9,
+   "bodyY": 10,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": 2,
+    "y": 15
+   },
+   "bh": {
+    "x": 16,
+    "y": 14
+   },
+   "up": {
+    "x": 0,
+    "y": 5
+   }
+  },
+  "front/spiky/crouch": {
+   "x": 288,
+   "y": 160,
+   "bodyX": 9,
+   "bodyY": 10,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": 0,
+    "y": 14
+   },
+   "bh": {
+    "x": 13,
+    "y": 14
+   },
+   "up": {
+    "x": -1,
+    "y": 5
+   }
+  },
+  "front/spiky/lungeF": {
+   "x": 320,
+   "y": 160,
+   "bodyX": 9,
+   "bodyY": 11,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": -3,
+    "y": 11
+   },
+   "bh": {
+    "x": 13,
+    "y": 15
+   },
+   "up": {
+    "x": -2,
+    "y": 5
+   }
+  },
+  "front/spiky/lungeB": {
+   "x": 352,
+   "y": 160,
+   "bodyX": 9,
+   "bodyY": 11,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": 0,
+    "y": 15
+   },
+   "bh": {
+    "x": 16,
+    "y": 11
+   },
+   "up": {
+    "x": 0,
+    "y": 5
+   }
+  },
+  "front/spiky/fore0": {
+   "x": 384,
+   "y": 160,
+   "bodyX": 9,
+   "bodyY": 10,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": -3,
+    "y": 14
+   },
+   "bh": {
+    "x": 12,
+    "y": 14
+   },
+   "up": {
+    "x": -2,
+    "y": 5
+   }
+  },
+  "front/spiky/fore1": {
+   "x": 416,
+   "y": 160,
+   "bodyX": 9,
+   "bodyY": 9,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": 2,
+    "y": 14
+   },
+   "bh": {
+    "x": 16,
+    "y": 14
+   },
+   "up": {
+    "x": 0,
+    "y": 5
+   }
+  },
+  "front/spiky/back0": {
+   "x": 448,
+   "y": 160,
+   "bodyX": 9,
+   "bodyY": 10,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": 1,
+    "y": 14
+   },
+   "bh": {
+    "x": 16,
+    "y": 14
+   },
+   "up": {
+    "x": 0,
+    "y": 5
+   }
+  },
+  "front/spiky/back1": {
+   "x": 480,
+   "y": 160,
+   "bodyX": 9,
+   "bodyY": 9,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": -3,
+    "y": 14
+   },
+   "bh": {
+    "x": 11,
+    "y": 14
+   },
+   "up": {
+    "x": -2,
+    "y": 5
+   }
+  },
+  "front/spiky/jump0": {
+   "x": 512,
+   "y": 160,
+   "bodyX": 9,
+   "bodyY": 9,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": -1,
+    "y": 3
+   },
+   "bh": {
+    "x": 14,
+    "y": 8
+   },
+   "up": {
+    "x": -1,
+    "y": 3
+   }
+  },
+  "front/spiky/jump1": {
+   "x": 544,
+   "y": 160,
+   "bodyX": 9,
+   "bodyY": 10,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": -2,
+    "y": 5
+   },
+   "bh": {
+    "x": 15,
+    "y": 14
+   },
+   "up": {
+    "x": -2,
+    "y": 5
+   }
+  },
+  "front/spiky/jump2": {
+   "x": 576,
+   "y": 160,
+   "bodyX": 9,
+   "bodyY": 9,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": -2,
+    "y": 14
+   },
+   "bh": {
+    "x": 15,
+    "y": 14
+   },
+   "up": {
+    "x": -1,
+    "y": 5
+   }
+  },
+  "front/spiky/land": {
+   "x": 608,
+   "y": 160,
+   "bodyX": 9,
+   "bodyY": 11,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": -2,
+    "y": 14
+   },
+   "bh": {
+    "x": 15,
+    "y": 14
+   },
+   "up": {
+    "x": -1,
+    "y": 5
+   }
+  },
+  "front/spiky/serve0": {
+   "x": 640,
+   "y": 160,
+   "bodyX": 9,
+   "bodyY": 9,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": 1,
+    "y": 15
+   },
+   "bh": {
+    "x": 13,
+    "y": 10
+   },
+   "up": {
+    "x": -1,
+    "y": 5
+   }
+  },
+  "front/spiky/toss0": {
+   "x": 672,
+   "y": 160,
+   "bodyX": 9,
+   "bodyY": 9,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": -1,
+    "y": 15
+   },
+   "bh": {
+    "x": 14,
+    "y": 8
+   },
+   "up": {
+    "x": -1,
+    "y": 5
+   }
+  },
+  "front/spiky/toss1": {
+   "x": 704,
+   "y": 160,
+   "bodyX": 9,
+   "bodyY": 9,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": -2,
+    "y": 7
+   },
+   "bh": {
+    "x": 14,
+    "y": 3
+   },
+   "up": {
+    "x": -2,
+    "y": 7
+   }
+  },
+  "front/spiky/toss2": {
+   "x": 736,
+   "y": 160,
+   "bodyX": 9,
+   "bodyY": 10,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": -2,
+    "y": 7
+   },
+   "bh": {
+    "x": 14,
+    "y": 5
+   },
+   "up": {
+    "x": -2,
+    "y": 7
+   }
+  },
+  "front/spiky/reach": {
+   "x": 768,
+   "y": 160,
+   "bodyX": 9,
+   "bodyY": 9,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": -1,
+    "y": 3
+   },
+   "bh": {
+    "x": 12,
+    "y": 14
+   },
+   "up": {
+    "x": -1,
+    "y": 3
+   }
+  },
+  "front/spiky/victory0": {
+   "x": 800,
+   "y": 160,
+   "bodyX": 9,
+   "bodyY": 10,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": -1,
+    "y": 5
+   },
+   "bh": {
+    "x": 14,
+    "y": 5
+   },
+   "up": {
     "x": -1,
     "y": 5
    }
   },
   "front/spiky/victory1": {
-   "x": 320,
+   "x": 832,
    "y": 160,
    "bodyX": 9,
-   "bodyY": 6,
+   "bodyY": 7,
    "bodyW": 14,
-   "hand": 15,
    "shoulder": 12,
-   "fhX": 1,
-   "bhX": 12,
-   "handUp": {
+   "fh": {
+    "x": -1,
+    "y": 5
+   },
+   "bh": {
+    "x": 14,
+    "y": 5
+   },
+   "up": {
     "x": -1,
     "y": 5
    }
   },
-  "front/spiky/defeat": {
-   "x": 352,
+  "front/spiky/victory2": {
+   "x": 864,
+   "y": 160,
+   "bodyX": 9,
+   "bodyY": 5,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": -2,
+    "y": 5
+   },
+   "bh": {
+    "x": 15,
+    "y": 5
+   },
+   "up": {
+    "x": -2,
+    "y": 5
+   }
+  },
+  "front/spiky/defeat0": {
+   "x": 896,
    "y": 160,
    "bodyX": 9,
    "bodyY": 10,
    "bodyW": 14,
-   "hand": 14,
    "shoulder": 11,
-   "fhX": 1,
-   "bhX": 12,
-   "handUp": {
+   "fh": {
+    "x": 1,
+    "y": 14
+   },
+   "bh": {
+    "x": 12,
+    "y": 14
+   },
+   "up": {
     "x": -1,
     "y": 4
    }
   },
-  "front/spiky/getup": {
-   "x": 384,
+  "front/spiky/defeat1": {
+   "x": 928,
    "y": 160,
    "bodyX": 9,
    "bodyY": 11,
    "bodyW": 14,
-   "hand": 15,
+   "shoulder": 10,
+   "fh": {
+    "x": 1,
+    "y": 13
+   },
+   "bh": {
+    "x": 12,
+    "y": 13
+   },
+   "up": {
+    "x": -1,
+    "y": 3
+   }
+  },
+  "front/spiky/getup0": {
+   "x": 960,
+   "y": 160,
+   "bodyX": 9,
+   "bodyY": 11,
+   "bodyW": 14,
    "shoulder": 12,
-   "fhX": 1,
-   "bhX": 12,
-   "handUp": {
+   "fh": {
+    "x": -1,
+    "y": 14
+   },
+   "bh": {
+    "x": 11,
+    "y": 15
+   },
+   "up": {
+    "x": -2,
+    "y": 5
+   }
+  },
+  "front/spiky/getup1": {
+   "x": 992,
+   "y": 160,
+   "bodyX": 9,
+   "bodyY": 10,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": 0,
+    "y": 14
+   },
+   "bh": {
+    "x": 13,
+    "y": 14
+   },
+   "up": {
     "x": -1,
     "y": 5
    }
   },
   "front/spiky/hit": {
-   "x": 416,
+   "x": 1024,
    "y": 160,
    "bodyX": 9,
    "bodyY": 8,
    "bodyW": 14,
-   "hand": 15,
    "shoulder": 12,
-   "fhX": 1,
-   "bhX": 12,
-   "handUp": {
+   "fh": {
+    "x": -2,
+    "y": 9
+   },
+   "bh": {
+    "x": 15,
+    "y": 9
+   },
+   "up": {
     "x": -2,
     "y": 9
    }
   },
   "front/spiky/dive": {
-   "x": 448,
+   "x": 1056,
    "y": 160,
    "bodyX": 16,
    "bodyY": 18,
    "bodyW": 14,
-   "hand": 11,
    "shoulder": 11,
-   "fhX": 14,
-   "bhX": 14,
-   "handUp": {
+   "fh": {
+    "x": 14,
+    "y": 11
+   },
+   "bh": {
+    "x": 14,
+    "y": 11
+   },
+   "up": {
     "x": 14,
     "y": 11
    },
    "flat": true
   },
   "front/spiky/down": {
-   "x": 480,
+   "x": 1088,
    "y": 160,
    "bodyX": 16,
    "bodyY": 18,
    "bodyW": 14,
-   "hand": 11,
    "shoulder": 11,
-   "fhX": 14,
-   "bhX": 14,
-   "handUp": {
+   "fh": {
+    "x": 14,
+    "y": 11
+   },
+   "bh": {
+    "x": 14,
+    "y": 11
+   },
+   "up": {
     "x": 14,
     "y": 11
    },
    "flat": true
   },
-  "front/bun/idle": {
+  "front/bun/idle0": {
    "x": 0,
    "y": 192,
    "bodyX": 9,
    "bodyY": 9,
    "bodyW": 14,
-   "hand": 15,
    "shoulder": 12,
-   "fhX": 1,
-   "bhX": 12,
-   "handUp": {
+   "fh": {
+    "x": 1,
+    "y": 15
+   },
+   "bh": {
+    "x": 12,
+    "y": 15
+   },
+   "up": {
+    "x": -1,
+    "y": 5
+   }
+  },
+  "front/bun/idle1": {
+   "x": 32,
+   "y": 192,
+   "bodyX": 9,
+   "bodyY": 10,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": 1,
+    "y": 15
+   },
+   "bh": {
+    "x": 12,
+    "y": 15
+   },
+   "up": {
     "x": -1,
     "y": 5
    }
   },
   "front/bun/run0": {
-   "x": 32,
+   "x": 64,
    "y": 192,
    "bodyX": 9,
    "bodyY": 9,
    "bodyW": 14,
-   "hand": 15,
    "shoulder": 12,
-   "fhX": 1,
-   "bhX": 12,
-   "handUp": {
+   "fh": {
+    "x": 0,
+    "y": 15
+   },
+   "bh": {
+    "x": 12,
+    "y": 14
+   },
+   "up": {
     "x": -1,
     "y": 5
    }
   },
   "front/bun/run1": {
-   "x": 64,
+   "x": 96,
    "y": 192,
    "bodyX": 9,
    "bodyY": 8,
    "bodyW": 14,
-   "hand": 15,
    "shoulder": 12,
-   "fhX": 1,
-   "bhX": 12,
-   "handUp": {
+   "fh": {
+    "x": -1,
+    "y": 15
+   },
+   "bh": {
+    "x": 12,
+    "y": 14
+   },
+   "up": {
     "x": -1,
     "y": 5
    }
   },
   "front/bun/run2": {
-   "x": 96,
+   "x": 128,
    "y": 192,
    "bodyX": 9,
    "bodyY": 9,
    "bodyW": 14,
-   "hand": 15,
    "shoulder": 12,
-   "fhX": 1,
-   "bhX": 12,
-   "handUp": {
+   "fh": {
+    "x": 1,
+    "y": 15
+   },
+   "bh": {
+    "x": 12,
+    "y": 15
+   },
+   "up": {
     "x": -1,
     "y": 5
    }
   },
   "front/bun/run3": {
-   "x": 128,
-   "y": 192,
-   "bodyX": 9,
-   "bodyY": 8,
-   "bodyW": 14,
-   "hand": 15,
-   "shoulder": 12,
-   "fhX": 1,
-   "bhX": 12,
-   "handUp": {
-    "x": -1,
-    "y": 5
-   }
-  },
-  "front/bun/slide": {
    "x": 160,
    "y": 192,
    "bodyX": 9,
    "bodyY": 9,
    "bodyW": 14,
-   "hand": 15,
    "shoulder": 12,
-   "fhX": 1,
-   "bhX": 12,
-   "handUp": {
+   "fh": {
+    "x": 1,
+    "y": 14
+   },
+   "bh": {
+    "x": 13,
+    "y": 15
+   },
+   "up": {
     "x": -1,
     "y": 5
    }
   },
-  "front/bun/crouch": {
+  "front/bun/run4": {
    "x": 192,
    "y": 192,
    "bodyX": 9,
-   "bodyY": 10,
+   "bodyY": 8,
    "bodyW": 14,
-   "hand": 15,
    "shoulder": 12,
-   "fhX": 1,
-   "bhX": 12,
-   "handUp": {
+   "fh": {
+    "x": 1,
+    "y": 14
+   },
+   "bh": {
+    "x": 14,
+    "y": 15
+   },
+   "up": {
     "x": -1,
     "y": 5
    }
   },
-  "front/bun/lunge": {
+  "front/bun/run5": {
    "x": 224,
-   "y": 192,
-   "bodyX": 9,
-   "bodyY": 10,
-   "bodyW": 14,
-   "hand": 15,
-   "shoulder": 12,
-   "fhX": 1,
-   "bhX": 12,
-   "handUp": {
-    "x": -1,
-    "y": 5
-   }
-  },
-  "front/bun/jump": {
-   "x": 256,
-   "y": 192,
-   "bodyX": 9,
-   "bodyY": 6,
-   "bodyW": 14,
-   "hand": 15,
-   "shoulder": 12,
-   "fhX": 1,
-   "bhX": 12,
-   "handUp": {
-    "x": -1,
-    "y": 5
-   }
-  },
-  "front/bun/victory0": {
-   "x": 288,
    "y": 192,
    "bodyX": 9,
    "bodyY": 9,
    "bodyW": 14,
-   "hand": 15,
    "shoulder": 12,
-   "fhX": 1,
-   "bhX": 12,
-   "handUp": {
+   "fh": {
+    "x": 1,
+    "y": 15
+   },
+   "bh": {
+    "x": 12,
+    "y": 15
+   },
+   "up": {
+    "x": -1,
+    "y": 5
+   }
+  },
+  "front/bun/slide": {
+   "x": 256,
+   "y": 192,
+   "bodyX": 9,
+   "bodyY": 10,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": 2,
+    "y": 15
+   },
+   "bh": {
+    "x": 16,
+    "y": 14
+   },
+   "up": {
+    "x": 0,
+    "y": 5
+   }
+  },
+  "front/bun/crouch": {
+   "x": 288,
+   "y": 192,
+   "bodyX": 9,
+   "bodyY": 10,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": 0,
+    "y": 14
+   },
+   "bh": {
+    "x": 13,
+    "y": 14
+   },
+   "up": {
+    "x": -1,
+    "y": 5
+   }
+  },
+  "front/bun/lungeF": {
+   "x": 320,
+   "y": 192,
+   "bodyX": 9,
+   "bodyY": 11,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": -3,
+    "y": 11
+   },
+   "bh": {
+    "x": 13,
+    "y": 15
+   },
+   "up": {
+    "x": -2,
+    "y": 5
+   }
+  },
+  "front/bun/lungeB": {
+   "x": 352,
+   "y": 192,
+   "bodyX": 9,
+   "bodyY": 11,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": 0,
+    "y": 15
+   },
+   "bh": {
+    "x": 16,
+    "y": 11
+   },
+   "up": {
+    "x": 0,
+    "y": 5
+   }
+  },
+  "front/bun/fore0": {
+   "x": 384,
+   "y": 192,
+   "bodyX": 9,
+   "bodyY": 10,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": -3,
+    "y": 14
+   },
+   "bh": {
+    "x": 12,
+    "y": 14
+   },
+   "up": {
+    "x": -2,
+    "y": 5
+   }
+  },
+  "front/bun/fore1": {
+   "x": 416,
+   "y": 192,
+   "bodyX": 9,
+   "bodyY": 9,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": 2,
+    "y": 14
+   },
+   "bh": {
+    "x": 16,
+    "y": 14
+   },
+   "up": {
+    "x": 0,
+    "y": 5
+   }
+  },
+  "front/bun/back0": {
+   "x": 448,
+   "y": 192,
+   "bodyX": 9,
+   "bodyY": 10,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": 1,
+    "y": 14
+   },
+   "bh": {
+    "x": 16,
+    "y": 14
+   },
+   "up": {
+    "x": 0,
+    "y": 5
+   }
+  },
+  "front/bun/back1": {
+   "x": 480,
+   "y": 192,
+   "bodyX": 9,
+   "bodyY": 9,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": -3,
+    "y": 14
+   },
+   "bh": {
+    "x": 11,
+    "y": 14
+   },
+   "up": {
+    "x": -2,
+    "y": 5
+   }
+  },
+  "front/bun/jump0": {
+   "x": 512,
+   "y": 192,
+   "bodyX": 9,
+   "bodyY": 9,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": -1,
+    "y": 3
+   },
+   "bh": {
+    "x": 14,
+    "y": 8
+   },
+   "up": {
+    "x": -1,
+    "y": 3
+   }
+  },
+  "front/bun/jump1": {
+   "x": 544,
+   "y": 192,
+   "bodyX": 9,
+   "bodyY": 10,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": -2,
+    "y": 5
+   },
+   "bh": {
+    "x": 15,
+    "y": 14
+   },
+   "up": {
+    "x": -2,
+    "y": 5
+   }
+  },
+  "front/bun/jump2": {
+   "x": 576,
+   "y": 192,
+   "bodyX": 9,
+   "bodyY": 9,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": -2,
+    "y": 14
+   },
+   "bh": {
+    "x": 15,
+    "y": 14
+   },
+   "up": {
+    "x": -1,
+    "y": 5
+   }
+  },
+  "front/bun/land": {
+   "x": 608,
+   "y": 192,
+   "bodyX": 9,
+   "bodyY": 11,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": -2,
+    "y": 14
+   },
+   "bh": {
+    "x": 15,
+    "y": 14
+   },
+   "up": {
+    "x": -1,
+    "y": 5
+   }
+  },
+  "front/bun/serve0": {
+   "x": 640,
+   "y": 192,
+   "bodyX": 9,
+   "bodyY": 9,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": 1,
+    "y": 15
+   },
+   "bh": {
+    "x": 13,
+    "y": 10
+   },
+   "up": {
+    "x": -1,
+    "y": 5
+   }
+  },
+  "front/bun/toss0": {
+   "x": 672,
+   "y": 192,
+   "bodyX": 9,
+   "bodyY": 9,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": -1,
+    "y": 15
+   },
+   "bh": {
+    "x": 14,
+    "y": 8
+   },
+   "up": {
+    "x": -1,
+    "y": 5
+   }
+  },
+  "front/bun/toss1": {
+   "x": 704,
+   "y": 192,
+   "bodyX": 9,
+   "bodyY": 9,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": -2,
+    "y": 7
+   },
+   "bh": {
+    "x": 14,
+    "y": 3
+   },
+   "up": {
+    "x": -2,
+    "y": 7
+   }
+  },
+  "front/bun/toss2": {
+   "x": 736,
+   "y": 192,
+   "bodyX": 9,
+   "bodyY": 10,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": -2,
+    "y": 7
+   },
+   "bh": {
+    "x": 14,
+    "y": 5
+   },
+   "up": {
+    "x": -2,
+    "y": 7
+   }
+  },
+  "front/bun/reach": {
+   "x": 768,
+   "y": 192,
+   "bodyX": 9,
+   "bodyY": 9,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": -1,
+    "y": 3
+   },
+   "bh": {
+    "x": 12,
+    "y": 14
+   },
+   "up": {
+    "x": -1,
+    "y": 3
+   }
+  },
+  "front/bun/victory0": {
+   "x": 800,
+   "y": 192,
+   "bodyX": 9,
+   "bodyY": 10,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": -1,
+    "y": 5
+   },
+   "bh": {
+    "x": 14,
+    "y": 5
+   },
+   "up": {
     "x": -1,
     "y": 5
    }
   },
   "front/bun/victory1": {
-   "x": 320,
+   "x": 832,
    "y": 192,
    "bodyX": 9,
-   "bodyY": 6,
+   "bodyY": 7,
    "bodyW": 14,
-   "hand": 15,
    "shoulder": 12,
-   "fhX": 1,
-   "bhX": 12,
-   "handUp": {
+   "fh": {
+    "x": -1,
+    "y": 5
+   },
+   "bh": {
+    "x": 14,
+    "y": 5
+   },
+   "up": {
     "x": -1,
     "y": 5
    }
   },
-  "front/bun/defeat": {
-   "x": 352,
+  "front/bun/victory2": {
+   "x": 864,
+   "y": 192,
+   "bodyX": 9,
+   "bodyY": 5,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": -2,
+    "y": 5
+   },
+   "bh": {
+    "x": 15,
+    "y": 5
+   },
+   "up": {
+    "x": -2,
+    "y": 5
+   }
+  },
+  "front/bun/defeat0": {
+   "x": 896,
    "y": 192,
    "bodyX": 9,
    "bodyY": 10,
    "bodyW": 14,
-   "hand": 14,
    "shoulder": 11,
-   "fhX": 1,
-   "bhX": 12,
-   "handUp": {
+   "fh": {
+    "x": 1,
+    "y": 14
+   },
+   "bh": {
+    "x": 12,
+    "y": 14
+   },
+   "up": {
     "x": -1,
     "y": 4
    }
   },
-  "front/bun/getup": {
-   "x": 384,
+  "front/bun/defeat1": {
+   "x": 928,
    "y": 192,
    "bodyX": 9,
    "bodyY": 11,
    "bodyW": 14,
-   "hand": 15,
+   "shoulder": 10,
+   "fh": {
+    "x": 1,
+    "y": 13
+   },
+   "bh": {
+    "x": 12,
+    "y": 13
+   },
+   "up": {
+    "x": -1,
+    "y": 3
+   }
+  },
+  "front/bun/getup0": {
+   "x": 960,
+   "y": 192,
+   "bodyX": 9,
+   "bodyY": 11,
+   "bodyW": 14,
    "shoulder": 12,
-   "fhX": 1,
-   "bhX": 12,
-   "handUp": {
+   "fh": {
+    "x": -1,
+    "y": 14
+   },
+   "bh": {
+    "x": 11,
+    "y": 15
+   },
+   "up": {
+    "x": -2,
+    "y": 5
+   }
+  },
+  "front/bun/getup1": {
+   "x": 992,
+   "y": 192,
+   "bodyX": 9,
+   "bodyY": 10,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": 0,
+    "y": 14
+   },
+   "bh": {
+    "x": 13,
+    "y": 14
+   },
+   "up": {
     "x": -1,
     "y": 5
    }
   },
   "front/bun/hit": {
-   "x": 416,
+   "x": 1024,
    "y": 192,
    "bodyX": 9,
    "bodyY": 8,
    "bodyW": 14,
-   "hand": 15,
    "shoulder": 12,
-   "fhX": 1,
-   "bhX": 12,
-   "handUp": {
+   "fh": {
+    "x": -2,
+    "y": 9
+   },
+   "bh": {
+    "x": 15,
+    "y": 9
+   },
+   "up": {
     "x": -2,
     "y": 9
    }
   },
   "front/bun/dive": {
-   "x": 448,
+   "x": 1056,
    "y": 192,
    "bodyX": 16,
    "bodyY": 18,
    "bodyW": 14,
-   "hand": 11,
    "shoulder": 11,
-   "fhX": 14,
-   "bhX": 14,
-   "handUp": {
+   "fh": {
+    "x": 14,
+    "y": 11
+   },
+   "bh": {
+    "x": 14,
+    "y": 11
+   },
+   "up": {
     "x": 14,
     "y": 11
    },
    "flat": true
   },
   "front/bun/down": {
-   "x": 480,
+   "x": 1088,
    "y": 192,
    "bodyX": 16,
    "bodyY": 18,
    "bodyW": 14,
-   "hand": 11,
    "shoulder": 11,
-   "fhX": 14,
-   "bhX": 14,
-   "handUp": {
+   "fh": {
+    "x": 14,
+    "y": 11
+   },
+   "bh": {
+    "x": 14,
+    "y": 11
+   },
+   "up": {
     "x": 14,
     "y": 11
    },
    "flat": true
   },
-  "front/band/idle": {
+  "front/band/idle0": {
    "x": 0,
    "y": 224,
    "bodyX": 9,
    "bodyY": 9,
    "bodyW": 14,
-   "hand": 15,
    "shoulder": 12,
-   "fhX": 1,
-   "bhX": 12,
-   "handUp": {
+   "fh": {
+    "x": 1,
+    "y": 15
+   },
+   "bh": {
+    "x": 12,
+    "y": 15
+   },
+   "up": {
+    "x": -1,
+    "y": 5
+   }
+  },
+  "front/band/idle1": {
+   "x": 32,
+   "y": 224,
+   "bodyX": 9,
+   "bodyY": 10,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": 1,
+    "y": 15
+   },
+   "bh": {
+    "x": 12,
+    "y": 15
+   },
+   "up": {
     "x": -1,
     "y": 5
    }
   },
   "front/band/run0": {
-   "x": 32,
+   "x": 64,
    "y": 224,
    "bodyX": 9,
    "bodyY": 9,
    "bodyW": 14,
-   "hand": 15,
    "shoulder": 12,
-   "fhX": 1,
-   "bhX": 12,
-   "handUp": {
+   "fh": {
+    "x": 0,
+    "y": 15
+   },
+   "bh": {
+    "x": 12,
+    "y": 14
+   },
+   "up": {
     "x": -1,
     "y": 5
    }
   },
   "front/band/run1": {
-   "x": 64,
+   "x": 96,
    "y": 224,
    "bodyX": 9,
    "bodyY": 8,
    "bodyW": 14,
-   "hand": 15,
    "shoulder": 12,
-   "fhX": 1,
-   "bhX": 12,
-   "handUp": {
+   "fh": {
+    "x": -1,
+    "y": 15
+   },
+   "bh": {
+    "x": 12,
+    "y": 14
+   },
+   "up": {
     "x": -1,
     "y": 5
    }
   },
   "front/band/run2": {
-   "x": 96,
+   "x": 128,
    "y": 224,
    "bodyX": 9,
    "bodyY": 9,
    "bodyW": 14,
-   "hand": 15,
    "shoulder": 12,
-   "fhX": 1,
-   "bhX": 12,
-   "handUp": {
+   "fh": {
+    "x": 1,
+    "y": 15
+   },
+   "bh": {
+    "x": 12,
+    "y": 15
+   },
+   "up": {
     "x": -1,
     "y": 5
    }
   },
   "front/band/run3": {
-   "x": 128,
-   "y": 224,
-   "bodyX": 9,
-   "bodyY": 8,
-   "bodyW": 14,
-   "hand": 15,
-   "shoulder": 12,
-   "fhX": 1,
-   "bhX": 12,
-   "handUp": {
-    "x": -1,
-    "y": 5
-   }
-  },
-  "front/band/slide": {
    "x": 160,
    "y": 224,
    "bodyX": 9,
    "bodyY": 9,
    "bodyW": 14,
-   "hand": 15,
    "shoulder": 12,
-   "fhX": 1,
-   "bhX": 12,
-   "handUp": {
+   "fh": {
+    "x": 1,
+    "y": 14
+   },
+   "bh": {
+    "x": 13,
+    "y": 15
+   },
+   "up": {
     "x": -1,
     "y": 5
    }
   },
-  "front/band/crouch": {
+  "front/band/run4": {
    "x": 192,
    "y": 224,
    "bodyX": 9,
-   "bodyY": 10,
+   "bodyY": 8,
    "bodyW": 14,
-   "hand": 15,
    "shoulder": 12,
-   "fhX": 1,
-   "bhX": 12,
-   "handUp": {
+   "fh": {
+    "x": 1,
+    "y": 14
+   },
+   "bh": {
+    "x": 14,
+    "y": 15
+   },
+   "up": {
     "x": -1,
     "y": 5
    }
   },
-  "front/band/lunge": {
+  "front/band/run5": {
    "x": 224,
-   "y": 224,
-   "bodyX": 9,
-   "bodyY": 10,
-   "bodyW": 14,
-   "hand": 15,
-   "shoulder": 12,
-   "fhX": 1,
-   "bhX": 12,
-   "handUp": {
-    "x": -1,
-    "y": 5
-   }
-  },
-  "front/band/jump": {
-   "x": 256,
-   "y": 224,
-   "bodyX": 9,
-   "bodyY": 6,
-   "bodyW": 14,
-   "hand": 15,
-   "shoulder": 12,
-   "fhX": 1,
-   "bhX": 12,
-   "handUp": {
-    "x": -1,
-    "y": 5
-   }
-  },
-  "front/band/victory0": {
-   "x": 288,
    "y": 224,
    "bodyX": 9,
    "bodyY": 9,
    "bodyW": 14,
-   "hand": 15,
    "shoulder": 12,
-   "fhX": 1,
-   "bhX": 12,
-   "handUp": {
+   "fh": {
+    "x": 1,
+    "y": 15
+   },
+   "bh": {
+    "x": 12,
+    "y": 15
+   },
+   "up": {
+    "x": -1,
+    "y": 5
+   }
+  },
+  "front/band/slide": {
+   "x": 256,
+   "y": 224,
+   "bodyX": 9,
+   "bodyY": 10,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": 2,
+    "y": 15
+   },
+   "bh": {
+    "x": 16,
+    "y": 14
+   },
+   "up": {
+    "x": 0,
+    "y": 5
+   }
+  },
+  "front/band/crouch": {
+   "x": 288,
+   "y": 224,
+   "bodyX": 9,
+   "bodyY": 10,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": 0,
+    "y": 14
+   },
+   "bh": {
+    "x": 13,
+    "y": 14
+   },
+   "up": {
+    "x": -1,
+    "y": 5
+   }
+  },
+  "front/band/lungeF": {
+   "x": 320,
+   "y": 224,
+   "bodyX": 9,
+   "bodyY": 11,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": -3,
+    "y": 11
+   },
+   "bh": {
+    "x": 13,
+    "y": 15
+   },
+   "up": {
+    "x": -2,
+    "y": 5
+   }
+  },
+  "front/band/lungeB": {
+   "x": 352,
+   "y": 224,
+   "bodyX": 9,
+   "bodyY": 11,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": 0,
+    "y": 15
+   },
+   "bh": {
+    "x": 16,
+    "y": 11
+   },
+   "up": {
+    "x": 0,
+    "y": 5
+   }
+  },
+  "front/band/fore0": {
+   "x": 384,
+   "y": 224,
+   "bodyX": 9,
+   "bodyY": 10,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": -3,
+    "y": 14
+   },
+   "bh": {
+    "x": 12,
+    "y": 14
+   },
+   "up": {
+    "x": -2,
+    "y": 5
+   }
+  },
+  "front/band/fore1": {
+   "x": 416,
+   "y": 224,
+   "bodyX": 9,
+   "bodyY": 9,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": 2,
+    "y": 14
+   },
+   "bh": {
+    "x": 16,
+    "y": 14
+   },
+   "up": {
+    "x": 0,
+    "y": 5
+   }
+  },
+  "front/band/back0": {
+   "x": 448,
+   "y": 224,
+   "bodyX": 9,
+   "bodyY": 10,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": 1,
+    "y": 14
+   },
+   "bh": {
+    "x": 16,
+    "y": 14
+   },
+   "up": {
+    "x": 0,
+    "y": 5
+   }
+  },
+  "front/band/back1": {
+   "x": 480,
+   "y": 224,
+   "bodyX": 9,
+   "bodyY": 9,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": -3,
+    "y": 14
+   },
+   "bh": {
+    "x": 11,
+    "y": 14
+   },
+   "up": {
+    "x": -2,
+    "y": 5
+   }
+  },
+  "front/band/jump0": {
+   "x": 512,
+   "y": 224,
+   "bodyX": 9,
+   "bodyY": 9,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": -1,
+    "y": 3
+   },
+   "bh": {
+    "x": 14,
+    "y": 8
+   },
+   "up": {
+    "x": -1,
+    "y": 3
+   }
+  },
+  "front/band/jump1": {
+   "x": 544,
+   "y": 224,
+   "bodyX": 9,
+   "bodyY": 10,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": -2,
+    "y": 5
+   },
+   "bh": {
+    "x": 15,
+    "y": 14
+   },
+   "up": {
+    "x": -2,
+    "y": 5
+   }
+  },
+  "front/band/jump2": {
+   "x": 576,
+   "y": 224,
+   "bodyX": 9,
+   "bodyY": 9,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": -2,
+    "y": 14
+   },
+   "bh": {
+    "x": 15,
+    "y": 14
+   },
+   "up": {
+    "x": -1,
+    "y": 5
+   }
+  },
+  "front/band/land": {
+   "x": 608,
+   "y": 224,
+   "bodyX": 9,
+   "bodyY": 11,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": -2,
+    "y": 14
+   },
+   "bh": {
+    "x": 15,
+    "y": 14
+   },
+   "up": {
+    "x": -1,
+    "y": 5
+   }
+  },
+  "front/band/serve0": {
+   "x": 640,
+   "y": 224,
+   "bodyX": 9,
+   "bodyY": 9,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": 1,
+    "y": 15
+   },
+   "bh": {
+    "x": 13,
+    "y": 10
+   },
+   "up": {
+    "x": -1,
+    "y": 5
+   }
+  },
+  "front/band/toss0": {
+   "x": 672,
+   "y": 224,
+   "bodyX": 9,
+   "bodyY": 9,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": -1,
+    "y": 15
+   },
+   "bh": {
+    "x": 14,
+    "y": 8
+   },
+   "up": {
+    "x": -1,
+    "y": 5
+   }
+  },
+  "front/band/toss1": {
+   "x": 704,
+   "y": 224,
+   "bodyX": 9,
+   "bodyY": 9,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": -2,
+    "y": 7
+   },
+   "bh": {
+    "x": 14,
+    "y": 3
+   },
+   "up": {
+    "x": -2,
+    "y": 7
+   }
+  },
+  "front/band/toss2": {
+   "x": 736,
+   "y": 224,
+   "bodyX": 9,
+   "bodyY": 10,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": -2,
+    "y": 7
+   },
+   "bh": {
+    "x": 14,
+    "y": 5
+   },
+   "up": {
+    "x": -2,
+    "y": 7
+   }
+  },
+  "front/band/reach": {
+   "x": 768,
+   "y": 224,
+   "bodyX": 9,
+   "bodyY": 9,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": -1,
+    "y": 3
+   },
+   "bh": {
+    "x": 12,
+    "y": 14
+   },
+   "up": {
+    "x": -1,
+    "y": 3
+   }
+  },
+  "front/band/victory0": {
+   "x": 800,
+   "y": 224,
+   "bodyX": 9,
+   "bodyY": 10,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": -1,
+    "y": 5
+   },
+   "bh": {
+    "x": 14,
+    "y": 5
+   },
+   "up": {
     "x": -1,
     "y": 5
    }
   },
   "front/band/victory1": {
-   "x": 320,
+   "x": 832,
    "y": 224,
    "bodyX": 9,
-   "bodyY": 6,
+   "bodyY": 7,
    "bodyW": 14,
-   "hand": 15,
    "shoulder": 12,
-   "fhX": 1,
-   "bhX": 12,
-   "handUp": {
+   "fh": {
+    "x": -1,
+    "y": 5
+   },
+   "bh": {
+    "x": 14,
+    "y": 5
+   },
+   "up": {
     "x": -1,
     "y": 5
    }
   },
-  "front/band/defeat": {
-   "x": 352,
+  "front/band/victory2": {
+   "x": 864,
+   "y": 224,
+   "bodyX": 9,
+   "bodyY": 5,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": -2,
+    "y": 5
+   },
+   "bh": {
+    "x": 15,
+    "y": 5
+   },
+   "up": {
+    "x": -2,
+    "y": 5
+   }
+  },
+  "front/band/defeat0": {
+   "x": 896,
    "y": 224,
    "bodyX": 9,
    "bodyY": 10,
    "bodyW": 14,
-   "hand": 14,
    "shoulder": 11,
-   "fhX": 1,
-   "bhX": 12,
-   "handUp": {
+   "fh": {
+    "x": 1,
+    "y": 14
+   },
+   "bh": {
+    "x": 12,
+    "y": 14
+   },
+   "up": {
     "x": -1,
     "y": 4
    }
   },
-  "front/band/getup": {
-   "x": 384,
+  "front/band/defeat1": {
+   "x": 928,
    "y": 224,
    "bodyX": 9,
    "bodyY": 11,
    "bodyW": 14,
-   "hand": 15,
+   "shoulder": 10,
+   "fh": {
+    "x": 1,
+    "y": 13
+   },
+   "bh": {
+    "x": 12,
+    "y": 13
+   },
+   "up": {
+    "x": -1,
+    "y": 3
+   }
+  },
+  "front/band/getup0": {
+   "x": 960,
+   "y": 224,
+   "bodyX": 9,
+   "bodyY": 11,
+   "bodyW": 14,
    "shoulder": 12,
-   "fhX": 1,
-   "bhX": 12,
-   "handUp": {
+   "fh": {
+    "x": -1,
+    "y": 14
+   },
+   "bh": {
+    "x": 11,
+    "y": 15
+   },
+   "up": {
+    "x": -2,
+    "y": 5
+   }
+  },
+  "front/band/getup1": {
+   "x": 992,
+   "y": 224,
+   "bodyX": 9,
+   "bodyY": 10,
+   "bodyW": 14,
+   "shoulder": 12,
+   "fh": {
+    "x": 0,
+    "y": 14
+   },
+   "bh": {
+    "x": 13,
+    "y": 14
+   },
+   "up": {
     "x": -1,
     "y": 5
    }
   },
   "front/band/hit": {
-   "x": 416,
+   "x": 1024,
    "y": 224,
    "bodyX": 9,
    "bodyY": 8,
    "bodyW": 14,
-   "hand": 15,
    "shoulder": 12,
-   "fhX": 1,
-   "bhX": 12,
-   "handUp": {
+   "fh": {
+    "x": -2,
+    "y": 9
+   },
+   "bh": {
+    "x": 15,
+    "y": 9
+   },
+   "up": {
     "x": -2,
     "y": 9
    }
   },
   "front/band/dive": {
-   "x": 448,
+   "x": 1056,
    "y": 224,
    "bodyX": 16,
    "bodyY": 18,
    "bodyW": 14,
-   "hand": 11,
    "shoulder": 11,
-   "fhX": 14,
-   "bhX": 14,
-   "handUp": {
+   "fh": {
+    "x": 14,
+    "y": 11
+   },
+   "bh": {
+    "x": 14,
+    "y": 11
+   },
+   "up": {
     "x": 14,
     "y": 11
    },
    "flat": true
   },
   "front/band/down": {
-   "x": 480,
+   "x": 1088,
    "y": 224,
    "bodyX": 16,
    "bodyY": 18,
    "bodyW": 14,
-   "hand": 11,
    "shoulder": 11,
-   "fhX": 14,
-   "bhX": 14,
-   "handUp": {
+   "fh": {
+    "x": 14,
+    "y": 11
+   },
+   "bh": {
+    "x": 14,
+    "y": 11
+   },
+   "up": {
     "x": 14,
     "y": 11
    },

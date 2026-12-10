@@ -55,6 +55,7 @@ Update `Status` when work starts and when it's done, and reference the ticket nu
 | 39 | ["NICE!" by the hitter, and a serve marker](39-nice-popup-and-serve-marker.md) | done |
 | 40 | [Dive for out-of-reach balls](40-dive.md) | done |
 | 41 | [Getting hit by the ball](41-body-hit.md) | done |
+| 42 | [Player animation pass: more frames, jumps with a landing glide](42-player-animation-pass.md) | done |
 
 ## Research sources
 - https://www.mariowiki.com/Mario_Tennis_(Game_Boy_Color) (controls, shot types, courts, modes, from the manual)

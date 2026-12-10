@@ -106,9 +106,10 @@ describe('dive for out-of-reach balls (ticket 40)', () => {
   });
 
   it('a strong CPU dives too', () => {
-    // Two top-level CPUs rally; their wide balls now and then call for a dive.
+    // Two top-level CPUs rally; their wide balls now and then call for a dive. Dives are rare (about one
+    // per two-minute match), so play a few matches.
     let dives = 0;
-    for (const s of [1, 2, 3]) {
+    for (const s of [1, 2, 3, 4, 5, 6, 7, 8]) {
       seed(s);
       const g = new Game({ humans: [false, false] });
       let prev = '';
