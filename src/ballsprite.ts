@@ -78,24 +78,45 @@ export function streakStamps(path: { x: number; y: number }[], d: number): { x: 
   return out;
 }
 
+/** Smallest ball that shows its seam; below this the seam would swallow the ball. */
+export const SEAM_MIN = 5;
+/** Seam positions in a turn of the ball. */
+export const SEAM_PHASES = 4;
+
 /**
  * Ball sprite of diameter d as rows of letters: 'b' ball, 'h' highlight (upper left), 'l' shade (lower-right
- * rim), '.' empty.
+ * rim), 's' seam, '.' empty. `phase` (0..SEAM_PHASES-1) turns the seam with the ball's roll (ticket 43);
+ * without it, or on a ball under SEAM_MIN, there is no seam.
  */
-export function ballRows(d: number): string[] {
-  const r = d / 2;
+export function ballRows(d: number, phase = -1): string[] {
+  return ovalRows(d, d, phase);
+}
+
+/** A ball squashed flat on the bounce (ticket 43): wider and lower than a ball of diameter d, no seam. */
+export function squashRows(d: number): string[] {
+  return ovalRows(d + 2, Math.max(2, d - 2));
+}
+
+/** A shaded oval w × h, the shared shape of the round and the squashed ball. */
+function ovalRows(w: number, h: number, phase = -1): string[] {
+  const rx = w / 2, ry = h / 2;
   const inside = (x: number, y: number) =>
-    x >= 0 && y >= 0 && x < d && y < d && (x + 0.5 - r) ** 2 + (y + 0.5 - r) ** 2 <= r * r + 0.3;
-  const spot = r * 0.55, spotR = d >= 6 ? 0.9 : 0.6;
+    x >= 0 && y >= 0 && x < w && y < h && ((x + 0.5 - rx) / rx) ** 2 + ((y + 0.5 - ry) / ry) ** 2 <= 1 + 0.3 / (rx * ry);
+  const spotR = Math.min(w, h) >= 6 ? 0.9 : 0.6;
+  // The seam: an arc of a circle centred off the ball, swinging round it a quarter turn per phase.
+  const seam = phase >= 0 && w === h && w >= SEAM_MIN;
+  const a = (phase / SEAM_PHASES) * Math.PI * 2 + Math.PI / 4;
+  const sx = rx + Math.cos(a) * rx * 1.25, sy = ry + Math.sin(a) * ry * 1.25, sr = rx * 1.05;
   const rows: string[] = [];
-  for (let y = 0; y < d; y++) {
+  for (let y = 0; y < h; y++) {
     let row = '';
-    for (let x = 0; x < d; x++) {
+    for (let x = 0; x < w; x++) {
       if (!inside(x, y)) { row += '.'; continue; }
-      const nx = (x + 0.5 - r) / r, ny = (y + 0.5 - r) / r;
+      const nx = (x + 0.5 - rx) / rx, ny = (y + 0.5 - ry) / ry;
       const edge = !inside(x - 1, y) || !inside(x + 1, y) || !inside(x, y - 1) || !inside(x, y + 1);
-      if (Math.hypot(x + 0.5 - spot, y + 0.5 - spot) <= spotR) row += 'h';
+      if (Math.hypot(x + 0.5 - rx * 0.55, y + 0.5 - ry * 0.55) <= spotR) row += 'h';
       else if (edge && nx + ny > 0.2) row += 'l';
+      else if (seam && !edge && Math.abs(Math.hypot(x + 0.5 - sx, y + 0.5 - sy) - sr) < 0.55) row += 's';
       else row += 'b';
     }
     rows.push(row);

@@ -12,6 +12,10 @@ export const DW = 10.97 / 2; // doubles half-width
 export const NET_H = 0.914; // the tape is level from post to post
 export const SERVICE = 6.4; // service line distance from the net
 export const SERVE_APEX = 3.3;
+/** Seconds a line judge holds an "out" call (the arm is up while `call` > 0). */
+export const JUDGE_CALL_T = 1.4;
+/** Seconds a ball kid stoops to pick up the ball before running back with it. */
+export const KID_PICK_T = 0.25;
 
 export const FAR = 0 as const;
 export const NEAR = 1 as const;

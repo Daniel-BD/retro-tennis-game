@@ -1,6 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { L } from '../src/config';
-import { BALL_MAX, BALL_MIN, ballDiameter, ballRows, shadowRows, shadowWidth, stepSize } from '../src/ballsprite';
+import {
+  BALL_MAX, BALL_MIN, SEAM_MIN, SEAM_PHASES, ballDiameter, ballRows, shadowRows, shadowWidth, squashRows, stepSize,
+} from '../src/ballsprite';
 
 const size = (y: number, z: number) => stepSize(ballDiameter(y, z), 0);
 
@@ -58,5 +60,35 @@ describe('ball size by distance to the camera (ticket 36)', () => {
     expect(stepSize(shadowWidth(L, 0), 0, 2, 4)).toBe(4);
     expect(stepSize(shadowWidth(L, 4), 0, 2, 4)).toBe(3);
     for (let w = 2; w <= 4; w++) expect(shadowRows(w)[0].length).toBe(w);
+  });
+});
+
+describe('ball seam and bounce squash (ticket 43)', () => {
+  const count = (rows: string[], ch: string) => rows.join('').split(ch).length - 1;
+
+  it('shows a seam from 5 px up that turns through its phases; smaller balls and no phase stay plain', () => {
+    for (const d of [3, 4]) for (let p = 0; p < SEAM_PHASES; p++) expect(count(ballRows(d, p), 's')).toBe(0);
+    for (let d = SEAM_MIN; d <= BALL_MAX; d++) {
+      expect(count(ballRows(d), 's')).toBe(0);
+      const looks = new Set<string>();
+      for (let p = 0; p < SEAM_PHASES; p++) {
+        const rows = ballRows(d, p);
+        expect(count(rows, 's'), `d=${d} phase=${p}`).toBeGreaterThan(0);
+        // same silhouette, highlight and rim: only body pixels become seam
+        expect(rows.map((r) => r.replace(/s/g, 'b'))).toEqual(ballRows(d));
+        looks.add(rows.join('/'));
+      }
+      expect(looks.size, `d=${d}`).toBeGreaterThanOrEqual(3);
+    }
+  });
+
+  it('squashes wider and lower on a bounce', () => {
+    for (let d = BALL_MIN; d <= BALL_MAX; d++) {
+      const sq = squashRows(d);
+      const w = Math.max(...sq.map((r) => r.replace(/^\.+|\.+$/g, '').length));
+      expect(w).toBeGreaterThan(d);
+      expect(sq.length).toBeLessThan(d);
+      expect(count(sq, 'h')).toBeGreaterThan(0);
+    }
   });
 });

@@ -5,7 +5,8 @@ const rand = (a: number, b: number) => a + Math.random() * (b - a);
 import { CX, PXM, FAR_S, ZPX, sAt, px, py, rowToY, yToRow } from './projection';
 import { SHEET, frameCanvas, type FrameInfo } from './spritesheet';
 import {
-  BALL_MIN, ballDiameter, ballRows, ghostSize, shadowRows, shadowWidth, stepSize, streakStamps, trailDot,
+  BALL_MIN, SEAM_MIN, SEAM_PHASES, ballDiameter, ballRows, ghostSize, shadowRows, shadowWidth, squashRows, stepSize,
+  streakStamps, trailDot,
 } from './ballsprite';
 import { drawText, drawTextOutlined, textWidth } from './font';
 import {
@@ -14,15 +15,18 @@ import {
 } from './popups';
 import { Player } from './player';
 import {
-  diamond, markVisible, HIT_MARK_SIZE, HIT_MARK_COLOR, HIT_SPARK_COLOR, BOUNCE_MARK_SIZE, BOUNCE_MARK_COLOR,
+  diamond, markVisible, BOUNCE_MARK_T, HIT_MARK_SIZE, HIT_MARK_COLOR, HIT_SPARK_COLOR, BOUNCE_MARK_SIZE, BOUNCE_MARK_COLOR,
 } from './markers';
 import type { Court, CourtLook } from './courts';
+import {
+  CROWD_HAIR, CROWD_SKIN, JUDGE_PALS, KID_PALS, STAFF_AX, STAFF_AY, judgePose, kidPose, spectator, staffCanvas,
+} from './staff';
 
 const P = {
   out: '#2f6a34',
   netMesh: '#141c2c', netTape: '#f8f8f8', post: '#d0d0d8', postDark: '#606070',
   shadow: 'rgba(8,16,40,0.4)', ballShadow: 'rgba(8,12,32,0.72)',
-  ball: '#e8f040', ballHi: '#ffffff', ballLo: '#98a018',
+  ball: '#e8f040', ballHi: '#ffffff', ballLo: '#98a018', ballSeam: '#c8d038',
   frame: '#202028', strings: '#e8f0f8', stringsDark: '#8890a8', grip: '#c84030',
 };
 
@@ -296,6 +300,11 @@ export function render(g: CanvasRenderingContext2D, game: Game) {
     g.fillRect(fx - 6 + k, fy, 13 - 2 * k, 1);
     g.fillRect(fx - 4 + k, fy + 1, 9 - 2 * k, 1);
   }
+  for (const o of [...game.kids, ...game.judges]) { // small shadows under the court staff
+    const fx = Math.round(px(o.x, o.y)), fy = Math.round(py(o.y)) - cam;
+    g.fillRect(fx - 2, fy - 1, 5, 1);
+    g.fillRect(fx - 3, fy, 7, 1);
+  }
   if (b.visible) {
     ballPx = stepSize(ballDiameter(b.y, b.z), ballPx);
     shadowPx = stepSize(shadowWidth(b.y, b.z), shadowPx, 2, 4);
@@ -313,8 +322,8 @@ export function render(g: CanvasRenderingContext2D, game: Game) {
     { y: HALF, draw: () => g.drawImage(netCv, 0, -cam) },
     ...game.players.map((p) => ({ y: p.y, draw: () => drawPlayer(g, p, cam, game) })),
   ];
-  for (const k of game.kids) items.push({ y: k.y, draw: () => drawKid(g, k, cam, game.time) });
-  for (const j of game.judges) items.push({ y: j.y, draw: () => drawJudge(g, j, cam) });
+  game.kids.forEach((k, i) => items.push({ y: k.y, draw: () => drawKid(g, k, i, cam, game) }));
+  game.judges.forEach((j, i) => items.push({ y: j.y, draw: () => drawJudge(g, j, i, cam, game) }));
   if (b.visible) items.push({ y: b.y + 0.01, draw: () => drawBall(g, game, cam) });
   for (const u of game.bumpers) items.push({ y: u.y, draw: () => drawBumper(g, u, cam) });
   items.sort((a, c) => a.y - c.y).forEach((i) => i.draw());
@@ -340,20 +349,38 @@ export function render(g: CanvasRenderingContext2D, game: Game) {
 
 /** Ball sizes drawn this frame (ticket 36): render-only, stepped with hysteresis so they don't flicker. */
 let ballPx = 0, shadowPx = 0;
-const ballSprites = new Map<number, HTMLCanvasElement>();
-function ballSprite(d: number) {
-  let c = ballSprites.get(d);
+const ballSprites = new Map<string, HTMLCanvasElement>();
+/** A ball of diameter d with its seam at `phase` (-1: none), or squashed flat on a bounce (cached). */
+function ballSprite(d: number, phase = -1, squash = false) {
+  const key = `${d}|${phase}|${squash}`;
+  let c = ballSprites.get(key);
   if (c) return c;
-  const [cv, bg] = canvas(d, d);
-  const cols: Record<string, string> = { b: P.ball, h: P.ballHi, l: P.ballLo };
-  ballRows(d).forEach((row, y) => [...row].forEach((ch, x) => {
+  const rows = squash ? squashRows(d) : ballRows(d, phase);
+  const [cv, bg] = canvas(rows[0].length, rows.length);
+  const cols: Record<string, string> = { b: P.ball, h: P.ballHi, l: P.ballLo, s: P.ballSeam };
+  rows.forEach((row, y) => [...row].forEach((ch, x) => {
     if (!cols[ch]) return;
     bg.fillStyle = cols[ch];
     bg.fillRect(x, y, 1, 1);
   }));
-  ballSprites.set(d, cv);
+  ballSprites.set(key, cv);
   return cv;
 }
+
+/**
+ * The ball's roll (ticket 43), render-only: screen pixels travelled, which turn the seam a phase every
+ * ROLL_PX. A jump (new point, replay seek) doesn't count.
+ */
+let roll = 0, rollAt: { x: number; y: number } | null = null;
+const ROLL_PX = 2.5;
+function trackRoll(x: number, y: number) {
+  const d = rollAt ? Math.hypot(x - rollAt.x, y - rollAt.y) : 0;
+  if (d < 40) roll += d;
+  rollAt = { x, y };
+  return Math.floor(roll / ROLL_PX) % SEAM_PHASES;
+}
+/** Seconds after a bounce that the ball shows squashed flat. */
+const SQUASH_T = 0.05;
 
 /**
  * Ghost image (ticket 37): the ball's last few distinct positions, newest first, index 0 being the current
@@ -449,7 +476,15 @@ function drawBall(g: CanvasRenderingContext2D, game: Game, cam: number) {
     g.fillRect(x, y - r, 1, 1);
     g.fillRect(x, y + r, 1, 1);
   }
-  g.drawImage(ballSprite(d), x - (d >> 1), y - (d >> 1));
+  const phase = trackRoll(x, y + cam);
+  const bm = game.bounceMark;
+  if (bm && BOUNCE_MARK_T - bm.t < SQUASH_T && b.z < 0.3) {
+    // Just bounced: squashed flat for a couple of frames, sitting on the same bottom row.
+    const sq = ballSprite(d, -1, true), bottom = y - (d >> 1) + d;
+    g.drawImage(sq, x - (sq.width >> 1), bottom - sq.height);
+    return;
+  }
+  g.drawImage(ballSprite(d, d >= SEAM_MIN ? phase : -1), x - (d >> 1), y - (d >> 1));
 }
 
 // ───────────────────────────── players ─────────────────────────────
@@ -729,48 +764,31 @@ function drawNight(g: CanvasRenderingContext2D, game: Game, cam: number, camX: n
 
 // ───────────────────────────── court staff and crowd ─────────────────────────────
 
-function drawKid(g: CanvasRenderingContext2D, k: Game['kids'][number], cam: number, time: number) {
+/** Screen x distance from a figure at world (x, y) to the ball, for eyes that follow it (null: no ball). */
+function ballDx(game: Game, x: number, y: number) {
+  const b = game.ball;
+  return b.visible ? px(b.x, b.y) - px(x, y) : null;
+}
+
+/** A ball kid (ticket 43): waiting crouched by the post, running out, stooping, running back with the ball up. */
+function drawKid(g: CanvasRenderingContext2D, k: Game['kids'][number], i: number, cam: number, game: Game) {
   const x = Math.round(px(k.x, k.y)), y = Math.round(py(k.y)) - cam;
-  const run = k.run && Math.floor(time * 10) % 2;
-  const h = k.run ? 6 : 4; // crouching by the post, standing when running
-  g.fillStyle = '#383040';
-  g.fillRect(x - 1, y - 1, 1, 1);
-  g.fillRect(x + 1, y - 1 - (run ? 1 : 0), 1, 1 + (run ? 1 : 0));
-  g.fillStyle = '#4878d0';
-  g.fillRect(x - 1, y - h, 3, h - 1);
-  g.fillStyle = '#f0b890';
-  g.fillRect(x - 1, y - h - 2, 3, 2);
-  g.fillStyle = '#382820';
-  g.fillRect(x - 1, y - h - 3, 3, 1);
+  const pose = kidPose(k, game.time, ballDx(game, k.x, k.y), i * 1.7);
+  g.drawImage(staffCanvas(pose, KID_PALS[i % KID_PALS.length]), x - STAFF_AX, y - STAFF_AY);
 }
 
-function drawJudge(g: CanvasRenderingContext2D, j: Game['judges'][number], cam: number) {
+/** A line judge (ticket 43): seated, watching the ball; on an out call, up with the arm out toward the court. */
+function drawJudge(g: CanvasRenderingContext2D, j: Game['judges'][number], i: number, cam: number, game: Game) {
   const x = Math.round(px(j.x, j.y)), y = Math.round(py(j.y)) - cam;
-  g.fillStyle = '#685040'; // chair
-  g.fillRect(x - 2, y - 3, 5, 1);
-  g.fillRect(x - 2, y - 2, 1, 2);
-  g.fillRect(x + 2, y - 2, 1, 2);
-  g.fillStyle = '#283048'; // blazer
-  g.fillRect(x - 1, y - 7, 3, 4);
-  g.fillStyle = '#f0c8a0';
-  g.fillRect(x - 1, y - 9, 3, 2);
-  g.fillStyle = '#f8f8f8'; // cap
-  g.fillRect(x - 1, y - 10, 3, 1);
-  if (j.call > 0) {
-    // Arm straight out toward the line: "OUT!"
-    const dir = j.x > 0 ? -1 : 1;
-    g.fillStyle = '#283048';
-    for (let i = 1; i <= 3; i++) g.fillRect(x + dir * (1 + i), y - 7 - i, 1, 1);
-    g.fillStyle = '#f0c8a0';
-    g.fillRect(x + dir * 5, y - 11, 1, 1);
-  }
+  const pose = judgePose(j.call, j.x > 0 ? -1 : 1, game.time, ballDx(game, j.x, j.y), 0.9 + i * 1.3);
+  g.drawImage(staffCanvas(pose, JUDGE_PALS[i % JUDGE_PALS.length]), x - STAFF_AX, y - STAFF_AY);
 }
 
-interface Dot { x: number; y: number; c: string; ph: number }
+interface Dot { x: number; y: number; c: string; skin: string; hair: string; ph: number }
 /** Seats: rows of spectators behind the far baseline and along both sidelines. */
 const crowdCache = new Map<string, { dots: Dot[]; h: number; side: { r: number; w: number }[] }>();
 
-/** The crowd as live pixels: idle bobbing, jumping while they cheer. */
+/** The crowd as live pixels: watching the ball, fidgeting, jumping and clapping while they cheer. */
 function drawCrowd(g: CanvasRenderingContext2D, game: Game, cam: number) {
   const look = game.opts.court.look;
   if (look.stands !== 'crowd') return;
@@ -781,7 +799,8 @@ function drawCrowd(g: CanvasRenderingContext2D, game: Game, cam: number) {
     const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
     const cols = ['#f8d878', '#e86848', '#68a8f8', '#f8f8f8', '#a8e070', '#f8a8c8'];
     const dots: Dot[] = [];
-    const dot = (x: number, y: number) => dots.push({ x, y, c: cols[Math.floor(rnd() * cols.length)], ph: rnd() * 6.28 });
+    const pick = <T,>(a: T[]) => a[Math.floor(rnd() * a.length)];
+    const dot = (x: number, y: number) => dots.push({ x, y, c: pick(cols), skin: pick(CROWD_SKIN), hair: pick(CROWD_HAIR), ph: rnd() * 6.28 });
     for (let y = 2; y < h - 1; y += 3)
       for (let x = (y % 2) * 2; x < WORLD_W; x += 4) dot(x, y);
     // Side seats fill the strip between the screen edge and the apron.
@@ -807,16 +826,25 @@ function drawCrowd(g: CanvasRenderingContext2D, game: Game, cam: number) {
     g.fillRect(s.w, s.r - cam, 1, 1);
     g.fillRect(WORLD_W - s.w - 1, s.r - cam, 1, 1);
   }
+  // Little people (ticket 43): hair, a face that turns to follow the ball, a shirt; back rows first, so each
+  // row's heads sit in front of the shirts of the row behind.
   const t = game.time, cheer = game.cheerT > 0;
+  const b = game.ball, bx = b.visible ? px(b.x, b.y) : null;
   for (const d of c.dots) {
     if (d.y < cam - 4 || d.y > cam + VIEW + 2) continue;
-    const up = cheer ? (Math.sin(t * 14 + d.ph * 3) > 0 ? 2 : 0) : Math.sin(t * 2.2 + d.ph) > 0.9 ? 1 : 0;
+    const s = spectator(t, d.ph, cheer, bx === null ? null : bx - d.x);
+    const y = d.y - s.up - cam;
     g.fillStyle = d.c;
-    g.fillRect(d.x, d.y - up - cam, 2, 2);
-    if (cheer && up) { // arms up
-      g.fillRect(d.x - 1, d.y - up - 1 - cam, 1, 1);
-      g.fillRect(d.x + 2, d.y - up - 1 - cam, 1, 1);
-    }
+    g.fillRect(d.x, y, 2, 2);
+    g.fillStyle = d.hair;
+    g.fillRect(d.x, y - 2, 2, 2);
+    g.fillStyle = d.skin; // face: both pixels facing the court, one when turned (the other shows hair)
+    if (s.look <= 0) g.fillRect(d.x, y - 1, 1, 1);
+    if (s.look >= 0) g.fillRect(d.x + 1, y - 1, 1, 1);
+    if (s.arms === 'up') {
+      g.fillRect(d.x - 1, y - 2, 1, 2);
+      g.fillRect(d.x + 2, y - 2, 1, 2);
+    } else if (s.arms === 'clap') g.fillRect(d.x + (Math.floor(t * 12 + d.ph) & 1), y, 1, 1);
   }
 }
 

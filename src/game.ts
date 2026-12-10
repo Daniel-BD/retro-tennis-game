@@ -1,5 +1,6 @@
 import {
   TUNE, L, HALF, SW, DW, SERVICE, SERVE_APEX, NEAR, FAR, Side, VIEW, WORLD_W, WORLD_H, clamp, lerp, rand, random,
+  JUDGE_CALL_T, KID_PICK_T,
 } from './config';
 import { Ball, BallEvent, ShotKind, solveShot, solveApex } from './ball';
 import { Player, Shot, PState } from './player';
@@ -106,8 +107,14 @@ export class Game {
   bounceMark: Mark | null = null;
   /** Line judges, seated beside the baselines; `call` > 0 while the arm is up. */
   judges = [{ x: DW + 2.3, y: L - 1.2, call: 0 }, { x: -DW - 2.3, y: 1.2, call: 0 }];
-  /** Ball kids crouch by the net posts and fetch dead balls. */
-  kids = [{ x: DW + 2.4, y: HALF + 0.8, hx: DW + 2.4, hy: HALF + 0.8, run: false }, { x: -DW - 2.4, y: HALF - 0.8, hx: -DW - 2.4, hy: HALF - 0.8, run: false }];
+  /** Ball kids crouch by the net posts and behind the baselines and fetch dead balls: `pick` > 0 while stooping, `carry` once they have it. */
+  kids = [
+    { x: DW + 2.4, y: HALF + 0.8, hx: DW + 2.4, hy: HALF + 0.8, run: false, pick: 0, carry: false },
+    { x: -DW - 2.4, y: HALF - 0.8, hx: -DW - 2.4, hy: HALF - 0.8, run: false, pick: 0, carry: false },
+    // and in the four corners behind the baselines
+    ...[[-1, L + 3.2], [1, L + 3.2], [-1, -3.2], [1, -3.2]].map(([sx, y]) =>
+      ({ x: sx * (DW + 1.6), y, hx: sx * (DW + 1.6), hy: y, run: false, pick: 0, carry: false })),
+  ];
   /** The last few seconds of play, for instant replays. */
   snaps: Snap[] = [];
   replayReady: 'smash' | 'match' | null = null;
@@ -198,7 +205,6 @@ export class Game {
     this.hitMark = this.bounceMark = null;
     this.walkTo = null;
     this.snaps.length = 0;
-    for (const k of this.kids) { k.x = k.hx; k.y = k.hy; k.run = false; }
     const f = this.formation();
     if (f.key !== this.gameKey) {
       this.gameKey = f.key;
@@ -363,6 +369,14 @@ export class Game {
     if (this.hitMark && (this.hitMark.t -= dt) <= 0) this.hitMark = null;
     if (this.bounceMark && (this.bounceMark.t -= dt) <= 0) this.bounceMark = null;
     for (const j of this.judges) if (j.call > 0) j.call -= dt;
+    // Ball kids finish their errand whatever the phase: one with the ball runs home holding it up; one still
+    // on the way out when the next point starts turns back empty-handed. The fetch itself is below.
+    const b = this.ball;
+    for (const k of this.kids) {
+      if (k.pick > 0) { k.pick = Math.max(0, k.pick - dt); continue; }
+      const fetching = k.run && !k.carry && this.phase === 'dead' && b.visible;
+      if (k.run && !fetching && this.stepTo(k, k.hx, k.hy, 4, dt)) { k.run = false; k.carry = false; }
+    }
     if (this.phase !== 'dead' || !this.next) return;
     if (this.deadAge > 0.7) {
       if (!this.walkTo) {
@@ -376,15 +390,14 @@ export class Game {
         ctrls[w.p.idx] = c;
       }
     }
-    // The nearest ball kid runs to a ball lying on the ground, picks it up and goes back.
-    const b = this.ball;
-    if (this.deadAge > 0.5 && b.visible && b.z < 0.4) {
-      const k = this.kids.reduce((a, c) => (Math.hypot(c.x - b.x, c.y - b.y) < Math.hypot(a.x - b.x, a.y - b.y) ? c : a));
+    // The nearest free ball kid runs to a ball lying on the ground, stoops to pick it up and goes back with it.
+    const free = this.kids.filter((k) => !k.carry);
+    if (this.deadAge > 0.5 && b.visible && b.z < 0.4 && free.length) {
+      const k = free.reduce((a, c) => (Math.hypot(c.x - b.x, c.y - b.y) < Math.hypot(a.x - b.x, a.y - b.y) ? c : a));
       k.run = true;
       const tx = clamp(b.x, -DW - 3.2, DW + 3.2), ty = clamp(b.y, -4, L + 4);
-      if (this.stepTo(k, tx, ty, 5.5, dt)) b.visible = false;
+      if (this.stepTo(k, tx, ty, 5.5, dt)) { b.visible = false; k.pick = KID_PICK_T; k.carry = true; }
     }
-    for (const k of this.kids) if (k.run && !b.visible && this.stepTo(k, k.hx, k.hy, 4, dt)) k.run = false;
   }
 
   private stepTo(o: { x: number; y: number }, tx: number, ty: number, speed: number, dt: number) {
@@ -1001,7 +1014,7 @@ export class Game {
           this.outMark = { x: ev.x, y: ev.y, t: 2.4 };
           this.bounceMark = null; // an out keeps its own ring
           const j = this.judges.reduce((a, c) => (Math.hypot(c.x - ev.x, c.y - ev.y) < Math.hypot(a.x - ev.x, a.y - ev.y) ? c : a));
-          j.call = 1.4;
+          j.call = JUDGE_CALL_T;
           this.pointTo(other, 'OUT!', 'error');
           continue;
         }

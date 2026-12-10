@@ -56,6 +56,7 @@ Update `Status` when work starts and when it's done, and reference the ticket nu
 | 40 | [Dive for out-of-reach balls](40-dive.md) | done |
 | 41 | [Getting hit by the ball](41-body-hit.md) | done |
 | 42 | [Player animation pass: more frames, jumps with a landing glide](42-player-animation-pass.md) | done |
+| 43 | [Ball kids, line judges, crowd and ball animation](43-court-life-animation.md) | done |
 
 ## Research sources
 - https://www.mariowiki.com/Mario_Tennis_(Game_Boy_Color) (controls, shot types, courts, modes, from the manual)
