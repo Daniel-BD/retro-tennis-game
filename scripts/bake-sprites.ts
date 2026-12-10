@@ -69,7 +69,7 @@ function withFace(head: string[], face?: Face) {
  * An arm: a polyline of [out, down] points from the shoulder (the sleeve pixel beside the top of the torso),
  * `out` pointing away from the body. The last point is the hand. `extra` pixels add spread fingers.
  */
-interface Arm { pts: [number, number][]; extra?: [number, number][] }
+interface Arm { pts: [number, number][]; extra?: [number, number][]; across?: boolean }
 /**
  * A leg: `lift` raises the foot, `out` spreads it sideways, `sole` shows the underside of a kicked-up shoe
  * (seen from behind), `point` narrows it to pointed toes for a foot in the air.
@@ -125,11 +125,17 @@ const POSES: Record<string, Pose> = {
   // A stretch for a wide ball: a long step out to the forehand or the backhand side.
   lungeF: { legH: 0, shift: 1, rk: A.outHigh, off: A.back2, rkLeg: { out: 3 }, offLeg: { out: 1, lift: 1, sole: true } },
   lungeB: { legH: 0, shift: -1, rk: A.back2, off: A.outHigh, offLeg: { out: 3 }, rkLeg: { out: 1, lift: 1, sole: true } },
-  // Groundstrokes: contact with the weight going forward, then the follow-through with the body turned.
-  fore0: { legH: 1, shift: 1, rk: A.out, off: A.forward, rkLeg: { out: 1 }, offLeg: { out: 1 } },
-  fore1: { legH: 2, shift: -1, lean: -1, rk: A.short, off: A.out, offLeg: { out: 1 }, rkLeg: { lift: 1, sole: true } },
-  back0: { legH: 1, shift: -1, rk: A.forward, off: A.out, rkLeg: { out: 1 }, offLeg: { out: 1 } },
-  back1: { legH: 2, shift: 1, lean: 1, rk: A.out, off: A.short, rkLeg: { out: 1 }, offLeg: { lift: 1, sole: true } },
+  // Groundstrokes (ticket 45), four steps each: the wind-up (shown while the shot is readied or charging), contact
+  // with the weight going in, the follow-through sweeping the racket across, and the finish over the far
+  // shoulder. Arms marked `across` reach over the front of the body, so from behind the torso hides them.
+  foreW: { legH: 1, shift: 1, rk: { pts: [[1, 1], [2, 2], [4, 2]] }, off: { pts: [[-1, 1], [-3, 1]], across: true }, rkLeg: { out: 2 }, offLeg: { out: 0 } },
+  fore0: { legH: 1, rk: { pts: [[1, 1], [3, 1], [5, 1]] }, off: { pts: [[1, 0], [2, 1]] }, rkLeg: { out: 1 }, offLeg: { out: 2 } },
+  fore1: { legH: 2, shift: -1, lean: -1, rk: { pts: [[-1, 0], [-5, -1], [-9, -1], [-13, -2]], across: true }, off: { pts: [[0, 2]] }, offLeg: { out: 1 }, rkLeg: { lift: 1, sole: true } },
+  fore2: { legH: 2, shift: -1, rk: { pts: [[-1, -1], [-6, -2], [-11, -3]], across: true }, off: A.down, offLeg: { out: 1 }, rkLeg: { lift: 1, sole: true } },
+  backW: { legH: 1, shift: -1, lean: -1, rk: { pts: [[-1, 1], [-5, 2], [-9, 2], [-13, 2]], across: true }, off: { pts: [[1, 1], [2, 2]] }, offLeg: { out: 2 }, rkLeg: { out: 0 } },
+  back0: { legH: 1, shift: -1, rk: { pts: [[-1, 1], [-6, 1], [-11, 1], [-14, 1]], across: true }, off: { pts: [[1, 0], [3, 1]] }, offLeg: { out: 2 }, rkLeg: { out: 1 } },
+  back1: { legH: 2, shift: 1, lean: 1, rk: { pts: [[1, 0], [2, -1], [3, -3]] }, off: { pts: [[1, 1], [2, 3]] }, rkLeg: { out: 1 }, offLeg: { lift: 1, sole: true } },
+  back2: { legH: 2, shift: 1, rk: { pts: [[1, -1], [1, -3]] }, off: A.down, rkLeg: { out: 1 }, offLeg: { lift: 1, sole: true } },
   // Smash: up with the racket arm high and the other arm pointing at the ball, knees tucked at the top,
   // legs reaching for the court on the way down, then a deep landing squat.
   jump0: { legH: 2, rk: A.reach, off: A.tossMid, rkLeg: { point: true }, offLeg: { point: true, lift: 1 } },
@@ -150,9 +156,6 @@ const POSES: Record<string, Pose> = {
   // Beaten: head hanging, shoulders dropping with a sigh.
   defeat0: { legH: 2, slump: 1, rk: A.down, off: A.down, face: 'sad' },
   defeat1: { legH: 2, slump: 2, rk: A.down, off: A.down, face: 'sad' },
-  // Back up after a dive (ticket 40): kneeling on one knee, then pushing up off the knees.
-  getup0: { legH: 0, shift: 1, rk: A.forward, off: A.down, rkLeg: { out: 2 }, offLeg: { lift: 1, sole: true } },
-  getup1: { legH: 1, rk: A.forward, off: A.forward, rkLeg: { out: 1 }, offLeg: { out: 1 } },
   // Hit by the ball (ticket 41): jolted off the ground, arms flung out, mouth open.
   hit: { legH: 2, up: 1, rk: A.startle, off: A.startle, rkLeg: { out: 1 }, offLeg: { out: 1, lift: 1 }, face: 'ouch' },
 };
@@ -164,15 +167,15 @@ const ANIMS: Record<string, { frames: string[]; fps: number }> = {
   slide: { frames: ['slide'], fps: 1 },
   charge: { frames: ['crouch'], fps: 1 },
   lunge: { frames: ['lungeF', 'lungeB'], fps: 0 }, // by the side of the stroke
-  fore: { frames: ['fore0', 'fore1'], fps: 0 }, // by time into the swing
-  back: { frames: ['back0', 'back1'], fps: 0 },
+  fore: { frames: ['foreW', 'fore0', 'fore1', 'fore2'], fps: 0 }, // wind-up while readied, then by time into the swing
+  back: { frames: ['backW', 'back0', 'back1', 'back2'], fps: 0 },
   smash: { frames: ['jump0', 'jump1', 'jump2', 'land'], fps: 0 }, // by time into the jump
   serve: { frames: ['serve0', 'toss0', 'toss1', 'toss2', 'reach', 'land'], fps: 0 },
   victory: { frames: ['victory0', 'victory1', 'victory2', 'victory1'], fps: 8 },
   defeat: { frames: ['defeat0', 'defeat1'], fps: 1.5 },
-  dive: { frames: ['dive'], fps: 1 },
-  down: { frames: ['down'], fps: 1 },
-  getup: { frames: ['getup0', 'getup1'], fps: 0 },
+  dive: { frames: ['side/diveA', 'side/diveB'], fps: 0 }, // by time in the air
+  down: { frames: ['side/belly', 'side/kneel', 'side/rise'], fps: 0 }, // glide, lie, then up
+  run8: { frames: ['side/run0..5', 'back3/run0..5', 'front3/run0..5'], fps: 0 }, // running in 8 directions
   hit: { frames: ['hit'], fps: 1 },
 };
 
@@ -209,7 +212,11 @@ function line(x0: number, y0: number, x1: number, y1: number) {
   }
 }
 
-function buildFrame(facing: 'back' | 'front', head: string[], body: string[], pose: Pose) {
+/**
+ * An upright frame seen from behind or from the front. `turn` (±1) turns it three-quarters toward that image
+ * side (ticket 45): the head (already a three-quarter head) leans that way and both shoes point that way.
+ */
+function buildFrame(facing: 'back' | 'front', head: string[], body: string[], pose: Pose, turn = 0) {
   const { px, set, limb, outline } = canvas();
   const rkDir = facing === 'back' ? 1 : -1; // image direction of the racket side
   const up = pose.up ?? 0, slump = pose.slump ?? 0;
@@ -218,7 +225,7 @@ function buildFrame(facing: 'back' | 'front', head: string[], body: string[], po
   const top = shoeTop - pose.legH - BODY_H - HEAD_H - up;
   const bodyTop = top + HEAD_H;
   const bx = LEFT + (pose.shift ?? 0) * rkDir; // torso, arms and head
-  const hx = bx + (pose.lean ?? 0) * rkDir;
+  const hx = bx + (pose.lean ?? 0) * rkDir + turn;
   const blit = (rows: string[], x0: number, y0: number) =>
     rows.forEach((r, y) => [...r].forEach((ch, x) => { if (ch !== '.') set(x0 + x, y0 + y, ch); }));
   blit(body, bx, bodyTop);
@@ -237,7 +244,7 @@ function buildFrame(facing: 'back' | 'front', head: string[], body: string[], po
       return;
     }
     const w = l.point ? 3 : 4;
-    const sx = side < 0 ? x + 2 - w : x;
+    const sx = turn > 0 ? x - 1 : turn < 0 ? x + 3 - w : side < 0 ? x + 2 - w : x;
     for (let i = 0; i < w; i++) {
       limb(sx + i, st, i === w - 1 ? 'E' : 'e');
       limb(sx + i, st + 1, 'E');
@@ -256,7 +263,13 @@ function buildFrame(facing: 'back' | 'front', head: string[], body: string[], po
     limb(sx, sy, 'w'); // sleeve
     let [cx, cy] = [0, 0];
     for (const [ox, oy] of arm.pts) {
-      for (const [lx, ly] of line(cx, cy, ox, oy)) if (lx || ly) limb(sx + lx * out, sy + ly, 's');
+      for (const [lx, ly] of line(cx, cy, ox, oy)) {
+      if (!lx && !ly) continue;
+      const X = sx + lx * out, Y = sy + ly;
+      // An arm reaching across the front of the body is hidden by the torso when we see the back.
+      if (arm.across && facing === 'back' && X > bx + 1 && X < bx + GW - 2 && Y >= bodyTop && Y < bodyTop + BODY_H) continue;
+      limb(X, Y, 's');
+    }
       [cx, cy] = [ox, oy];
     }
     for (const [ox, oy] of arm.extra ?? []) limb(sx + ox * out, sy + oy, 's');
@@ -266,80 +279,286 @@ function buildFrame(facing: 'back' | 'front', head: string[], body: string[], po
   return { px, top: top + slump, bodyTop, hands, rkDir, bx };
 }
 
-/**
- * A body stretched out flat, head first, diving toward +x (ticket 40); the game mirrors it for a dive to the
- * left. The head stays upright, as on every other frame. Behind it the torso lies on its side (the torso
- * template turned a quarter, shoulders by the head), the legs trail with the shoes at the back, and the racket
- * arm reaches forward under the chin. `dive` is airborne, legs kicked up a little; `down` lies on the court.
- */
-const FLAT_TOP = 18; // head top row: the head sits a little above the torso so the arm fits under the chin
-const FLAT_HEAD_X = 16, FLAT_HAND = { x: 30, y: 29 };
-function buildFlat(head: string[], body: string[], kind: 'dive' | 'down') {
-  const { px, set, limb, outline } = canvas();
-  const torsoX = FLAT_HEAD_X - BODY_H, torsoY = FLAT_TOP + 2;
-  // torso: template row r (0 = shoulders) goes to column torsoX + BODY_H-1-r, template column c to row c-2
-  body.forEach((r, ry) => [...r].forEach((ch, cx) => { if (ch !== '.') set(torsoX + BODY_H - 1 - ry, torsoY + cx - 2, ch); }));
-  head.forEach((r, y) => [...r].forEach((ch, x) => { if (ch !== '.') set(FLAT_HEAD_X + x, FLAT_TOP + y, ch); }));
-  // racket arm: sleeve at the shoulder, then skin out to the hand
-  limb(FLAT_HEAD_X, FLAT_HAND.y, 'w');
-  for (let x = FLAT_HEAD_X + 1; x <= FLAT_HAND.x; x++) limb(x, FLAT_HAND.y, 's');
-  // legs trail behind the hips, shoes at the back with the soles facing away; in the air they kick up
-  const kick = kind === 'dive' ? 2 : 0;
-  for (const [i, ly] of [[0, torsoY + 2], [1, torsoY + 6]] as const) {
-    const y = ly - (i === 0 ? kick : kick >> 1);
-    for (let x = torsoX - 4; x < torsoX; x++) { limb(x, y, 'l'); limb(x, y + 1, 'L'); }
-    for (let dy = -1; dy <= 2; dy++) { limb(torsoX - 6, y + dy, 'E'); limb(torsoX - 5, y + dy, dy === 2 ? 'E' : 'e'); }
-  }
-  outline();
-  return px;
-}
-const FLAT_POSES = ['dive', 'down'] as const;
 
-// Lay out: one row per facing × head style, one column per pose.
-const poseNames = [...Object.keys(POSES), ...FLAT_POSES];
+
+// ───────────────────────────── turned views (ticket 45) ─────────────────────────────
+// Five drawn views give eight directions: back (away from us), front (toward us), side (profile, facing +x),
+// back3 and front3 (three-quarter, turned toward +x). The game mirrors side, back3 and front3 for the other
+// half of the compass.
+
+/** Profile heads facing +x: hair behind, one eye, a nose. Same 14 × 11 grid as the others. */
+const HEADS_SIDE: Record<string, string[]> = {
+  cap: [
+    '...kkkkkk.....', '..kcccccCkk...', '.kccccccccCk..', 'kcccccccccccCk', 'kCCCCCCCCCCCCk', 'khhhhhSSSSSSk.',
+    'khhhhSssskssk.', 'khhhhSsssksssk', 'khhhhhsssssSk.', '.khhhhssssSk..', '..kkkHHkkkk...',
+  ],
+  spiky: [
+    '..k..k..k.....', '.khkkhkkhkk...', 'khhhhhhhhhhk..', 'khhhhhhhhhhhk.', 'khhhhhhhhhhhk.', 'khhhhhhshhshk.',
+    'khhhhSssskssk.', 'khhhhSsssksssk', 'khhhhhsssssSk.', '.khhhhssssSk..', '..kkkHHkkkk...',
+  ],
+  bun: [
+    '.kkkk.........', 'khhhHkkkkk....', 'khhHkhhhhhkk..', '.khhhhhhhhhhk.', 'khhhhhhhhhhhk.', 'khhhhhhsssssk.',
+    'khhhhSssskssk.', 'khhhhSsssksssk', 'khhhhhsssssSk.', '.khhhhssssSk..', '..kkkHHkkkk...',
+  ],
+  band: [
+    '...kkkkkk.....', '..khhhhhHkk...', '.khhhhhhhhHk..', 'khhhhhhhhhhhk.', 'kccccccccccck.', 'kcChhhSsssssk.',
+    'kcChhSssskssk.', 'khhhhSsssksssk', 'khhhhhsssssSk.', '.khhhhssssSk..', '..kkkHHkkkk...',
+  ],
+};
+const SIDE_FACE = { eye: [9, 6], mouth: [10, 9] }; // [column, row]
+for (const h of Object.values(HEADS_SIDE)) if (h.length !== HEAD_H || h.some((r) => r.length !== GW)) throw new Error('side head size');
+function withSideFace(head: string[], face?: Face) {
+  if (!face) return head;
+  const rows = head.map((r) => [...r]);
+  const [ex, ey] = SIDE_FACE.eye, [mx, my] = SIDE_FACE.mouth;
+  if (face === 'happy' || face === 'ouch') rows[my][mx] = 'k';
+  if (face === 'ouch') rows[my - 1][mx] = 'k';
+  if (face === 'sad') rows[ey][ex] = 's';
+  return rows.map((r) => r.join(''));
+}
+
+/** Seen from behind, turned toward +x: the cheek and ear show past the hair on that side. */
+function back3Head(head: string[]) {
+  return head.map((r, y) => {
+    if (y < FACE_ROW || y > HEAD_H - 2) return r;
+    const c = [...r];
+    const last = c.lastIndexOf('k'); // the outline on the turned side
+    c[last - 1] = 'S';
+    if (y > FACE_ROW && y < HEAD_H - 2) c[last - 2] = 's';
+    return c.join('');
+  });
+}
+/** Facing us, turned toward +x: the face slides that way and the far side of the head shows hair. */
+function front3Head(head: string[]) {
+  return head.map((r, y) => {
+    if (y < FACE_ROW) return r;
+    const c = [...r];
+    const first = c.indexOf('k');
+    const inner = c.slice(first + 1, GW - 2); // drop the shade column next to the right edge
+    return [...c.slice(0, first + 1), y < HEAD_H - 2 ? 'h' : inner[0], ...inner, ...c.slice(GW - 1)].join('');
+  });
+}
+
+const BODY_SIDE = ['...kkwwwwk....', '...kwwwwwWk...', '...kwdddwWk...', '...kwwwwWWk...', '...kppppPPk...', '...kpppPPPk...'];
+const SIDE_SHOULDER = 7, SIDE_HIP = 6; // grid columns: the shoulder pixel, the near leg's first column
+
+/** A leg in profile: `dx` moves the foot forward (+) or back from under the hip, `kick` bends it up behind. */
+interface SLeg { dx: number; lift?: number; kick?: boolean }
+interface SidePose {
+  legH: number; up?: number; lean?: number; slump?: number;
+  near: Arm; far: Arm; // arm points: [forward, down] from the shoulder; the near arm holds the racket
+  nl: SLeg; fl: SLeg; // near and far leg
+  face?: Face;
+  fold?: boolean; // kneeling: shins flat on the court behind the knees
+}
+const S = {
+  hold: { pts: [[1, 1], [2, 2], [4, 2]] }, // racket out in front at the waist
+  holdUp: { pts: [[1, 1], [3, 1], [4, 0]] },
+  pumpF: { pts: [[1, 1], [2, 2]] },
+  pumpB: { pts: [[-1, 1], [-2, 2]] },
+  down: { pts: [[0, 3]] },
+  push: { pts: [[1, 2], [2, 4]] }, // hand down on a knee
+} satisfies Record<string, Arm>;
+const SIDE_POSES: Record<string, SidePose> = {
+  idle0: { legH: 2, near: S.hold, far: S.pumpF, nl: { dx: 1 }, fl: { dx: -1 } },
+  idle1: { legH: 1, near: S.hold, far: S.pumpF, nl: { dx: 1 }, fl: { dx: -1 } },
+  // Running: a full stride, far arm pumping, the racket held out in front.
+  run0: { legH: 2, near: S.hold, far: S.pumpB, nl: { dx: 3 }, fl: { dx: -3, lift: 1, kick: true } },
+  run1: { legH: 2, up: 1, near: S.hold, far: S.down, nl: { dx: 1 }, fl: { dx: -1, lift: 3, kick: true } },
+  run2: { legH: 2, up: 1, near: S.holdUp, far: S.pumpF, nl: { dx: -1 }, fl: { dx: 2, lift: 1 } },
+  run3: { legH: 2, near: S.hold, far: S.pumpF, nl: { dx: -3, lift: 1, kick: true }, fl: { dx: 3 } },
+  run4: { legH: 2, up: 1, near: S.hold, far: S.down, nl: { dx: -1, lift: 3, kick: true }, fl: { dx: 1 } },
+  run5: { legH: 2, up: 1, near: S.holdUp, far: S.pumpB, nl: { dx: 2, lift: 1 }, fl: { dx: -1 } },
+  // Back up after a dive: sitting up on the knees, then one foot planted and rising.
+  kneel: { legH: 0, near: S.hold, far: S.push, nl: { dx: 0 }, fl: { dx: 0 }, fold: true },
+  rise: { legH: 1, near: S.hold, far: S.push, nl: { dx: 3 }, fl: { dx: -2, lift: 1, kick: true } },
+};
+
+function buildSide(head: string[], pose: SidePose) {
+  const { px, set, limb, outline } = canvas();
+  const up = pose.up ?? 0;
+  const shoeTop = AY - 3;
+  const top = shoeTop - pose.legH - BODY_H - HEAD_H - up + (pose.fold ? 2 : 0);
+  const bodyTop = top + HEAD_H;
+  const bx = LEFT, hx = bx + (pose.lean ?? 0);
+  const blit = (rows: string[], x0: number, y0: number) =>
+    rows.forEach((r, y) => [...r].forEach((ch, x) => { if (ch !== '.') set(x0 + x, y0 + y, ch); }));
+  const hands = { near: { x: 0, y: 0 }, far: { x: 0, y: 0 } };
+  const arm = (which: 'near' | 'far') => {
+    const a = pose[which], sx = bx + SIDE_SHOULDER, sy = bodyTop + 1;
+    const skin = which === 'near' ? 's' : 'S';
+    let [cx, cy] = [0, 0];
+    for (const [ox, oy] of a.pts) {
+      for (const [lx, ly] of line(cx, cy, ox, oy)) if (lx || ly) limb(sx + lx, sy + ly, skin);
+      [cx, cy] = [ox, oy];
+    }
+    hands[which] = { x: sx + cx, y: sy + cy };
+  };
+  // Back to front: far arm and far leg, torso and head, near leg, near arm.
+  const legTop = bodyTop + BODY_H;
+  const leg = (l: SLeg, near: boolean) => {
+    const hip = bx + SIDE_HIP + (near ? 0 : 1);
+    const [c1, c2, shoe, shoeD] = near ? ['l', 'L', 'e', 'E'] : ['L', 'L', 'E', 'E'];
+    if (pose.fold) { // knee on the court under the hip, shin flat behind it, sole up at the back
+      const ky = shoeTop + 1;
+      for (let y = legTop; y < ky; y++) { limb(hip, y, c1); limb(hip + 1, y, c2); }
+      for (let x = hip - 4; x <= hip + 1; x++) limb(x, ky, c2);
+      limb(hip - 5, ky - 1, shoeD); limb(hip - 5, ky, shoeD); limb(hip - 6, ky, shoeD);
+      return { x: hip, y: ky };
+    }
+    const st = shoeTop - (l.lift ?? 0) - up, ax = hip + l.dx;
+    for (const [x, y] of line(hip, legTop, ax, st - 1)) { limb(x, y, c1); limb(x + 1, y, c2); }
+    if (l.kick) { // heel up behind: the shoe tips back, sole showing
+      limb(ax - 1, st, shoeD); limb(ax, st, shoeD); limb(ax - 1, st + 1, shoeD); limb(ax, st + 1, shoe);
+      return { x: ax, y: st };
+    }
+    for (let i = 0; i < 4; i++) { limb(ax + i, st, i === 3 ? shoeD : shoe); limb(ax + i, st + 1, shoeD); }
+    return { x: ax, y: st };
+  };
+  arm('far');
+  leg(pose.fl, false);
+  blit(BODY_SIDE, bx, bodyTop);
+  blit(withSideFace(pose.slump ? head.slice(0, HEAD_H - pose.slump) : head, pose.face), hx, top + (pose.slump ?? 0));
+  leg(pose.nl, true);
+  limb(bx + SIDE_SHOULDER, bodyTop + 1, 'w');
+  arm('near');
+  outline();
+  return { px, top, bodyTop, hands };
+}
+
+/**
+ * The dive in profile (ticket 45), head first toward +x, with the head kept upright as everywhere else:
+ * `diveA` just off the ground, body tilted and legs still low; `diveB` flat out with the heels kicked up;
+ * `belly` landed, chest on the court, sliding on. The racket arm reaches forward under the chin.
+ */
+const DIVE_HAND = { x: 31, y: 0 };
+function buildSideDive(head: string[], kind: 'diveA' | 'diveB' | 'belly') {
+  const { px, set, limb, outline } = canvas();
+  const ground = AY - 1;
+  const headTop = kind === 'belly' ? ground - HEAD_H - 1 : kind === 'diveA' ? ground - HEAD_H - 7 : ground - HEAD_H - 5;
+  const headX = 17; // head columns headX .. headX + 13
+  // Torso, lying: the side torso turned a quarter, shoulders under the back of the head, its front (belly) down.
+  const tx = headX + 1, ty = headTop + HEAD_H - 5; // shoulder column, torso top row
+  const tilt = kind === 'diveA' ? 1 : 0; // diveA: the hips a little lower than the shoulders
+  // Stretched out at full length: the shirt rows are drawn twice over.
+  const lying = [0, 1, 1, 2, 2, 3, 3, 4, 5];
+  lying.forEach((ry, i) => [...BODY_SIDE[ry]].forEach((ch, cx) => {
+    if (ch === '.') return;
+    set(tx - i, ty + (cx - 3) + (tilt && i > 4 ? 1 : 0), ch);
+  }));
+  const hipX = tx - lying.length, hipY = ty + 3 + tilt;
+  // Legs trail behind the hips. In the air they kick up at the knee; on the court they lie flat.
+  const legs = (y0: number, c1: string, shoe: string, back: number) => {
+    if (kind === 'diveB') { // thighs back, shins up, soles to the sky
+      for (let x = hipX - 3; x <= hipX; x++) { limb(x, y0, c1); limb(x, y0 + 1, 'L'); }
+      for (let y = y0 - 3; y < y0; y++) { limb(hipX - 4 - back, y, c1); limb(hipX - 3 - back, y, 'L'); }
+      for (let x = hipX - 5 - back; x <= hipX - 2 - back; x++) limb(x, y0 - 5, shoe);
+      limb(hipX - 5 - back, y0 - 4, shoe); limb(hipX - 2 - back, y0 - 4, shoe);
+      return;
+    }
+    const drop = kind === 'diveA' ? 2 : 0;
+    for (let x = hipX - 6; x <= hipX; x++) {
+      const y = y0 + Math.round(((hipX - x) / 6) * drop);
+      limb(x - back, y, c1); limb(x - back, y + 1, 'L');
+    }
+    for (let dy = -1; dy <= 1; dy++) limb(hipX - 7 - back, y0 + drop + dy, shoe);
+    limb(hipX - 8 - back, y0 + drop - 1, shoe); limb(hipX - 8 - back, y0 + drop, shoe);
+  };
+  legs(hipY - 2, 'L', 'E', 1); // far leg, behind
+  head.forEach((r, y) => [...r].forEach((ch, x) => { if (ch !== '.') set(headX + x, headTop + y, ch); }));
+  legs(hipY, 'l', 'E', 0);
+  // Racket arm: from the shoulder, forward under the chin to the hand.
+  const hy = headTop + HEAD_H + (kind === 'belly' ? 0 : 1);
+  limb(tx + 1, hy - 1, 'w');
+  for (const [x, y] of line(tx + 2, hy - 1, DIVE_HAND.x, hy)) limb(x, y, 's');
+  outline();
+  return { px, top: headTop, hand: { x: DIVE_HAND.x, y: hy } };
+}
+const SIDE_DIVES = ['diveA', 'diveB', 'belly'] as const;
+
+/**
+ * Racket angles baked per frame (degrees, 0 = up, clockwise), seen from behind for a right-hander. Strokes step
+ * through these: wind-up behind the body, contact out to the side, follow-through across, finish over the far
+ * shoulder. Facing us, everything turns half round.
+ */
+const STROKE_RA: Record<string, number> = {
+  foreW: 140, fore0: 90, fore1: -40, fore2: -160, backW: -140, back0: -90, back1: 40, back2: 160,
+};
+const TURNED_POSES = ['idle0', 'idle1', 'run0', 'run1', 'run2', 'run3', 'run4', 'run5'];
+/** Racket angle in the turned views: held out ahead, the way the body faces. */
+const TURNED_RA = { back3: 45, front3: 105, side: 90 };
+
+// Lay out: one row per view × head style, one column per pose.
 const styles = Object.keys(HEADS_BACK);
-const facings = [
-  { name: 'back' as const, heads: HEADS_BACK, body: BODY_BACK },
-  { name: 'front' as const, heads: HEADS_FRONT, body: BODY_FRONT },
+interface Cell { name: string; build: (st: string) => { px: Px; info: object } }
+const rel = (p: { x: number; y: number }, top: number) => ({ x: p.x - LEFT, y: p.y - top });
+function upright(view: string, facing: 'back' | 'front', heads: (st: string) => string[], body: string[], turn: number) {
+  return (pn: string): Cell => ({
+    name: pn,
+    build: (st) => {
+      const b = buildFrame(facing, heads(st), body, POSES[pn], turn);
+      // Hand positions relative to (bodyX, bodyY): bodyX is the grid's left column (the frame mirrors around
+      // its middle), bodyY the top of the head. `fh` is the racket hand, `bh` the other hand, `up` the racket
+      // hand raised beside the head: the drawn hand when the pose raises it, otherwise where the game should
+      // hold an overhead. `ra`, where given, is the racket angle this frame shows.
+      const fh = rel(b.hands.rk, b.top), bh = rel(b.hands.off, b.top);
+      const raised = b.hands.rk.y < b.bodyTop;
+      const upDefault = { x: (b.rkDir > 0 ? ARM_R + 2 : ARM_L - 2) + b.bx - LEFT, y: b.bodyTop - 6 - b.top };
+      const stroke = STROKE_RA[pn];
+      const ra = turn ? TURNED_RA[view as 'back3' | 'front3'] : stroke === undefined ? undefined : facing === 'back' ? stroke : stroke + 180;
+      return {
+        px: b.px,
+        info: { bodyX: LEFT, bodyY: b.top, bodyW: GW, shoulder: b.bodyTop + 1 - b.top, fh, bh, up: raised ? fh : upDefault, ...(ra === undefined ? {} : { ra }) },
+      };
+    },
+  });
+}
+const sideCells: Cell[] = [
+  ...Object.keys(SIDE_POSES).map((pn): Cell => ({
+    name: pn,
+    build: (st) => {
+      const pose = SIDE_POSES[pn];
+      const b = buildSide(HEADS_SIDE[st], pose);
+      const fh = rel(b.hands.near, b.top);
+      return {
+        px: b.px,
+        info: { bodyX: LEFT, bodyY: b.top, bodyW: GW, shoulder: b.bodyTop + 1 - b.top, fh, bh: rel(b.hands.far, b.top), up: fh, ra: pose.near === S.holdUp ? 70 : TURNED_RA.side },
+      };
+    },
+  })),
+  ...SIDE_DIVES.map((kind): Cell => ({
+    name: kind,
+    build: (st) => {
+      const b = buildSideDive(HEADS_SIDE[st], kind);
+      // One hand, out in front: `flat` tells the game not to swap hands around the body like an upright frame.
+      const h = rel(b.hand, b.top);
+      return { px: b.px, info: { bodyX: LEFT, bodyY: b.top, bodyW: GW, shoulder: h.y, fh: h, bh: h, up: h, ra: 90, flat: true } };
+    },
+  })),
 ];
-const W = FW * poseNames.length, H = FH * facings.length * styles.length;
+const views: { name: string; cells: Cell[] }[] = [
+  { name: 'back', cells: Object.keys(POSES).map(upright('back', 'back', (st) => HEADS_BACK[st], BODY_BACK, 0)) },
+  { name: 'front', cells: Object.keys(POSES).map(upright('front', 'front', (st) => HEADS_FRONT[st], BODY_FRONT, 0)) },
+  { name: 'back3', cells: TURNED_POSES.map(upright('back3', 'back', (st) => back3Head(HEADS_BACK[st]), BODY_BACK, 1)) },
+  { name: 'front3', cells: TURNED_POSES.map(upright('front3', 'front', (st) => front3Head(HEADS_FRONT[st]), BODY_FRONT, 1)) },
+  { name: 'side', cells: sideCells },
+];
+const W = FW * Math.max(...views.map((v) => v.cells.length)), H = FH * views.length * styles.length;
 const rgba = Buffer.alloc(W * H * 4);
 const frames: Record<string, object> = {};
 let row = 0;
-for (const f of facings) {
+for (const v of views) {
   for (const st of styles) {
-    poseNames.forEach((pn, col) => {
+    v.cells.forEach((cell, col) => {
       const ox = col * FW, oy = row * FH;
-      const put = (px: Px) => px.forEach((r, y) => r.forEach((ch, x) => {
+      const { px, info } = cell.build(st);
+      px.forEach((r, y) => r.forEach((ch, x) => {
         if (ch === '.') return;
         const i = ((oy + y) * W + ox + x) * 4;
         const [R, G, B] = KEYS[ch];
         rgba[i] = R; rgba[i + 1] = G; rgba[i + 2] = B; rgba[i + 3] = 255;
       }));
-      if ((FLAT_POSES as readonly string[]).includes(pn)) {
-        put(buildFlat(f.heads[st], f.body, pn as 'dive' | 'down'));
-        // One hand, out in front: the racket hand for every stroke. `flat` tells the game not to mirror it
-        // around the body like an upright frame.
-        const h = { x: FLAT_HAND.x - FLAT_HEAD_X, y: FLAT_HAND.y - FLAT_TOP };
-        frames[`${f.name}/${st}/${pn}`] = {
-          x: ox, y: oy, bodyX: FLAT_HEAD_X, bodyY: FLAT_TOP, bodyW: GW, shoulder: h.y, fh: h, bh: h, up: h, flat: true,
-        };
-        return;
-      }
-      const pose = POSES[pn];
-      const b = buildFrame(f.name, f.heads[st], f.body, pose);
-      put(b.px);
-      // Hand positions relative to (bodyX, bodyY): bodyX is the grid's left column (the frame mirrors around
-      // its middle), bodyY the top of the head. `fh` is the racket hand, `bh` the other hand (where a
-      // two-handed backhand holds the racket), `up` the racket hand raised beside the head: the drawn hand
-      // when the pose raises it, otherwise where the game should hold an overhead.
-      const rel = (p: { x: number; y: number }) => ({ x: p.x - LEFT, y: p.y - b.top });
-      const fh = rel(b.hands.rk), bh = rel(b.hands.off);
-      const raised = b.hands.rk.y < b.bodyTop;
-      const upDefault = { x: (b.rkDir > 0 ? ARM_R + 2 : ARM_L - 2) + b.bx - LEFT, y: b.bodyTop - 6 - b.top };
-      frames[`${f.name}/${st}/${pn}`] = {
-        x: ox, y: oy, bodyX: LEFT, bodyY: b.top, bodyW: GW, shoulder: b.bodyTop + 1 - b.top, fh, bh, up: raised ? fh : upDefault,
-      };
+      frames[`${v.name}/${st}/${cell.name}`] = { x: ox, y: oy, ...info };
     });
     row++;
   }

@@ -9,6 +9,8 @@ export class Player {
   vx = 0; vy = 0;
   state: PState = 'idle';
   stateT = 0;
+  /** The state before this one (ticket 45: a stroke's finish shows on for a moment after the swing). */
+  prev: PState = 'idle';
   chargeT = 0;
   shot: Shot = 'top';
   swingKind: 'fore' | 'back' | 'smash' | 'serve' | 'volley' = 'fore';
@@ -72,6 +74,7 @@ export class Player {
 
   /** Any new state ends a jump, except a swing that starts one (`jump` is called after it). */
   setState(s: PState) {
+    this.prev = this.state;
     this.state = s;
     this.stateT = 0;
     this.airT = this.landT = -1;
@@ -127,12 +130,15 @@ export class Player {
     const len = Math.hypot(mx, my);
     if (len > 1) { mx /= len; my /= len; }
     const max = TUNE.runSpeed * maxMul * this.mod.speed;
+    const before = Math.hypot(this.vx, this.vy);
     const ax = axis(this.vx, mx * max, mx, dt, this.mod.speed, this.slideMul);
     const ay = axis(this.vy, my * max, my, dt, this.mod.speed, this.slideMul);
     this.vx = ax.v;
     this.vy = ay.v;
     const speed = Math.hypot(this.vx, this.vy);
-    this.sliding = speed > 2.2 && (ax.braking || ay.braking);
+    // Sliding: braking hard enough that the body actually slows (steering one way while still running
+    // flat out the other isn't a slide).
+    this.sliding = speed > 2.2 && (ax.braking || ay.braking) && speed < before - TUNE.friction * dt * 0.5;
     this.x += this.vx * dt;
     this.y += this.vy * dt;
     if (this.x < minX) { this.x = minX; this.vx = 0; }

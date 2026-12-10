@@ -72,11 +72,13 @@ describe('dive for out-of-reach balls (ticket 40)', () => {
     let f = 0;
     while (g.near.state !== 'down' && f++ < 60) g.update(1 / 60, ctrl({ mx: 1 }));
     expect(g.near.state).toBe('down');
+    // The landing glides on first (ticket 45); after that the body stays put.
+    while (g.near.stateT < TUNE.diveSlideTime) g.update(1 / 60, ctrl({ mx: -1 }));
     const x = g.near.x, y = g.near.y;
     // A new ball right at them while they lie there.
     Object.assign(g.ball, { x: x + 0.8, y: y - 3, z: 1, vx: 0, vy: 15, vz: 1.7, lastHitter: FAR, inPlay: true });
     g.phase = 'rally';
-    const downFrames = Math.floor((TUNE.downTime + TUNE.getupTime) * 60) - 2;
+    const downFrames = Math.floor((TUNE.downTime + TUNE.getupTime - TUNE.diveSlideTime) * 60) - 2;
     for (let i = 0; i < downFrames; i++) {
       g.update(1 / 60, ctrl({ mx: -1, my: 1, aPressed: i % 2 === 0, bPressed: i % 3 === 0 }));
       expect(g.near.state).toBe('down');
@@ -87,6 +89,22 @@ describe('dive for out-of-reach balls (ticket 40)', () => {
     for (let i = 0; i < 10; i++) g.update(1 / 60, ctrl({ mx: -1 }));
     expect(g.near.state).not.toBe('down');
     expect(g.near.x).toBeLessThan(x); // up and running again
+  });
+
+  it('the landing glides on along the court, slowing to a stop, in the dive direction (ticket 45)', () => {
+    const g = setup(TUNE.reach + 1.2);
+    let f = 0;
+    while (g.near.state !== 'down' && f++ < 60) g.update(1 / 60, ctrl({ mx: 1 }));
+    const x0 = g.near.x;
+    const xs: number[] = [];
+    while (g.near.state === 'down' && g.near.stateT < TUNE.diveSlideTime + 0.1) { g.update(1 / 60, ctrl({ mx: -1 })); xs.push(g.near.x); }
+    const glide = xs[xs.length - 1] - x0;
+    expect(glide).toBeGreaterThan(TUNE.diveSlide * 0.85);
+    expect(glide).toBeLessThanOrEqual(TUNE.diveSlide + 1e-6);
+    // fastest at touch-down, then slowing: each step no longer than the one before, and it stops
+    const steps = xs.map((x, i) => x - (i ? xs[i - 1] : x0));
+    for (let i = 1; i < steps.length; i++) expect(steps[i]).toBeLessThanOrEqual(steps[i - 1] + 1e-9);
+    expect(steps[steps.length - 1]).toBe(0);
   });
 
   it('with no direction pushed toward the ball there is no dive', () => {

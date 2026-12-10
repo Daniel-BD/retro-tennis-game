@@ -561,8 +561,9 @@ export class Game {
         this.shotInput(p, c, dt);
         break;
       case 'dive': {
-        // Flat out sideways, fastest at take-off; the shadow stays on the ground under the body.
-        const e = (t: number) => 1 - (1 - clamp(t / TUNE.diveTime, 0, 1)) ** 2;
+        // Flat out sideways, fastest at take-off but still flying when it lands (the glide carries that speed
+        // on); the shadow stays on the ground under the body.
+        const e = (t: number) => { const u = clamp(t / TUNE.diveTime, 0, 1); return 1.4 * u - 0.4 * u * u; };
         p.x = clamp(p.x + p.diveDir * TUNE.diveReach * (e(p.stateT) - e(p.stateT - dt)), minX, maxX);
         p.vx = p.vy = 0;
         if (p.stateT >= TUNE.diveTime) {
@@ -585,12 +586,21 @@ export class Game {
         if (p.stateT >= TUNE.dazeTime) p.setState('idle');
         return;
       }
-      case 'down':
-        // On the court, then getting up: no running, no shots.
+      case 'down': {
+        // On the court, then getting up: no running, no shots. The landing glides on along the court first,
+        // slowing to a stop, with dust flying up off the chest (ticket 45).
         p.vx = p.vy = 0;
         p.bufA = p.bufB = 0;
+        if (p.stateT - dt < TUNE.diveSlideTime) {
+          const e = (t: number) => 1 - (1 - clamp(t / TUNE.diveSlideTime, 0, 1)) ** 2;
+          p.x = clamp(p.x + p.diveDir * TUNE.diveSlide * (e(p.stateT) - e(p.stateT - dt)), minX, maxX);
+          if (this.frame % 2 === 0) {
+            this.spawn(px(p.x, p.y) - p.diveDir * rand(0, 6), py(p.y), -p.diveDir * rand(4, 16), rand(-12, -3), 0.3, '#c8d8f0', 20);
+          }
+        }
         if (p.stateT >= TUNE.downTime + TUNE.getupTime) p.setState('idle');
         return;
+      }
       case 'swing':
         if (p.jumping) {
           // Smash or serve jump: no steering in the air; the landing squats and glides on a little.

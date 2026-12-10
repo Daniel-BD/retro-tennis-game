@@ -15,6 +15,8 @@ export interface FrameInfo {
   shoulder: number; fh: Pt; bh: Pt; up: Pt;
   /** A body lying flat (dive, down), drawn diving toward +x: one hand, out in front (ticket 40). */
   flat?: boolean;
+  /** The racket angle this frame shows (degrees, 0 = up, clockwise), where it bakes one (ticket 45). */
+  ra?: number;
 }
 export const SHEET = meta as unknown as {
   frameW: number; frameH: number; anchor: { x: number; y: number }; keys: Record<string, string>;
@@ -56,7 +58,7 @@ const FLASH_MIX = 0.75;
  * One frame recoloured with a character palette (cached). `mirror` flips it for left-handers.
  * `flash` gives the washed-out, near-white version used for the charge blink.
  */
-export function frameCanvas(facing: 'back' | 'front', style: HeadStyle, pose: string, pal: Pal, mirror = false, flash = false) {
+export function frameCanvas(facing: 'back' | 'front' | 'side' | 'back3' | 'front3', style: HeadStyle, pose: string, pal: Pal, mirror = false, flash = false) {
   const name = `${facing}/${style}/${pose}`;
   const key = `${name}|${pal.c}${pal.w}${pal.h}${pal.s}${pal.p}${pal.e}|${mirror}|${flash}`;
   let cv = cache.get(key);

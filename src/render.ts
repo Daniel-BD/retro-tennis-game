@@ -658,10 +658,10 @@ const easeOut = (u: number) => 1 - (1 - u) * (1 - u);
 
 /**
  * Racket pose: hand position in sprite coords + angle in degrees (0 = up, clockwise). The racket sits in the
- * hand the frame draws, so it follows the arms through runs, strokes, the toss and the jumps.
+ * hand the frame draws, so it follows the arms through runs, strokes, the toss and the jumps. `near` picks the
+ * angles for a player seen from behind (normally the near player) rather than facing us.
  */
-function racketPose(p: Player, game: Game, f: FrameInfo): { hx: number; hy: number; a: number; side?: number } {
-  const near = p.side === NEAR;
+function racketPose(p: Player, game: Game, f: FrameInfo, near: boolean): { hx: number; hy: number; a: number; side?: number } {
   const { fh, bh, up, shoulder } = f;
   const mid = (f.bodyW - 1) / 2;
   const ballFore = (game.ball.x - p.x) * p.fhSign >= 0;
@@ -715,44 +715,117 @@ export function jumpLift(p: Player) {
 /** Metres run per step of the six-step run cycle. */
 const RUN_STEP = 0.3;
 
-/** Which sheet frame a player shows right now. */
-export function animPose(p: Player, game: Game) {
+/**
+ * The five drawn views (ticket 45). With side, back3 and front3 mirrored they face eight directions: back is
+ * away from the camera (up the screen), front toward it, side in profile, the others three-quarter.
+ */
+export type View = 'back' | 'front' | 'side' | 'back3' | 'front3';
+/** Screen compass sector (0 = right, then clockwise in 45° steps, 6 = up) → view, mirrored or not. */
+const SECTOR_VIEW: [View, boolean][] = [
+  ['side', false], ['front3', false], ['front', false], ['front3', true],
+  ['side', true], ['back3', true], ['back', false], ['back3', false],
+];
+/** Running slower than this (m/s) counts as standing: the player turns back to face the net. */
+const FACE_SPEED = 0.6;
+/** A new direction only takes over once the run is this far (radians) from the middle of the old one... */
+const FACE_HOLD = Math.PI / 6;
+/** ...and has lasted this long (seconds), so a quick wiggle doesn't flip the body round. */
+const FACE_MIN_T = 0.08;
+/** Below this speed (m/s) a run away from the net is a backpedal, still facing the net. */
+const TURN_AWAY_SPEED = 3.2;
+/** Per player: the direction shown (-1: squared up to the net), and a new one waiting to take over since `t`. */
+const faceMemo = new WeakMap<Player, { k: number; next: number; t: number }>();
+
+/**
+ * Which way a player running freely faces (screen compass sector, 0 = right, 6 = up), or null to stay squared
+ * up to the net. From their direction on the court (+y runs toward the near baseline, down the screen): on
+ * screen the depth is foreshortened, which would make nearly every run look sideways. A change of direction
+ * has to last a moment before the body turns, and only a real run away from the net turns the player's back
+ * on it.
+ */
+export function runSector(p: Player, time: number): number | null {
+  const speed = Math.hypot(p.vx, p.vy);
+  const ang = Math.atan2(p.vy, p.vx);
+  let k = ((Math.round(ang / (Math.PI / 4)) % 8) + 8) % 8;
+  const away = p.side === NEAR ? k >= 1 && k <= 3 : k >= 5 && k <= 7;
+  if (away && speed < TURN_AWAY_SPEED) k = -1; // backpedalling
+  let m = faceMemo.get(p);
+  if (!m) faceMemo.set(p, (m = { k, next: k, t: time }));
+  if (k === m.k) m.next = k;
+  else {
+    const d = m.k < 0 || k < 0 ? Math.PI : Math.abs(((ang - (m.k * Math.PI) / 4 + 3 * Math.PI) % (2 * Math.PI)) - Math.PI);
+    if (d >= FACE_HOLD) {
+      if (m.next !== k) { m.next = k; m.t = time; }
+      if (time - m.t >= FACE_MIN_T) m.k = k;
+    }
+  }
+  return m.k < 0 ? null : m.k;
+}
+
+/** How long a stroke's finish shows on after the swing has ended, unless the player runs off. */
+export const FINISH_T = 0.12;
+
+/** Which view and sheet frame a player shows right now, and whether the frame is mirrored to face left. */
+export function animFrame(p: Player, game: Game): { view: View; pose: string; mirror: boolean } {
+  const net: View = p.side === NEAR ? 'back' : 'front';
+  const at = (pose: string, view: View = net, mirror = p.lefty) => ({ view, pose, mirror });
   const sc = game.score;
   if (game.phase === 'over' && sc.winner !== null) {
-    if (sc.winner === p.side) return ['victory0', 'victory1', 'victory2', 'victory1'][Math.floor(game.time * 8) % 4];
-    return Math.floor(game.time * 1.5) % 2 ? 'defeat1' : 'defeat0';
+    if (sc.winner === p.side) return at(['victory0', 'victory1', 'victory2', 'victory1'][Math.floor(game.time * 8) % 4]);
+    return at(Math.floor(game.time * 1.5) % 2 ? 'defeat1' : 'defeat0');
   }
-  if (p.state === 'hit') return 'hit';
-  if (p.state === 'dive') return 'dive';
+  if (p.state === 'hit') return at('hit');
+  // Diving (ticket 45): in profile, launched low and then flat out; on landing the belly glide, then up on the
+  // knees and back on the feet.
+  if (p.state === 'dive') return at(p.stateT / TUNE.diveTime < 0.3 ? 'diveA' : 'diveB', 'side', p.diveDir < 0);
   if (p.state === 'down') {
-    if (p.stateT < TUNE.downTime) return 'down';
-    return p.stateT < TUNE.downTime + TUNE.getupTime / 2 ? 'getup0' : 'getup1';
+    const t = p.stateT;
+    const pose = t < TUNE.diveSlideTime + 0.15 ? 'belly' : t < TUNE.downTime + TUNE.getupTime * 0.4 ? 'kneel' : 'rise';
+    return at(pose, 'side', p.diveDir < 0);
   }
   // Jumps: up with the arm high, knees tucked at the top, legs reaching down, then a squat on landing.
   if (p.airT >= 0) {
-    if (p.swingKind === 'serve') return 'reach';
+    if (p.swingKind === 'serve') return at('reach');
     const u = p.airT / p.airDur;
-    return u < 0.35 ? 'jump0' : u < 0.7 ? 'jump1' : 'jump2';
+    return at(u < 0.35 ? 'jump0' : u < 0.7 ? 'jump1' : 'jump2');
   }
-  if (p.landT >= 0) return p.landT < TUNE.landTime * 0.6 ? 'land' : 'crouch';
-  if (p.state === 'serveReady') return 'serve0';
-  if (p.state === 'serveToss') return p.stateT < 0.08 ? 'toss0' : game.ball.vz > 0 ? 'toss1' : 'toss2';
+  if (p.landT >= 0) return at(p.landT < TUNE.landTime * 0.6 ? 'land' : 'crouch');
+  if (p.state === 'serveReady') return at('serve0');
+  if (p.state === 'serveToss') return at(p.stateT < 0.08 ? 'toss0' : game.ball.vz > 0 ? 'toss1' : 'toss2');
+  const running = Math.hypot(p.vx, p.vy) > FACE_SPEED;
   if (p.state === 'swing') {
     const back = p.swingKind === 'back';
-    if (p.lunge) return back ? 'lungeB' : 'lungeF';
-    // Contact with the weight going in, then the follow-through with the body turned.
+    if (p.lunge) return at(back ? 'lungeB' : 'lungeF');
     const t = p.stateT / TUNE.swingTime;
-    if (p.swingKind === 'volley') { if (t < 0.75) return 'fore0'; }
-    else if (t < 0.3) return back ? 'back0' : 'fore0';
-    else if (t < 0.8) return back ? 'back1' : 'fore1';
+    if (p.swingKind === 'volley') { if (t < 0.75) return at('fore0'); }
+    // Groundstrokes: contact, the follow-through sweeping across, then the finish over the far shoulder.
+    else if (p.swingKind === 'fore' || back) return at(`${back ? 'back' : 'fore'}${t < 0.3 ? 0 : t < 0.7 ? 1 : 2}`);
   }
-  if (p.sliding) return 'slide';
-  if (p.state === 'charging') return 'crouch';
-  if (Math.hypot(p.vx, p.vy) > 0.6) return `run${Math.floor(p.animDist / RUN_STEP) % 6}`;
+  // The finish holds a moment after the swing, unless the player is already running off.
+  if (p.state === 'idle' && p.prev === 'swing' && p.stateT < FINISH_T && !running && (p.swingKind === 'fore' || p.swingKind === 'back') && !p.lunge)
+    return at(`${p.swingKind}2`);
+  if (p.sliding) return at('slide');
+  if (p.preparing && !running) {
+    // Readied or charging: the racket taken back on the side the ball is coming to (a high ball keeps the
+    // old crouch, the racket cocked overhead).
+    if (game.ball.z > 2.3) return at(p.state === 'charging' ? 'crouch' : 'idle0');
+    return at((game.ball.x - p.x) * p.fhSign >= 0 ? 'foreW' : 'backW');
+  }
+  if (running) {
+    const step = `run${Math.floor(p.animDist / RUN_STEP) % 6}`;
+    if (p.preparing) return at(step); // racket ready: still squared up to the net
+    const k = runSector(p, game.time);
+    if (k === null) return at(step);
+    const [view, mirror] = SECTOR_VIEW[k];
+    return at(step, view, view === 'back' || view === 'front' ? p.lefty : mirror);
+  }
+  faceMemo.delete(p);
   // Standing in play: bouncing lightly on the toes, partners out of step.
-  if (game.phase === 'rally' || game.phase === 'serve') return `idle${Math.floor(game.time * 3 + p.idx * 0.5) % 2}`;
-  return 'idle0';
+  if (game.phase === 'rally' || game.phase === 'serve') return at(`idle${Math.floor(game.time * 3 + p.idx * 0.5) % 2}`);
+  return at('idle0');
 }
+/** The frame name alone (the view and mirroring aside). */
+export const animPose = (p: Player, game: Game) => animFrame(p, game).pose;
 
 /** Blink rates (flashes per second) while preparing a shot: readied, charging, fully charged. */
 export const BLINK_HZ = { ready: 4, charging: 8, full: 15 };
@@ -768,18 +841,16 @@ export function chargeFlash(p: Player) {
 }
 
 function drawPlayer(g: CanvasRenderingContext2D, p: Player, cam: number, game: Game) {
-  const near = p.side === NEAR;
-  const facing = near ? 'back' : 'front';
-  const pose = animPose(p, game);
-  const f = SHEET.frames[`${facing}/${p.char.style}/${pose}`];
+  const { view, pose, mirror } = animFrame(p, game);
+  const f = SHEET.frames[`${view}/${p.char.style}/${pose}`];
   const fx = Math.round(px(p.x, p.y)), fy = Math.round(py(p.y)) - cam;
   // In a jump the body rises off its shadow and comes back down (the shadow stays on the court).
   const ox = fx - SHEET.anchor.x, oy = fy - SHEET.anchor.y - jumpLift(p);
   const flash = chargeFlash(p);
-  const body = () => g.drawImage(frameCanvas(facing, p.char.style, pose, p.char.pal, p.lefty, flash), ox, oy);
+  const body = () => g.drawImage(frameCanvas(view, p.char.style, pose, p.char.pal, mirror, flash), ox, oy);
   if (!f || pose.startsWith('defeat')) { body(); return; }
-  if (f.flat) { drawFlat(g, p, f, pose, facing, ox, oy); return; }
-  const mirrorX = (x: number) => (p.lefty ? f.bodyW - 1 - x : x); // the frame is mirrored for left-handers
+  if (f.flat) { drawFlat(g, p, f, view, pose, mirror, ox, oy); return; }
+  const mirrorX = (x: number) => (mirror ? f.bodyW - 1 - x : x);
   if (pose.startsWith('victory') || pose === 'hit') { // racket held up high in the raised hand (flung out when hit)
     const ux = mirrorX(f.up.x);
     const tilt = pose === 'hit' ? 50 : 15;
@@ -787,13 +858,25 @@ function drawPlayer(g: CanvasRenderingContext2D, p: Player, cam: number, game: G
     drawRacket(g, ox + f.bodyX + ux, oy + f.bodyY + f.up.y, ux > f.bodyW / 2 ? tilt : -tilt);
     return;
   }
-  const rp = racketPose(p, game, f);
+  const rp: { hx: number; hy: number; a: number; side?: number } = bakedRacket(p, f) ? bakedPose(p, game, f) : racketPose(p, game, f, view === 'back');
   const mid = (f.bodyW - 1) / 2;
   let hx = rp.hx, a = rp.a, side = rp.side ?? (hx > mid ? 1 : -1);
-  if (p.lefty) { hx = mirrorX(hx); a = -a; side = -side; } // mirror the racket along with the frame
+  if (mirror) { hx = mirrorX(hx); a = -a; side = -side; } // mirror the racket along with the frame
   const racket = () => drawRacket(g, ox + f.bodyX + hx, oy + f.bodyY + rp.hy, a);
-  // A racket on the far side of the body from the camera goes under the sprite, so the body hides it.
-  if (racketBehind(near, side, a)) { racket(); body(); } else { body(); racket(); }
+  // A racket on the far side of the body from the camera goes under the sprite, so the body hides it. In
+  // profile the racket is in the near hand, in front of the body.
+  const behind = view !== 'side' && racketBehind(view === 'back' || view === 'back3', side, a);
+  if (behind) { racket(); body(); } else { body(); racket(); }
+}
+
+/** Frames that carry their own racket angle (`ra`): the turned views and the stroke steps (not a volley's punch). */
+function bakedRacket(p: Player, f: FrameInfo) {
+  return f.ra !== undefined && !(p.state === 'swing' && p.swingKind === 'volley');
+}
+/** The racket as the frame bakes it, with the charge wobble while it waits wound up. */
+function bakedPose(p: Player, game: Game, f: FrameInfo) {
+  const wob = p.state === 'charging' && p.charge() >= 1 ? Math.sin(game.time * 40) * 6 : 0;
+  return { hx: f.fh.x, hy: f.fh.y, a: f.ra! + wob };
 }
 
 /** How long the "!" bubble shows over a player hit by the ball (ticket 41). */
@@ -834,15 +917,14 @@ function drawBubble(g: CanvasRenderingContext2D, p: Player, cam: number) {
 }
 
 /**
- * A player diving or lying on the court (ticket 40). The frame is drawn diving toward +x and mirrored for a
- * dive to the left. In the air the body rises and falls in a low arc while the shadow stays on the ground;
- * the racket points straight out from the outstretched hand.
+ * A player diving or lying on the court (tickets 40, 45), in profile. The frame is drawn diving toward +x and
+ * mirrored for a dive to the left. In the air the body rises and falls in a low arc while the shadow stays on
+ * the ground; the racket points straight out from the outstretched hand.
  */
-function drawFlat(g: CanvasRenderingContext2D, p: Player, f: FrameInfo, pose: string, facing: 'back' | 'front', ox: number, oy: number) {
-  const mirror = p.diveDir < 0;
+function drawFlat(g: CanvasRenderingContext2D, p: Player, f: FrameInfo, view: View, pose: string, mirror: boolean, ox: number, oy: number) {
   const u = Math.min(1, p.stateT / TUNE.diveTime);
   const lift = p.state === 'dive' ? Math.round(Math.sin(Math.PI * u) * 6) : 0;
-  g.drawImage(frameCanvas(facing, p.char.style, pose, p.char.pal, mirror), ox, oy - lift);
+  g.drawImage(frameCanvas(view, p.char.style, pose, p.char.pal, mirror), ox, oy - lift);
   const hand = f.bodyX + f.fh.x;
   drawRacket(g, ox + (mirror ? SHEET.frameW - 1 - hand : hand), oy - lift + f.bodyY + f.fh.y, mirror ? -90 : 90);
 }

@@ -4,15 +4,21 @@ import { HEAD_STYLES } from '../src/characters';
 
 const POSES = [
   'idle0', 'idle1', 'run0', 'run1', 'run2', 'run3', 'run4', 'run5', 'slide', 'crouch', 'lungeF', 'lungeB',
-  'fore0', 'fore1', 'back0', 'back1', 'jump0', 'jump1', 'jump2', 'land', 'serve0', 'toss0', 'toss1', 'toss2', 'reach',
-  'victory0', 'victory1', 'victory2', 'defeat0', 'defeat1', 'getup0', 'getup1', 'hit', 'dive', 'down',
+  'foreW', 'fore0', 'fore1', 'fore2', 'backW', 'back0', 'back1', 'back2',
+  'jump0', 'jump1', 'jump2', 'land', 'serve0', 'toss0', 'toss1', 'toss2', 'reach',
+  'victory0', 'victory1', 'victory2', 'defeat0', 'defeat1', 'hit',
 ];
-const FLAT = ['dive', 'down'];
+const RUN = ['idle0', 'idle1', 'run0', 'run1', 'run2', 'run3', 'run4', 'run5'];
+/** The turned views (ticket 45) and their poses. */
+const TURNED: Record<string, string[]> = {
+  back3: RUN, front3: RUN, side: [...RUN, 'kneel', 'rise', 'diveA', 'diveB', 'belly'],
+};
+const FLAT = ['diveA', 'diveB', 'belly'];
 type Frame = (typeof meta.frames)['back/cap/idle0'] & { flat?: boolean };
 const frames = meta.frames as Record<string, Frame>;
 const frame = (facing: string, style: string, pose: string) => frames[`${facing}/${style}/${pose}`];
 
-describe('player sprite sheet (#34, #42)', () => {
+describe('player sprite sheet (#34, #42, #45)', () => {
   it('uses the larger handheld-sized frame with the anchor at the bottom centre', () => {
     expect(meta.frameW).toBe(32); // wide enough for a body lying flat (#40)
     expect(meta.frameH).toBe(32);
@@ -36,9 +42,70 @@ describe('player sprite sheet (#34, #42)', () => {
         }
   });
 
+  it('has the turned views for every head style, hands inside the frame and a racket angle baked in', () => {
+    for (const [view, poses] of Object.entries(TURNED))
+      for (const style of HEAD_STYLES)
+        for (const pose of poses) {
+          const f = frame(view, style, pose) as Frame & { ra?: number };
+          expect(f, `${view}/${style}/${pose}`).toBeDefined();
+          expect(f.ra, `${view}/${style}/${pose}`).toBeTypeOf('number');
+          expect(f.bodyX + f.fh.x).toBeGreaterThanOrEqual(0);
+          expect(f.bodyX + f.fh.x).toBeLessThan(meta.frameW);
+          expect(f.bodyY + f.fh.y).toBeGreaterThanOrEqual(0);
+          expect(f.bodyY + f.fh.y).toBeLessThan(meta.frameH);
+          expect(!!f.flat, pose).toBe(FLAT.includes(pose));
+        }
+  });
+
+  it('profile: the racket is held out in front, and the dive lies low and long', () => {
+    const f = (p: string) => frame('side', 'cap', p) as Frame & { ra?: number };
+    for (const p of RUN) {
+      expect(f(p).fh.x, p).toBeGreaterThan(f(p).bodyW / 2); // the hand is ahead of the body
+      expect(f(p).ra).toBeGreaterThan(45);
+      expect(f(p).ra).toBeLessThan(135);
+    }
+    // the dive: airborne frames sit higher than the belly-landing, and the hand reaches the front of the frame
+    expect(f('belly').bodyY).toBeGreaterThan(f('diveB').bodyY);
+    expect(f('diveB').bodyY).toBeGreaterThanOrEqual(f('diveA').bodyY);
+    expect(f('belly').bodyX + f('belly').fh.x).toBeGreaterThanOrEqual(meta.frameW - 2);
+    // getting up: kneeling is lower than rising, which is lower than standing
+    expect(f('kneel').bodyY).toBeGreaterThan(f('rise').bodyY);
+    expect(f('rise').bodyY).toBeGreaterThan(f('idle0').bodyY);
+  });
+
+  it('strokes: wind-up behind, contact out to the side, follow-through across, finish over the far shoulder', () => {
+    for (const style of HEAD_STYLES) {
+      const f = (p: string) => frame('back', style, p) as Frame & { ra: number };
+      const mid = (f('idle0').bodyW - 1) / 2;
+      // Seen from behind, a right-hander's forehand starts on the right and ends on the left; backhand mirrors.
+      expect(f('foreW').fh.x).toBeGreaterThan(mid);
+      expect(f('fore0').fh.x).toBeGreaterThan(mid);
+      expect(f('fore1').fh.x).toBeLessThan(mid);
+      expect(f('fore2').fh.x).toBeLessThan(mid);
+      expect(f('backW').fh.x).toBeLessThan(mid);
+      expect(f('back0').fh.x).toBeLessThan(mid);
+      expect(f('back1').fh.x).toBeGreaterThan(mid);
+      expect(f('back2').fh.x).toBeGreaterThan(mid);
+      // the racket: wound back toward the camera, flat out at contact, up past the body on the follow-through
+      expect(f('foreW').ra).toBeGreaterThan(90);
+      expect(f('fore0').ra).toBe(90);
+      expect(f('fore1').ra).toBeLessThan(0);
+      expect(f('backW').ra).toBeLessThan(-90);
+      expect(f('back0').ra).toBe(-90);
+      expect(f('back1').ra).toBeGreaterThan(0);
+      // the contact reaches further out than the wind-up; finishes end up high
+      expect(Math.abs(f('back0').fh.x - mid)).toBeGreaterThan(Math.abs(f('backW').fh.x - mid));
+      expect(f('fore2').fh.y).toBeLessThan(f('fore0').fh.y);
+      expect(f('back2').fh.y).toBeLessThan(f('back0').fh.y);
+      // facing us, everything turns half round
+      for (const p of ['foreW', 'fore0', 'fore1', 'fore2', 'backW', 'back0', 'back1', 'back2'])
+        expect(((frame('front', style, p) as Frame & { ra: number }).ra - f(p).ra + 360) % 360, p).toBe(180);
+    }
+  });
+
   it('puts the racket hand on the racket side: right from behind, left facing us', () => {
     for (const style of HEAD_STYLES)
-      for (const pose of ['idle0', 'idle1', 'crouch', 'serve0', 'fore0', 'jump0']) {
+      for (const pose of ['idle0', 'idle1', 'crouch', 'serve0', 'foreW', 'fore0', 'jump0']) {
         const mid = (frame('back', style, pose).bodyW - 1) / 2;
         expect(frame('back', style, pose).fh.x, pose).toBeGreaterThan(mid);
         expect(frame('back', style, pose).bh.x, pose).toBeLessThan(mid);

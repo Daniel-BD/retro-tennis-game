@@ -41,6 +41,8 @@ export const DEFAULT_TUNE = {
   diveTime: 0.25, // seconds in the air
   diveLead: 0.25, // a dive starts when the ball is at most this many seconds from the player's depth
   downTime: 0.6, // seconds lying on the court after a dive
+  diveSlide: 0.6, // meters the body glides on along the court after a dive lands (ticket 45)
+  diveSlideTime: 0.28, // seconds that glide lasts, slowing to a stop
   getupTime: 0.2, // seconds getting back up
   // Jumps (smash, serve): seconds in the air, then a landing squat that glides on a little
   smashAirTime: 0.3,
